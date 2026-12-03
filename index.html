@@ -300,7 +300,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.35</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.36</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -351,7 +351,7 @@ let mem=null;
 function load(){try{const t=localStorage.getItem(SKEY);if(t)return JSON.parse(t)}catch(e){}return mem}
 let svT=0;function saveSoon(){clearTimeout(svT);svT=setTimeout(save,400)}
 addEventListener('pagehide',()=>{if(svT)save()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&svT)save()});
-function save(){clearTimeout(svT);svT=0;mem=S;try{localStorage.setItem(SKEY,JSON.stringify(S));if(save.err){save.err=0;try{render(true)}catch(_){}}}catch(e){if(!save.err){save.err=1;try{toast('Salvataggio non riuscito: spazio esaurito. Fai subito un backup!');render(true)}catch(_){}}}if(window.TAV)TAV.soon()}
+function save(quiet){clearTimeout(svT);svT=0;mem=S;if(S&&!quiet)S.modAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));if(save.err){save.err=0;try{render(true)}catch(_){}}}catch(e){if(!save.err){save.err=1;try{toast('Salvataggio non riuscito: spazio esaurito. Fai subito un backup!');render(true)}catch(_){}}}if(window.TAV)TAV.soon()}
 let S=load()||null;
 const ui={bt:{side:'A',src:'saved',q:'',rk:-1,open:null},act:null,ga:{a:-1,rk:-1,n:0},di:{q:'',c:''},dp:{q:'',c:''},gr:{fg:null,q:''},dx:{f:'s',q:''},mart:{to:null,q:{}},dmode:'edit',tv:'pg',tab:'genera',gen:{mode:'mon',n:1,batch:[],sel:0,q:'',mi:null,rk:null,style:'bal',f:{type:'',reg:'',stage:'',hab:'',rare:false,low:false},cur:null,target:'saved'},gi:{cat:'',max:'',n:3,rare:false,res:[]},db:{kind:'mon',q:'',type:'',cat:'',lim:50},gl:{q:'',d1:'',d2:''},stack:[],arm:null};
 
@@ -1020,6 +1020,35 @@ function dcHash(){const m=(location.hash||'').match(/^#dc=([A-Za-z0-9_-]+)$/);if
   if(dcUrl()===u){toast('Invio al master su Discord già attivo');return true}
   if(confirm('Attivare l’invio automatico al master su Discord? Schede, Pokémon e note che condividi arriveranno nel suo canale.')){try{localStorage.setItem(DCK,u)}catch(e){}toast('Invio al master su Discord attivato')}return true}
 const dcLink=(page)=>appUrl()+(page||'')+'#dc='+b64url(new TextEncoder().encode(dcUrl()));
+/* ---------- sincronizzazione tra i dispositivi del master: dati cifrati con una password, salvati nel repository ---------- */
+const SYNCF='sync/master-dati.json',SYNCM='sync/master-info.json',SPK='mp-sync';
+function syncCfg(){try{return JSON.parse(localStorage.getItem(SPK))||{}}catch(e){return {}}}
+function syncSet(o){try{localStorage.setItem(SPK,JSON.stringify(Object.assign(syncCfg(),o)))}catch(e){}}
+const devGuess=()=>{const u=navigator.userAgent;return /iPad/.test(u)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'PC Windows':'Dispositivo'};
+const syncDev=()=>syncCfg().dev||devGuess();
+async function zbytes(u,dir){if(!window.CompressionStream)return u;const st=new Blob([u]).stream().pipeThrough(dir?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}
+async function skey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function sEnc(obj,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),z=window.CompressionStream?1:0;
+  const raw=await zbytes(new TextEncoder().encode(JSON.stringify(obj)),true),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await skey(pw,salt),raw));
+  return {salt:b64url(salt),iv:b64url(iv),z,data:b64url(c)}}
+async function sDec(o,pw){let raw;try{raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64url(o.iv)},await skey(pw,unb64url(o.salt)),unb64url(o.data)))}catch(e){throw new Error('password sbagliata')}
+  if(o.z){if(!window.DecompressionStream)throw new Error('browser troppo vecchio');raw=await zbytes(raw,false)}return JSON.parse(new TextDecoder().decode(raw))}
+async function ghRaw(path){const c=ghCfg(),r=await fetch('https://api.github.com/repos/'+ghRepo()+'/contents/'+path,{headers:{Authorization:'Bearer '+c.tok,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+  if(r.status===404)return null;if(!r.ok)throw new Error(ghErr(r.status));return r.text()}
+async function syncMeta(){const t=await ghRaw(SYNCM);return t?JSON.parse(t):null}
+let syncChk=0;
+async function syncCheck(force){if(!isMaster()||!syncCfg().pw||ui.sbusy)return;const n=Date.now();if(!force&&n-syncChk<60000)return;syncChk=n;
+  try{const m=await syncMeta();ui.syncRemote=m;ui.syncNew=m&&m.at>(S.syncAt||0)&&m.dev!==syncDev()?m:null;render(true)}catch(e){}}
+function sSync(){if(!isMaster())return '';const c=syncCfg(),r=ui.syncRemote,loc=(S.modAt||0)>(S.syncAt||0)+1500;
+  return `<div class="card"><h3>Sincronizza i tuoi dispositivi</h3><p class="small muted">Per usare l’app da master su più dispositivi (telefono, tablet, PC). I dati vengono <b>cifrati qui con una password</b> e salvati su GitHub con la tua chiave: nel repository pubblico c’è solo un file illeggibile senza password. Sugli altri dispositivi servono la stessa chiave GitHub e la stessa password.</p>
+  <div class="row"><div class="field"><label for="sydev">Nome di questo dispositivo</label><input id="sydev" type="text" data-i="sy:dev" value="${esc(c.dev||'')}" placeholder="${esc(devGuess())}" maxlength="30"></div></div>
+  <div class="field"><label for="sypw">Password di sincronizzazione</label><input id="sypw" type="password" data-i="sy:pw" value="${esc(c.pw||'')}" placeholder="Almeno 8 caratteri, uguale su tutti i dispositivi" autocomplete="new-password"></div>
+  <p class="small muted">Se la perdi, i dati già inviati non si possono più leggere: segnatela.</p>
+  <p class="small">${S.syncAt?'Ultima sincronizzazione qui: <b>'+fmtWhen(S.syncAt)+'</b>'+(loc?' · ci sono modifiche non ancora inviate':''):'Questo dispositivo non è ancora stato sincronizzato.'}${r?'<br>Su GitHub: dati del <b>'+fmtWhen(r.at)+'</b> da <b>'+esc(r.dev||'?')+'</b>':''}</p>
+  <div class="row"><button class="btn pri grow" data-a="syup"${ui.sbusy?' disabled':''}>${ui.arm==='syup'?'Tocca ancora: sovrascrivi':'Invia i miei dati'}</button><button class="btn grow" data-a="sydown"${ui.sbusy?' disabled':''}>${ui.arm==='sydown'?'Tocca ancora: sostituisci':'Scarica i dati'}</button></div>
+  ${ui.sbusy?`<p class="small">${esc(ui.sbusy)}</p>`:''}
+  ${S.preSyncAt?'<button class="btn sm" data-a="syundo">Torna ai dati di prima dell’ultimo scaricamento</button>':''}
+  <p class="small muted">Vengono inviati: allenatori, Pokémon, diario (anche voci e immagini non pubblicate), proposte, lotta in corso, opzioni e webhook di Discord. Restano su ogni dispositivo: la chiave GitHub e i suoni importati. Scaricare <b>sostituisce</b> i dati di questo dispositivo.</p></div>`}
 function sDiscord(){const on=dcOn();
   if(!isMaster())return `<div class="card"><h3>Invio al master su Discord</h3>${on?'<p class="small"><span class="vis on">Attivo</span> Schede, Pokémon e note che condividi arrivano da sole nel canale del master.</p><button class="btn" data-a="dcdel">Disattiva</button>':'<p class="small muted">Se il master usa Discord ti manda un link: aprilo una volta e le tue condivisioni gli arriveranno da sole.</p>'}</div>`;
   return `<div class="card"><h3>Discord</h3><p class="small muted">Con un webhook del tuo canale privato, le schede, i Pokémon e le note che i giocatori condividono ti arrivano lì da soli, con il link da aprire. Il webhook può solo scrivere nel canale, non leggerlo.</p>
@@ -1037,14 +1066,14 @@ async function ghPut(path,text,msg){const c=ghCfg();if(!c.tok)throw new Error('m
 const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('master-pokerole-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
   async put(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('img','readwrite');t.objectStore('img').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})},
   async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('img').objectStore('img').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
-  async all(){const d=await this.open();return new Promise((res,rej)=>{const st=d.transaction('img').objectStore('img'),o={},q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){o[c.key]=c.value;c.continue()}else res(o)};q.onerror=()=>rej(q.error)})},
+  async all(){const d=await this.open();return new Promise((res,rej)=>{const st=d.transaction('img').objectStore('img'),o={},q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(!String(c.key).startsWith('__'))o[c.key]=c.value;c.continue()}else res(o)};q.onerror=()=>rej(q.error)})},
   async del(k){const d=await this.open();return new Promise(res=>{const t=d.transaction('img','readwrite');t.objectStore('img').delete(k);t.oncomplete=()=>res();t.onerror=()=>res()})}};
 const IMU={},IMW={};
 function bkObj(){return {trainers:S.trainers,saved:S.saved,opt:S.opt,battle:S.battle,diary:S.diary,pub:S.pub,prop:S.prop||[]}}
 function blobUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)})}
 async function restore(o){if(!o||!Array.isArray(o.trainers)||!Array.isArray(o.saved))throw 0;
   if(o.imgs)for(const k of Object.keys(o.imgs)){const b=await (await fetch(o.imgs[k])).blob();await IDB.put(k,b);delete IMU[k];delete IMW[k]}
-  S.trainers=o.trainers;S.saved=o.saved;S.opt=o.opt||S.opt;S.battle=o.battle||null;if(Array.isArray(o.diary))S.diary=o.diary;if(o.pub)S.pub=o.pub;if(Array.isArray(o.prop))S.prop=o.prop;UNDO.length=0;save();toast('Backup ripristinato');ui.stack=[];render()}
+  S.trainers=o.trainers;S.saved=o.saved;S.opt=o.opt||S.opt;S.battle=o.battle||null;if(Array.isArray(o.diary))S.diary=o.diary;if(o.pub)S.pub=o.pub;if(Array.isArray(o.prop))S.prop=o.prop;UNDO.length=0;save();toast(o.__msg||'Backup ripristinato');ui.stack=[];render()}
 const rawUrl=f=>'https://raw.githubusercontent.com/'+ghRepo()+'/main/'+f;
 function imgSrc(im){if(IMU[im.id])return IMU[im.id];if(!IMW[im.id]){IMW[im.id]=1;IDB.get(im.id).then(b=>{if(b){IMU[im.id]=URL.createObjectURL(b);render(true)}}).catch(()=>{})}return im.f?rawUrl(im.f):''}
 function galH(imgs,edit){if(!imgs||!imgs.length)return '';return `<div class="gal${edit?' ed':''}">${imgs.map((im,k)=>{const u=imgSrc(im);return `<figure>${u?`<img src="${esc(u)}" alt="${esc(im.d||'')}"${im.w&&im.h?` width="${+im.w}" height="${+im.h}"`:''} loading="lazy" data-zoom="1">`:'<div class="small muted" style="aspect-ratio:4/3;display:grid;place-items:center;background:var(--sunk);border-radius:10px">Immagine</div>'}${edit?`<button class="rm" data-a="dimgdel" data-i="${k}" aria-label="Togli immagine">×</button><input type="text" data-i="dimgcap:${k}" value="${esc(im.d||'')}" placeholder="Didascalia">`:im.d?`<figcaption>${esc(im.d)}</figcaption>`:''}</figure>`}).join('')}</div>`}
@@ -1884,7 +1913,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.35',APPD='3 dicembre 2026';
+const APPV='1.36',APPD='3 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -1892,7 +1921,7 @@ function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="s
 <div class="field"><label for="ghr">Repository</label><input id="ghr" type="text" data-i="ghs:repo" value="${esc(ghCfg().repo||'')}" placeholder="${esc(ghRepo())}" autocapitalize="off" autocomplete="off"></div>
 <div class="field"><label for="ght">Chiave GitHub</label><input id="ght" type="password" data-i="ghs:tok" value="${esc(ghCfg().tok||'')}" placeholder="github_pat_..." autocapitalize="off" autocomplete="off"></div>
 <button class="btn" data-a="ghtest">Prova la chiave</button><p class="small"><b>${isMaster()?'Modalità master attiva':'Modalità giocatore'}</b>: ${isMaster()?'vedi allenatori speciali e scrivi il diario.':'allenatori speciali nascosti, il diario è in sola lettura.'}</p><p class="small muted">Pagina dei giocatori: ${esc(playersUrl())}</p></div>
-${sDiscord()}
+${sSync()}${sDiscord()}
 <div class="card"><h3>Backup di allenatori e Pokémon</h3><p class="small muted">I dati restano su questo dispositivo. Copia il testo qui sotto e conservalo per avere una copia di sicurezza.</p><textarea id="bk" readonly style="min-height:120px">${esc(JSON.stringify({trainers:S.trainers,saved:S.saved,opt:S.opt,battle:S.battle,diary:S.diary,pub:S.pub}))}</textarea><button class="btn" data-a="bcopy">Copia backup</button>
 <div class="row" style="margin-top:8px"><button class="btn pri grow" data-a="bdl">Scarica file di backup</button></div><p class="small muted">Il file include anche le immagini del diario. I suoni e le musiche importati restano da reimportare.${S.lastBk?' Ultimo backup: '+new Date(S.lastBk).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})+'.':''}</p></div>
 <div class="card"><h3>Ripristina</h3><textarea id="bi" placeholder="Incolla qui un backup"></textarea><button class="btn" data-a="bimp">Ripristina dal testo incollato</button><div class="field" style="margin-top:8px"><label for="bf">Oppure scegli un file di backup</label><input id="bf" type="file" accept=".json,application/json"></div><button class="btn" data-a="bfile">Ripristina dal file</button><p class="small muted">Sostituisce allenatori, Pokémon salvati e diario.</p></div>`}
@@ -1926,6 +1955,7 @@ const DAY=864e5;
 function bkDue(){if(!S||!Array.isArray(S.trainers))return false;if(!S.trainers.length&&!(S.saved||[]).length&&!(S.diary||[]).length)return false;const n=Date.now();if(S.bkSnz&&n<S.bkSnz)return false;if(!S.lastBk){if(!S.bkSince)S.bkSince=n;return n-S.bkSince>3*DAY}return n-S.lastBk>30*DAY}
 function banH(){if(window.VIEW&&VIEW.on)return '';
   if(save.err)return '<div class="card" style="border-color:#d9343f"><h3>Salvataggio non riuscito</h3><p class="small">Lo spazio del dispositivo è esaurito: le ultime modifiche non sono state salvate. Scarica subito un backup.</p><button class="btn pri" data-a="bdl">Scarica backup</button></div>';
+  if(ui.syncNew&&isMaster())return '<div class="card"><p class="small">Ci sono dati più recenti da <b>'+esc(ui.syncNew.dev||'un altro dispositivo')+'</b> ('+fmtWhen(ui.syncNew.at)+').</p><div class="row"><button class="btn pri sm grow" data-a="sydown">Scarica i dati</button><button class="btn sm" data-a="open" data-k="backup">Dettagli</button></div></div>';
   if(bkDue())return '<div class="card"><p class="small">'+(S.lastBk?'Ultimo backup: '+Math.floor((Date.now()-S.lastBk)/DAY)+' giorni fa.':'Non hai ancora fatto un backup.')+' I dati stanno solo su questo dispositivo.</p><div class="row"><button class="btn pri sm grow" data-a="bdl">Scarica backup</button><button class="btn sm" data-a="bksnz">Più tardi</button></div></div>';
   return ''}
 function render(keep){
@@ -2134,6 +2164,26 @@ const ACT={
       const r=await shareOut({title:'Nota per il diario',text,url,files:pnFiles(),who:n.a.trim(),copied:'Copiato: incollalo nella chat con il master',head:'📝 Nota per il diario · '+dcat(n.c)+'\n**'+dcE(n.t.trim()||'Senza titolo')+'**',prev:n.b.trim()});if(r==='abort'||r==='fail')return;(ui.pnImg||[]).forEach(x=>URL.revokeObjectURL(x.u));ui.pnImg=[];
       const L=pnSent().filter(x=>x.id!==o.n.id);L.unshift({id:o.n.id,t:o.n.t,at:Date.now()});try{localStorage.setItem(PNS,JSON.stringify(L.slice(0,30)))}catch(e){}
       ui.pn={a:n.a,t:'',c:n.c,b:''};pnSig='';pnSave();ui.stack.pop();render()}catch(e){toast('Non riesco a preparare la nota: '+(e&&e.message||'errore'))}},
+  async syup(){if(!isMaster()||ui.sbusy)return;const c=syncCfg();if(!c.pw||c.pw.length<8)return toast('Imposta una password di almeno 8 caratteri');
+    try{ui.sbusy='Controllo GitHub...';render(true);const m=await syncMeta();ui.syncRemote=m;
+      if(m&&m.at>(S.syncAt||0)&&m.dev!==syncDev()&&ui.arm!=='syup'){ui.sbusy=null;ui.arm='syup';toast('Su GitHub ci sono dati più recenti da '+(m.dev||'un altro dispositivo')+': inviando li sovrascrivi');render(true);return}
+      ui.arm=null;ui.sbusy='Preparo i dati...';render(true);const at=Date.now(),dev=syncDev(),im=await IDB.all(),imgs={};for(const k of Object.keys(im))imgs[k]=await blobUrl(im[k]);
+      const e=await sEnc({v:1,at,dev,data:Object.assign(bkObj(),{imgs}),dc:dcUrl()},c.pw);
+      ui.sbusy='Invio a GitHub...';render(true);await ghPut(SYNCF,JSON.stringify(Object.assign({v:1,at,dev},e)),'Sincronizzazione del master');
+      const info={at,dev,tr:S.trainers.length,dia:(S.diary||[]).length};await ghPut(SYNCM,JSON.stringify(info),'Sincronizzazione del master');
+      S.syncAt=at;S.modAt=at;save(true);ui.syncRemote=info;ui.syncNew=null;toast('Dati inviati: gli altri dispositivi possono scaricarli')}
+    catch(e){toast('Invio non riuscito: '+(e&&e.message||'errore'))}ui.sbusy=null;render(true)},
+  async sydown(){if(!isMaster()||ui.sbusy)return;const c=syncCfg();if(!c.pw)return toast('Imposta la password di sincronizzazione');
+    if((S.modAt||0)>(S.syncAt||0)+1500&&ui.arm!=='sydown'){ui.arm='sydown';toast('Hai modifiche non inviate da questo dispositivo: scaricando le perdi');render(true);return}
+    ui.arm=null;try{ui.sbusy='Scarico da GitHub...';render(true);const t=await ghRaw(SYNCF);if(!t){toast('Su GitHub non ci sono ancora dati sincronizzati');ui.sbusy=null;render(true);return}
+      ui.sbusy='Decifro...';render(true);const o=JSON.parse(t),pl=await sDec(o,c.pw);
+      if(!(S.preSyncAt&&(S.modAt||0)<=(S.syncAt||0)+1500))await IDB.put('__presync',new Blob([JSON.stringify(bkObj())],{type:'application/json'}));
+      if(pl.dc&&dcOk(pl.dc))try{localStorage.setItem(DCK,pl.dc)}catch(e){}
+      ui.sbusy=null;await restore(Object.assign({},pl.data,{__msg:'Dati di '+(pl.dev||'un altro dispositivo')+' del '+fmtWhen(pl.at)+' scaricati'}));
+      S.syncAt=pl.at;S.modAt=pl.at;S.preSyncAt=S.preSyncAt||Date.now();save(true);ui.syncRemote={at:pl.at,dev:pl.dev};ui.syncNew=null;render(true)}
+    catch(e){toast('Scaricamento non riuscito: '+(e&&e.message||'errore'))}ui.sbusy=null;render(true)},
+  async syundo(){if(ui.arm!=='syundo'){ui.arm='syundo';toast('Tocca ancora per tornare ai dati di prima');return}ui.arm=null;
+    try{const b=await IDB.get('__presync');if(!b)return toast('Nessuna copia precedente');const o=JSON.parse(await b.text());await restore(Object.assign(o,{__msg:'Tornato ai dati di prima'}));S.preSyncAt=0;S.syncAt=0;save();render(true)}catch(e){toast('Non riesco a tornare indietro')}},
   dcsave(){const v=String(ui.dcw!=null?ui.dcw:($('#dcw')||{}).value||'').trim();if(!v){toast('Incolla l’URL del webhook');return}if(!dcOk(v)){toast('Non sembra un webhook di Discord: deve iniziare con https://discord.com/api/webhooks/');return}try{localStorage.setItem(DCK,v)}catch(e){}ui.dcw=null;toast('Webhook salvato');render(true)},
   async dctest(){toast('Invio un messaggio di prova...');const ok=await dcPost({username:'Master Pokérole',content:'✅ Collegamento con Master Pokérole riuscito: qui arriveranno le condivisioni dei giocatori.',allowed_mentions:{parse:[]}});toast(ok?'Fatto: controlla il canale su Discord':'Discord non risponde: controlla l’URL o la connessione')},
   dcdel(){try{localStorage.removeItem(DCK)}catch(e){}ui.dcw=null;toast('Invio a Discord disattivato');render(true)},
@@ -2265,6 +2315,7 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)retur
   else if(k==='cnick'){ui.cat.nick=t.value}
   else if(k.startsWith('pw:')&&ui.pw){const f=k.slice(3);if(f.startsWith('q:'))ui.pw.q[f.slice(2)]=t.value;else ui.pw[f]=t.value;if(f==='name'){const ph=document.querySelector('.pwimg .ph');if(ph&&!ui.pw.img)ph.textContent=(t.value||'?')[0]}}
   else if(k==='dcw'){ui.dcw=t.value}
+  else if(k.startsWith('sy:')){syncSet({[k.slice(3)]:t.value.trim()})}
   else if(k.startsWith('pn:')){pnGet()[k.slice(3)]=t.value;pnSave()}
   else if(k==='mwq'&&ui.mw){ui.mw.mq=t.value;$('#mwsug').innerHTML=mwSug()}
   else if(k==='mwnick'&&ui.mw){ui.mw.nick=t.value}
@@ -2329,7 +2380,7 @@ function start(){
   if(ghCfg().tok&&!ghCfg().ok)verifyKey(true);
   if(S.tav&&S.tav.code)TAV.host();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-  setTimeout(diaSched,1500);setInterval(diaSched,30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')diaSched()});
+  setTimeout(diaSched,1500);setTimeout(()=>syncCheck(true),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncCheck()});setInterval(diaSched,30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')diaSched()});
   if(dcHash())render(true);
   if(/^#imp=/.test(location.hash)){ui.impt=location.hash;try{history.replaceState(null,'',location.pathname)}catch(e){}ui.tab='allenatori';ui.tv='pg';ui.stack=[{k:'imp'}];render();ACT.impread()}
 }

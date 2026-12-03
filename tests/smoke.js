@@ -10,9 +10,12 @@ let fails=0;const ok=(c,m)=>{console.log((c?'OK   ':'FAIL ')+m);if(!c)fails++};
   await new Promise(r=>srv.listen(0,r));const url='http://127.0.0.1:'+srv.address().port+'/';
   const br=await chromium.launch(),ctx=await br.newContext({viewport:{width:420,height:860},acceptDownloads:true}),pg=await ctx.newPage();
   // niente rete esterna nei test (GitHub, ntfy...): solo il server locale
-const puts=[],dcs=[];let dcStatus=200,dcNoCors=false;
-  await ctx.route(r=>!r.href.startsWith(url),r=>{const q=r.request();if(/discord\.com\/api\/webhooks/.test(q.url())){const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST'};if(q.method()==='OPTIONS')return dcNoCors?r.fulfill({status:404,body:''}):r.fulfill({status:204,headers:H});if(q.method()==='POST'){const ct=(q.headers()['content-type']||'');if(/multipart/.test(ct)){const txt=(q.postDataBuffer()||Buffer.from('')).toString('latin1'),m=txt.match(/name="payload_json"\r?\n\r?\n([\s\S]*?)\r?\n--/),o=m?JSON.parse(Buffer.from(m[1],'latin1').toString('utf8')):{};o.__files=(txt.match(/name="files\[\d+\]"; filename=/g)||[]).length;dcs.push(o);return r.fulfill({status:200,body:'{}'})}const raw=q.postData()||'';if(dcNoCors){const buf=q.postDataBuffer(),txt=buf?buf.toString('utf8'):raw,m=txt.match(/name="payload_json"\r?\n\r?\n([\s\S]*?)\r?\n--/);dcs.push(m?JSON.parse(m[1]):{raw:txt.slice(0,200)});return r.fulfill({status:200,contentType:'application/json',body:'{}'})}dcs.push(JSON.parse(raw));return r.fulfill({status:dcStatus,headers:H,contentType:'application/json',body:'{}'})}}
-    if(/api\.github\.com/.test(q.url())){if(q.method()==='PUT'){puts.push(JSON.parse(q.postData()));return r.fulfill({status:200,contentType:'application/json',body:'{}'})}return r.fulfill({status:404,contentType:'application/json',body:'{}'})}return r.abort()});
+const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
+  const ext=r=>{const q=r.request();if(/discord\.com\/api\/webhooks/.test(q.url())){const H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST'};if(q.method()==='OPTIONS')return dcNoCors?r.fulfill({status:404,body:''}):r.fulfill({status:204,headers:H});if(q.method()==='POST'){const ct=(q.headers()['content-type']||'');if(/multipart/.test(ct)){const txt=(q.postDataBuffer()||Buffer.from('')).toString('latin1'),m=txt.match(/name="payload_json"\r?\n\r?\n([\s\S]*?)\r?\n--/),o=m?JSON.parse(Buffer.from(m[1],'latin1').toString('utf8')):{};o.__files=(txt.match(/name="files\[\d+\]"; filename=/g)||[]).length;dcs.push(o);return r.fulfill({status:200,body:'{}'})}const raw=q.postData()||'';if(dcNoCors){const buf=q.postDataBuffer(),txt=buf?buf.toString('utf8'):raw,m=txt.match(/name="payload_json"\r?\n\r?\n([\s\S]*?)\r?\n--/);dcs.push(m?JSON.parse(m[1]):{raw:txt.slice(0,200)});return r.fulfill({status:200,contentType:'application/json',body:'{}'})}dcs.push(JSON.parse(raw));return r.fulfill({status:dcStatus,headers:H,contentType:'application/json',body:'{}'})}}
+    if(/api\.github\.com/.test(q.url())){const sm=q.url().match(/\/contents\/(sync\/[^?]+)/);if(q.method()==='PUT'){const b=JSON.parse(q.postData());puts.push(b);if(sm)ghs[sm[1]]=b.content;return r.fulfill({status:200,contentType:'application/json',body:'{}'})}
+      if(sm&&ghs[sm[1]]){const raw=/raw/.test(q.headers()['accept']||'');return r.fulfill({status:200,contentType:raw?'text/plain':'application/json',body:raw?Buffer.from(ghs[sm[1]],'base64'):JSON.stringify({sha:'s1'})})}
+      return r.fulfill({status:404,contentType:'application/json',body:'{}'})}return r.abort()};
+  await ctx.route(r=>!r.href.startsWith(url),ext);
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push(m.text())});
   await pg.goto(url);await pg.waitForSelector('#main *');
   ok(errs.length===0,'nessun errore al caricamento '+errs.join('|'));
@@ -261,6 +264,33 @@ const puts=[],dcs=[];let dcStatus=200,dcNoCors=false;
   ok(oc.card&&oc.fx&&oc.snapOc===1,'Overclock: scheda viola, effetto e segnale allo schermo dei giocatori');
   ok(oc.off,'Overclock: disattivato, i bonus spariscono');
   await pg.evaluate(()=>{localStorage.removeItem('master-pokerole-gh');S.battle=null;S.saved.splice(0,2);ui.stack=[];render()});
+  // sincronizzazione tra due dispositivi del master
+  const KEY={tok:'x',ok:true,repo:'a/b'};
+  const up=await pg.evaluate(async k=>{localStorage.setItem('master-pokerole-gh',JSON.stringify(k));syncSet({pw:'segreta123',dev:'Telefono'});
+    const t=newTrainer();t.name='SegretoSync';S.trainers.unshift(t);save();ui.stack=[{k:'backup'}];render();const card=document.getElementById('sheet').innerHTML.includes('Sincronizza i tuoi dispositivi');
+    await ACT.syup();return {card,at:S.syncAt,n:S.trainers.length}},KEY);
+  const file=ghs['sync/master-dati.json']?Buffer.from(ghs['sync/master-dati.json'],'base64').toString():'';
+  ok(up.card&&up.at>0&&!!ghs['sync/master-info.json'],'il master invia i dati cifrati su GitHub');
+  ok(file.length>100&&!file.includes('SegretoSync')&&!file.includes('Livia'),'nel file su GitHub i dati non si leggono senza password');
+  const ctx2=await br.newContext({viewport:{width:420,height:860}});await ctx2.route(r=>!r.href.startsWith(url),ext);const p2=await ctx2.newPage();p2.on('dialog',d=>d.accept());
+  await p2.goto(url);await p2.waitForSelector('#main *');
+  const d2=await p2.evaluate(async k=>{localStorage.setItem('master-pokerole-gh',JSON.stringify(k));syncSet({pw:'sbagliata99',dev:'PC'});
+    await ACT.sydown();await ACT.sydown();const wrong=!S.trainers.some(t=>t.name==='SegretoSync');
+    syncSet({pw:'segreta123'});await syncCheck(true);const ban=document.getElementById('main').innerHTML.includes('Ci sono dati più recenti da <b>Telefono</b>');
+    await ACT.sydown();const asked=ui.arm==='sydown';await ACT.sydown();
+    return {wrong,ban,asked,got:S.trainers.some(t=>t.name==='SegretoSync'),n:S.trainers.length,syncAt:S.syncAt}},KEY);
+  ok(d2.wrong,'con la password sbagliata non cambia niente');
+  ok(d2.ban,'l’altro dispositivo vede l’avviso di dati più recenti');
+  ok(d2.asked&&d2.got&&d2.n===up.n&&d2.syncAt===up.at,'scarica i dati dopo la conferma (modifiche locali non inviate)');
+  const d3=await p2.evaluate(async()=>{const t=newTrainer();t.name='DalPC';S.trainers.unshift(t);save();await ACT.syup();return !!S.syncAt});
+  const c1=await pg.evaluate(async()=>{await ACT.syup();const warned=ui.arm==='syup';ui.arm=null;await ACT.sydown();if(ui.arm==='sydown')await ACT.sydown();return {warned,got:S.trainers.some(t=>t.name==='DalPC')}});
+  ok(d3&&c1.warned,'se un altro dispositivo ha inviato dopo, prima di sovrascrivere chiede conferma');
+  ok(c1.got,'il telefono riceve le modifiche del PC');
+  await pg.evaluate(async()=>{await ACT.sydown()});
+  const un=await pg.evaluate(async()=>{await ACT.syundo();await ACT.syundo();return !S.trainers.some(t=>t.name==='DalPC')});
+  ok(un,'si può tornare ai dati di prima dell’ultimo scaricamento');
+  await ctx2.close();
+  await pg.evaluate(()=>{localStorage.removeItem('master-pokerole-gh');localStorage.removeItem('mp-sync');S.trainers=S.trainers.filter(t=>t.name!=='SegretoSync'&&t.name!=='DalPC');ui.syncNew=null;ui.syncRemote=null;ui.stack=[];render()});
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});
