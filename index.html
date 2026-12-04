@@ -306,7 +306,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.38</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.39</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1763,9 +1763,14 @@ const TAV={bc:null,code:null,sub:null,peers:{},last:'',t:null,fb:false,fbT:0,fbL
   peersOpen(){return Object.values(this.peers).filter(p=>p.dc&&p.dc.readyState==='open').length}};
 window.TAV=TAV;
 const MUS={n:0,t:'',state(){return {n:this.n,t:this.t,v:S.opt.mvol!=null?S.opt.mvol:.55}},
-  play(t){this.t=t||'';this.n++;const out=S.opt.audioOut||'off';if(out==='qui'){AUD.unlock();AUD.setMVol(this.state().v);if(t)AUD.music(t);else AUD.stopMusic()}else AUD.stopMusic();TAV.send(true);render(true)},
+  play(t){this.t=t||'';this.n++;if(t&&S.battle){const c=AUD.cat(t);if(['wild','legend','trainer','gym','team','champ'].includes(c))S.battle.mcat=c}const out=S.opt.audioOut||'off';if(out==='qui'){AUD.unlock();AUD.setMVol(this.state().v);if(t)AUD.music(t);else AUD.stopMusic()}else AUD.stopMusic();TAV.send(true);render(true)},
   cat(c){const L=AUD.tracks(c);if(!L.length){toast('Nessun brano importato in questa categoria');return}let t=pick(L);if(L.length>1)while(t===this.t)t=pick(L);this.play(t)},
   auto(c){if(S.opt.musAuto===false||!AUD.has())return;const L=AUD.tracks(c);if(L.length)this.play(pick(L))}};
+/* categoria della vittoria: segue la musica di lotta in corso (anche se scelta a mano), altrimenti l’avversario */
+function victoryCat(){const c=MUS.t?AUD.cat(MUS.t):(B()&&B().mcat)||'',m={wild:'v-wild',legend:'v-wild',trainer:'v-trainer',gym:'v-gym',team:'v-team',champ:'v-champ'};
+  if(m[c])return m[c];if(/^v-/.test(c))return c;return m[B()?battleCat():'trainer']||'v-trainer'}
+function playVictory(){if(!AUD.has())return false;const vc=victoryCat(),L=AUD.tracks(vc).length?AUD.tracks(vc):AUD.tracks('v-any');if(!L.length)return false;
+  if(/^v-/.test(AUD.cat(MUS.t||'')))return true;AUD.unlock();MUS.play(pick(L));return true}
 function battleCat(){const b=B();const foes=b.f.filter(f=>!isPg(f.o));const tr=[...new Set(foes.map(f=>f.o))].map(o=>S.trainers.find(t=>t.id===o)).filter(Boolean);
   const R=tr.map(t=>t.role||'').join(' ');if(/Campione|Superquattro|CEO/i.test(R))return 'champ';if(/Avarice|Luogotenente|Sgherr/i.test(R))return 'team';if(/Capopalestra/i.test(R))return 'gym';if(tr.length)return 'trainer';
   return foes.some(f=>{const P=bP(f);return P&&(P.rk>=5||MON[P.m].sg==='Unknown')})?'legend':'wild'}
@@ -1773,8 +1778,10 @@ function musH(){const has=AUD.has(),out=S.opt.audioOut||'off';
   if(!has)return `<div class="card"><div class="row"><h3 class="grow">Suoni e musica</h3><button class="btn sm" data-a="open" data-k="audio">Importa audio</button></div><p class="small muted">Importa effetti, versi e musiche dal progetto Essentials: restano solo su questo dispositivo.</p></div>`;
   return `<div class="card"><div class="row"><h3 class="grow">Suoni e musica</h3><button class="btn sm" data-a="open" data-k="audio">Impostazioni</button></div>
   <p class="small">${MUS.t?'In riproduzione: <b>'+esc(MUS.t.replace(/\.(ogg|wav)$/,''))+'</b>':'Nessuna musica'} · audio ${out==='qui'?'da questo dispositivo':out==='schermo'?'dallo schermo dei giocatori':'spento'}</p>
-  <div class="row">${selectH('muc','mucat',ui.muc||'trainer',MCATS.filter(c=>AUD.tracks(c[0]).length),'Categoria')}</div>
-  <div class="row"><button class="btn grow" data-a="mplay">${MUS.t?'Cambia brano':'Suona'}</button><button class="btn grow" data-a="mstop">Ferma</button></div></div>`}
+  ${(()=>{const cats=MCATS.filter(c=>AUD.tracks(c[0]).length),c=ui.muc&&AUD.tracks(ui.muc).length?ui.muc:(MUS.t&&AUD.tracks(AUD.cat(MUS.t)).length?AUD.cat(MUS.t):(cats[0]||['trainer'])[0]),L=AUD.tracks(c),nm=x=>x.replace(/\.(ogg|wav|mp3)$/i,'');
+    return `<div class="row">${selectH('muc','mucat',c,cats,'Categoria')}</div>
+  <div class="row">${selectH('mtr','mtrack',L.includes(MUS.t)?MUS.t:'',[['','— Scegli un brano ('+L.length+') —']].concat(L.map(x=>[x,nm(x)])),'Brano')}</div>
+  <div class="row"><button class="btn" data-a="mstep" data-d="-1" aria-label="Brano precedente"${L.length<2?' disabled':''}>◀</button><button class="btn grow" data-a="mplay">${MUS.t?'A caso':'Suona'}</button><button class="btn" data-a="mstep" data-d="1" aria-label="Brano successivo"${L.length<2?' disabled':''}>▶</button><button class="btn" data-a="mstop">Ferma</button></div>`})()}</div>`}
 function sAudio(){const i=AUD.index(),out=S.opt.audioOut||'off';
   return `<div class="card"><h3>Da dove esce l’audio</h3><div class="seg"><button data-a="aout" data-i="qui" aria-pressed="${out==='qui'}">Da questo dispositivo</button><button data-a="aout" data-i="schermo" aria-pressed="${out==='schermo'}">Dallo schermo dei giocatori</button><button data-a="aout" data-i="off" aria-pressed="${out==='off'}">Spento</button></div>
   <p class="small muted">Con “schermo dei giocatori” suonano effetti e musica sul dispositivo dello schermo: anche lì vanno importati i file. Su iPhone alcuni file .ogg potrebbero non suonare.</p>
@@ -2030,7 +2037,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.38',APPD='4 dicembre 2026';
+const APPV='1.39',APPD='4 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2249,7 +2256,9 @@ const ACT={
   befdel(d){B().ef.splice(+d.i,1);save();render(true)},
   efr(d){ui.efr=clamp((ui.efr||4)+(+d.d),1,20);render(true)},
   befadd(){const n=(ui.efn||'').trim();if(!n){toast('Scrivi il nome dell’effetto');return}(B().ef=B().ef||[]).push({n,r:ui.efr||4,f:ui.eft||null});bLog(n+': effetto per '+(ui.efr||4)+' round');ui.efn='';save();render(true)},
-  mplay(){AUD.unlock();MUS.cat(ui.muc||'trainer')},
+  mplay(){AUD.unlock();const c=ui.muc&&AUD.tracks(ui.muc).length?ui.muc:(MUS.t?AUD.cat(MUS.t):'trainer');ui.muc=c;MUS.cat(c)},
+  mstep(d){AUD.unlock();const c=ui.muc&&AUD.tracks(ui.muc).length?ui.muc:(MUS.t?AUD.cat(MUS.t):'trainer'),L=AUD.tracks(c);if(!L.length)return toast('Nessun brano in questa categoria');
+    const i=L.indexOf(MUS.t),n=i<0?(+d.d>0?0:L.length-1):(i+(+d.d)+L.length)%L.length;ui.muc=c;MUS.play(L[n])},
   mstop(){MUS.play('')},
   aout(d){S.opt.audioOut=d.i;save();if(d.i==='qui'){AUD.unlock();if(MUS.t)AUD.music(MUS.t)}else AUD.stopMusic();TAV.send(true);render(true)},
   audclr(){if(ui.arm!=='audclr'){ui.arm='audclr';render(true);return}ui.arm=null;AUD.clear().then(()=>{AUD.idx={se:[],anim:[],cry:[],bgm:[]};AUD.saveIdx();AUD.cache={};toast('Audio cancellato da questo dispositivo');render(true)})},
@@ -2392,7 +2401,7 @@ const ACT={
     const nm=P.nick||MON[P.m].n;bLog(nm+' catturato'+(t?' da '+(t.name||'un giocatore'):'')+where);(b.caught=b.caught||[]).push(nm+(t?' → '+(t.name||'giocatore'):''));
     save();ui.stack.pop();render();toast(nm+' catturato!'+(where?' Squadra piena: è nel box.':''))},
   brew(){const b=B();ui.rw={win:true,multi:b.f.filter(f=>!isPg(f.o)).length>1,rows:{},amt:0,to:null,items:'',ito:null,diary:true,keep:false};const npc=rwFoesNpc();ui.rw.amt=npc.reduce((a,t)=>a+Math.floor(parseMoney(t.money)/2),0);ui.stack.push({k:'rew'});render()},
-  rwin(d){ui.rw.win=d.i==='1';if(!ui.rw.win)ui.rw.amt=0;else ui.rw.amt=rwFoesNpc().reduce((a,t)=>a+Math.floor(parseMoney(t.money)/2),0);render(true)},
+  rwin(d){ui.rw.win=d.i==='1';if(ui.rw.win){if(!playVictory()&&AUD.has())toast('Nessuna musica di vittoria importata')}else if(/^v-/.test(AUD.cat(MUS.t||'')))MUS.play('');if(!ui.rw.win)ui.rw.amt=0;else ui.rw.amt=rwFoesNpc().reduce((a,t)=>a+Math.floor(parseMoney(t.money)/2),0);render(true)},
   rwadj(d){const r=ui.rw.rows[d.k];r.adj=(r.adj||0)+(+d.d);render(true)},
   rwsug(){ui.rw.amt=rwFoesNpc().reduce((a,t)=>a+Math.floor(parseMoney(t.money)/2),0);render(true)},
   rwdo(){const b=B(),r=ui.rw,rows=rwData(),L=pgs(),sum=[];
@@ -2407,8 +2416,8 @@ const ACT={
         b:['Round giocati: '+b.round,mine.length?'In campo: '+mine.join(', '):'',(b.caught||[]).length?'Catture: '+b.caught.join(', '):''].concat(sum.map(x=>'- '+x)).filter(Boolean).join('\n')})}
     S.lastRw={at:Date.now(),win:r.win,rows:rows.filter(x=>x.ro.part).map(x=>{const t=S.trainers.find(y=>y.id===x.f.o);return {n:x.P.nick||MON[x.P.m].n,m:x.P.m,tp:x.tot,o:t?t.name||'':''}}),
       money:amt&&L.length?{amt,win:r.win}:null,items:r.items.trim()&&L.length?{txt:r.items.trim(),to:((S.trainers.find(y=>y.id===(r.ito||L[0].id))||{}).name)||''}:null,caught:(b.caught||[]).slice(),hid:false};
-    const vc='v-'+({wild:'wild',legend:'wild',trainer:'trainer',gym:'gym',team:'team',champ:'champ'}[battleCat()]||'trainer');
-    S.battle=null;ui.rw=null;ui.stack=[];save();if(r.win&&S.opt.musAuto!==false&&AUD.has()){const L=AUD.tracks(vc).length?AUD.tracks(vc):AUD.tracks('v-any');if(L.length)MUS.play(pick(L));else MUS.play('')}else MUS.play('');render();toast('Ricompense assegnate')},
+    const won=r.win&&S.opt.musAuto!==false&&playVictory();
+    S.battle=null;ui.rw=null;ui.stack=[];save();if(!won&&!(r.win&&/^v-/.test(AUD.cat(MUS.t||''))))MUS.play('');render();toast('Ricompense assegnate')},
   dnew(){const e={id:uid(),t:'',c:ui.di.c||'ses',w:'',b:'',pub:false,u:Date.now()};S.diary.unshift(e);save();ui.stack.push({k:'dent',i:e.id});render()},
   dfil(d){ui.di.c=d.i;render(true)},
   dimgdel(d){const e=curDent(),im=e.img.splice(+d.i,1)[0];if(im&&!im.f)IDB.del(im.id);e.u=Date.now();save();render(true)},
@@ -2502,7 +2511,8 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.c;if(!k)retu
   else if(k.startsWith('tsel:')){const tr=curTrainer(),before=martTier();tr[k.slice(5)]=+v;save();render(true);if(k==='tsel:rk'&&tr.pg&&martTier()>before)toast('Il Pokémart ha nuovi articoli!')}
   else if(k==='de:c'){const e=curDent();if(e){e.c=v;e.u=Date.now();save()}}
   else if(k==='rw:to'||k==='rw:ito'){ui.rw[k.slice(3)]=v}
-  else if(k==='mucat'){ui.muc=v}
+  else if(k==='mucat'){ui.muc=v;render(true)}
+  else if(k==='mtrack'){if(v){AUD.unlock();MUS.play(v)}}
   else if(k==='eftg'){ui.eft=v}
   else if(k==='musauto'){S.opt.musAuto=t.checked;save()}
   else if(k==='mvol'){S.opt.mvol=+v;AUD.setMVol(+v);save();TAV.send(true)}

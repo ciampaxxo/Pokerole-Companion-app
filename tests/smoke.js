@@ -365,6 +365,19 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   const tw=await pg.evaluate(()=>{const t=newTrainer();t.pg=1;S.trainers.push(t);ui.stack=[{k:'trainer',i:t.id}];render();const ok1=document.getElementById('sheet').innerHTML.includes('Will '+tDer(t).will+'/'+tDer(t).will);
     ACT.twsp({d:-1});ACT.twsp({d:-1});const w=t.wsp;S.trainers.pop();ui.stack=[];render();return ok1&&w===2});
   ok(tw,'anche gli allenatori hanno i punti Will da segnare');
+  // musica: scorrere i brani e vittoria della stessa categoria della musica di lotta
+  const mu=await pg.evaluate(()=>{const keep=AUD.idx;AUD.idx={se:[],anim:[],cry:[],bgm:['Battle! Team Galactic.ogg','Battle! Team Plasma.ogg','Battle! Trainer.ogg','Victory! Team Galactic.ogg','Victory! Trainer.ogg','Victory! Wild Pokemon.ogg']};
+    S.opt.audioOut='off';ui.muc='team';MUS.play('');ACT.mstep({d:1});const a=MUS.t;ACT.mstep({d:1});const b2=MUS.t;ACT.mstep({d:1});const c=MUS.t;ACT.mstep({d:-1});const back=MUS.t;
+    ui.tab='lotta';ui.stack=[];render();const sel=document.querySelectorAll('#mtr option').length;
+    // lotta contro selvatici ma con musica della squadra malvagia scelta a mano
+    const wi=MON.findIndex(m=>m.n==='Rattata');S.saved.unshift(generate(wi,1,'bal'),generate(wi,1,'bal'));bNew();bAdd('saved',S.saved[0].id,'A');bAdd('saved',S.saved[1].id,'B');ACT.binit();bOn().forEach(x=>x.d6=3);ACT.bstart();
+    MUS.play('Battle! Team Galactic.ogg');ACT.brew();const before=MUS.t;ACT.rwin({i:'1'});const vic=MUS.t;ACT.rwin({i:'0'});const lost=MUS.t;ACT.rwin({i:'1'});ACT.rwdo();const after=MUS.t;
+    S.saved.splice(0,2);AUD.idx=keep;MUS.play('');ui.stack=[];render();
+    return {a,b2,c,back,sel,before,vic,lost,after}});
+  ok(mu.a==='Battle! Team Galactic.ogg'&&mu.b2==='Battle! Team Plasma.ogg'&&mu.c===mu.a&&mu.back==='Battle! Team Plasma.ogg','◀ ▶ scorrono tutti i brani della categoria, in cerchio');
+  ok(mu.sel===3,'il menu «Brano» elenca tutti i brani della categoria');
+  ok(mu.before==='Battle! Team Galactic.ogg'&&mu.vic==='Victory! Team Galactic.ogg','premendo Vittoria parte la vittoria della stessa categoria della musica di lotta');
+  ok(mu.lost===''&&mu.after==='Victory! Team Galactic.ogg','Sconfitta la ferma; chiudendo la lotta resta la musica di vittoria');
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});
