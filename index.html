@@ -217,6 +217,12 @@ main>*,.sheet .body>*{flex-shrink:0}
 #arena .mon .spr.back{animation-duration:3.2s}
 #arena .mon:nth-child(2n) .spr{animation-delay:-1.1s}
 @keyframes idleB{50%{transform:translateY(-3%) scaleY(1.02)}}
+#tav .rwp{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(92%,560px);max-height:78%;overflow:auto;background:rgba(14,20,28,.88);border:2px solid #f0c24b;border-radius:16px;padding:14px 18px;color:#fff;z-index:9;box-shadow:0 10px 40px rgba(0,0,0,.5);animation:rwIn .6s ease-out}
+#tav .rwp h2{margin:0 0 10px;font:800 26px/1 var(--display);text-align:center;color:#f0c24b;letter-spacing:.04em;text-transform:uppercase}
+#tav .rwp .rwl{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}#tav .rwp .rwl div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:10px;padding:4px 10px}
+#tav .rwp .rwl img{width:44px;height:44px;image-rendering:pixelated;object-fit:contain}#tav .rwp .rwl span{flex:1;display:flex;flex-direction:column}#tav .rwp .rwl small{opacity:.7;font-size:12px}#tav .rwp em{font-style:normal;font-weight:800;color:#7ee08a}
+#tav .rwp p{margin:6px 0 0;font-size:15px}
+@keyframes rwIn{from{opacity:0;transform:translate(-50%,-42%) scale(.92)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 #arena .mon .oca{position:absolute;left:50%;bottom:-2%;transform:translateX(-50%);border-radius:50% 50% 45% 45%;z-index:0;pointer-events:none;
   background:radial-gradient(ellipse at 50% 62%,rgba(190,90,255,.65),rgba(130,40,230,.38) 45%,rgba(100,20,200,.12) 65%,transparent 74%);filter:blur(5px);animation:ocAura 1.5s ease-in-out infinite}
 #arena .mon.oc .spr{filter:drop-shadow(0 0 4px #c77dff) drop-shadow(0 0 12px #8a2be2);animation:idleB 2.6s ease-in-out infinite,ocGlow 1.5s ease-in-out infinite}
@@ -300,7 +306,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.37</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.38</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -704,7 +710,9 @@ function sTrainer(t){prepShare(t);
   <div class="row">${selectH('ta','tsel:age',t.age,AGES.map((a,i)=>[i,a[1]]),'Età')}${selectH('tk','tsel:rk',t.rk,RK.map((r,i)=>[i,r]),'Rango')}${t.img?'':selectH('tsp','tspr',trSprKey(t),[['','Nessun ritratto']].concat(TRNAMES.map(n=>[n,n.replace(/_/g,' ').toLowerCase()])),'Ritratto')}</div>
   ${t.pg?`<div class="row">${selectH('tnat','tnat',t.nat||'',[['','Nessuna']].concat(NAT.map(n=>[n,n])),'Natura')}</div>${t.nat?`<p class="small muted">${esc(t.nat)}: ${esc(NATIT[t.nat])}.</p>`:''}`:''}<div class="row"><label class="btn grow">${t.img?'Cambia immagine':t.pg?'Carica un’immagine del personaggio':'Carica un’immagine (al posto del ritratto)'}<input type="file" accept="image/*" data-c="timg" hidden></label>${t.img?'<button class="btn" data-a="timgdel">Togli immagine</button>':''}</div>
   <div class="derived"><div><b>${d.hp}</b><span>HP</span></div><div><b>${d.will}</b><span>Will</span></div><div><b>${d.init}</b><span>Init +1d6</span></div><div><b>${R.t}</b><span>Bersagli max</span></div></div>
-  <div class="hp"><b class="num">HP ${hpNow}/${d.hp}</b><div class="bar"><i style="width:${100*hpNow/d.hp}%"></i></div>${stepper('tdmg','',"")}</div></div>
+  <div class="hp"><b class="num">HP ${hpNow}/${d.hp}</b><div class="bar"><i style="width:${100*hpNow/d.hp}%"></i></div>${stepper('tdmg','',"")}</div>
+  ${(()=>{const wNow=Math.max(0,d.will-(t.wsp||0));return `<div class="hp"><b class="num">Will ${wNow}/${d.will}</b><div class="bar"><i style="width:${d.will?100*wNow/d.will:0}%;background:var(--add)"></i></div>${stepper('twsp','',"")}</div>${wNow===0&&d.will?'<p class="note">Ha speso tutti i punti Will: sviene alla fine della scena (p. 28).</p>':''}`})()}
+  <p class="small muted">Will: 1 punto per resistere al dolore, ritirare i dadi falliti del round o avere un successo sicuro. Si recuperano riposando qualche giorno, vincendo una lotta, completando un traguardo o allenandosi (+2 dopo una sessione riuscita).</p></div>
   ${t.pg?(()=>{const D=dexOf(t);return `<div class="card"><div class="srow"><span>Medaglie</span>${stepper('tbadge','',t.badges||0)}</div>
   <div class="row"><button class="btn grow" data-a="open" data-k="dex" data-i="${t.id}">Pokédex · ${D.s.size} viste · ${D.c.size} prese</button><button class="btn grow" data-a="theal">${ui.arm==='theal'?'Tocca ancora: cura tutto':'Centro Pokémon'}</button></div></div>${achH(t)}`})():''}
   ${(()=>{const b=trBud(t),cap=[b.lim,b.lim,b.lim,b.lim],cs=[b.lim,b.lim,b.lim,b.lim,b.lim];return `<div class="card">
@@ -955,8 +963,8 @@ function sCatch(top){const f=bF(top.i);if(!f||!bP(f))return '<p class="muted">Po
   return h}
 /* ---------- fine lotta e ricompense ---------- */
 function rwData(){const b=B(),r=ui.rw,rows=[];
-  b.f.forEach(f=>{const P=bP(f);if(!P||!isPg(f.o))return;const foes=b.f.filter(x=>x.side!==f.side).map(bP).filter(Boolean);const mx=foes.length?Math.max(...foes.map(Q=>Q.rk)):P.rk;
-    const ro=r.rows[f.id]||(r.rows[f.id]={part:true,ko:bDer(f).hpNow<=0,adj:0});
+  b.f.forEach(f=>{const P=bP(f);if(!P||!isPg(f.o))return;const foes=b.f.filter(x=>x.side!==f.side&&x.pl!==false).map(bP).filter(Boolean);const mx=foes.length?Math.max(...foes.map(Q=>Q.rk)):P.rk;
+    const ro=r.rows[f.id]||(r.rows[f.id]={part:f.pl!==false,ko:bDer(f).hpNow<=0,adj:0});
     const diff=P.rk>mx?0:P.rk===mx?1:P.rk===mx-1?2:3,res=r.win?(ro.ko?1:2):1,multi=r.multi?2:0;
     rows.push({f,P,ro,diff,res,multi,tot:ro.part?Math.max(0,diff+res+multi+ro.adj):0})});
   return rows}
@@ -1407,12 +1415,15 @@ const STATI=[['b1','Burn 1°'],['b2','Burn 2°'],['b3','Burn 3°'],['par','Paral
 const METEO=[['','Sereno'],['sun','Sunny'],['rain','Rain'],['sand','Sandstorm'],['snow','Snow'],['hail','Hail'],['des','Desolate']];
 const MODL=['Str','Dex','Vit','Spe','Ins','Def','Sp.Def'];
 const B=()=>S.battle;
-function bNew(){S.battle={phase:'setup',round:1,ptr:0,weather:'',f:[],wild:[],log:[]};save()}
+function bNew(){if(S.lastRw)S.lastRw.hid=true;S.battle={phase:'setup',round:1,ptr:0,weather:'',f:[],wild:[],log:[]};save()}
 function bF(id){return B().f.find(x=>x.id===id)}
 function bP(f){return findInst(f.i,f.o).P}
 function bOwner(f){if(f.o==='battle')return 'selvatico';if(f.o==='saved')return 'salvato';const t=S.trainers.find(x=>x.id===f.o);return t?(t.name||'allenatore'):''}
 function bName(f){const P=bP(f);if(!P)return '?';const n=P.nick||MON[P.m].n;const same=B().f.filter(x=>{const Q=bP(x);return Q&&(Q.nick||MON[Q.m].n)===n});return same.length>1?n+' '+(same.indexOf(f)+1):n}
-function bAdd(o,i,side){const b=B();if(b.f.some(x=>x.o===o&&x.i===i))return;const P=findInst(i,o).P;b.f.push({id:uid(),side,o,i,d6:0,acts:0,used:[],st:((P&&P.st)||[]).slice(),mod:[0,0,0,0,0,0,0]})}
+function bAdd(o,i,side){const b=B();if(b.f.some(x=>x.o===o&&x.i===i))return;const P=findInst(i,o).P,wild=o==='battle'||o==='saved';
+  b.f.push({id:uid(),side,o,i,d6:0,acts:0,used:[],st:((P&&P.st)||[]).slice(),mod:[0,0,0,0,0,0,0],bn:!wild&&b.f.some(x=>x.o===o&&x.side===side&&!x.bn)})}
+const bOn=()=>B().f.filter(f=>!f.bn);
+const bIni=f=>f.ini!=null?f.ini:bDer(f).init+f.d6;
 /* Overclock (solo master): potenzia attributi, difese o danno di un Pokémon in lotta */
 const OCOPT=[['at0','Strength'],['at1','Dexterity'],['at2','Vitality'],['at3','Special'],['at4','Insight'],['def','Defense'],['sdef','Sp. Defense'],['dmg','Danno']];
 const ocB=f=>f&&f.oc&&f.oc.on?f.oc.b||{}:{};
@@ -1423,13 +1434,57 @@ function bDer(f){const Q=bEff(f),M=MON[Q.m],d=derive(Q),P=bP(f),w=B().weather;d.
 function bFx(fx){const b=B();if(!b)return;b.fxn=(b.fxn||0)+1;fx.n=b.fxn;(b.fxl=b.fxl||[]).push(fx);if(b.fxl.length>6)b.fxl.shift();if((S.opt.audioOut||'off')==='qui'&&AUD.has()){AUD.unlock();fxSound(fx)}}
 function bLog(t){const b=B();b.log.unshift('R'+b.round+' · '+t);b.log.length=Math.min(b.log.length,40)}
 function bHurt(f,n,why){const P=bP(f),d=bDer(f);P.dmg=clamp((P.dmg||0)+n,0,d.hp);if(n)bLog(bName(f)+(n>0?' subisce '+n+' dann'+(n===1?'o':'i'):' recupera '+(-n)+' HP')+(why?' ('+why+')':'')+(d.hp-P.dmg<=0?' ed è KO':''))}
-function bOrder(){const b=B();return b.f.slice().sort((x,y)=>{const a=bDer(x),c=bDer(y);return (c.init+y.d6)-(a.init+x.d6)||c.init-a.init})}
+function bOrder(){return bOn().sort((x,y)=>{const a=bDer(x),c=bDer(y);return bIni(y)-bIni(x)||c.init-a.init})}
 function bSources(){return [['saved','Pokémon salvati']].concat(pgs().map(t=>[t.id,'Giocatore: '+(t.name||'Senza nome')+' ('+t.team.length+')']),S.trainers.filter(t=>!t.pg).map(t=>[t.id,(t.name||'Senza nome')+' ('+t.team.length+')']))}
 function bSug(){const q=ui.bt.q;if(!q)return '';const r=monMatches(q,6);return r.length?`<div class="list">${r.map(i=>`<button class="item" data-a="bwild" data-i="${i}">${monAv(i,'sm')}<span class="dexn">${esc(MON[i].num||'—')}</span><span class="t grow">${esc(MON[i].n)}</span>${rtag(MON[i].rk)}</button>`).join('')}</div>`:'<p class="small muted">Nessun Pokémon con questo nome.</p>'}
+/* ---------- «La mia lotta»: aiuto per i giocatori, sul loro telefono e non collegato alla lotta del master ---------- */
+const PBST=['par','cnf','slp','frz','b1','b2','b3','psn','tox','fln'];
+function pbS(){S.pb=S.pb||{r:1,x:{},def:''};return S.pb}
+function pbX(P){const s=pbS();if(!s.x[P.id])s.x[P.id]={acts:0,used:[],h:[],st:(P.st||[]).filter(k=>PBST.includes(k))};return s.x[P.id]}
+function pbEff(P,x){const Q=Object.assign({},P,{at:P.at.slice()});if(x.st.includes('par'))Q.at[1]=Math.max(0,Q.at[1]-2);return Q}
+function pbCur(){const L=pgs(),s=pbS(),t=L.find(y=>y.id===s.t)||L[0];if(!t)return {};s.t=t.id;const P=t.team.find(y=>y.id===s.p)||t.team[0];if(P)s.p=P.id;return {t,P}}
+function vMyBattle(){const L=pgs(),s=pbS(),{t,P}=pbCur();
+  if(!t)return '<div class="card"><h2>La mia lotta</h2><p class="muted">Prima crea il tuo personaggio in <b>Allenatori → Giocatori</b> (o importa la scheda che ti manda il master): qui troverai i tuoi Pokémon pronti per la lotta.</p></div>';
+  let h=L.length>1?`<div class="seg">${L.map(y=>`<button data-a="pbt" data-i="${y.id}" aria-pressed="${y===t}">${esc(y.name||'Senza nome')}</button>`).join('')}</div>`:'';
+  if(!P)return h+'<div class="card"><p class="muted">Questo personaggio non ha Pokémon in squadra.</p></div>';
+  const x=pbX(P),M=MON[P.m],Q=pbEff(P,x),d=derive(Q),hpNow=Math.max(0,d.hp-(P.dmg||0)),wNow=Math.max(0,d.will-(P.wsp||0)),pain=hpNow<=0?0:hpNow<=1&&d.hp>1?2:hpNow<=Math.floor(d.hp/2)?1:0;
+  const cnf=x.st.includes('cnf')?(P.rk<=2?1:P.rk<=5?2:3):0,req=x.acts+1,stop=x.st.some(k=>k==='slp'||k==='frz'),def=parseInt(s.def,10),R=RKPTS[P.rk];
+  h+=`<div class="seg">${t.team.map(y=>`<button data-a="pbp" data-i="${y.id}" aria-pressed="${y===P}"><i class="pip" style="--pc:${RKCOL[y.rk]}"></i>${esc(y.nick||MON[y.m].n)}</button>`).join('')}</div>
+  <div class="card"><div class="row">${monAv(P.m)}<div class="grow"><span class="t">${esc(P.nick||M.n)}</span><div class="small muted">${P.nick?esc(M.n)+' · ':''}${RK[P.rk]} · bersagli max ${R.t}</div></div>${M.ty.map(tchip).join('')}</div>
+  <div class="hp"><b class="num">HP ${hpNow}/${d.hp}</b><div class="bar"><i style="width:${d.hp?100*hpNow/d.hp:0}%"></i></div>${stepper('pbhp','',"")}</div>
+  <div class="hp"><b class="num">Will ${wNow}/${d.will}</b><div class="bar"><i style="width:${d.will?100*wNow/d.will:0}%;background:var(--add)"></i></div>${stepper('pbwl','',"")}</div>
+  ${hpNow<=0?'<p class="note">È esausto: non può agire.</p>':pain?`<p class="note">Dolore: ${pain} success${pain===1?'o tolto':'i tolti'} da quasi tutti i tiri (non Vitality e Will).</p>`:''}
+  <div class="derived"><div><b>${d.def}</b><span>Def</span></div><div><b>${d.sdef}</b><span>Sp. Def</span></div><div><b>${d.init}</b><span>Init +1d6</span></div></div></div>
+  <div class="card"><div class="row"><span class="big grow">Round ${s.r}</span><button class="btn sm" data-a="pbnr">Nuovo round</button></div>
+  <div class="row"><b class="grow">Azioni usate: ${x.acts}/5</b><button class="btn sm" data-a="pbgen"${x.acts>=5?' disabled':''}>+1 azione</button><button class="btn sm" data-a="pbund"${x.h.length?'':' disabled'}>↶ Annulla</button></div>
+  <p class="small">${x.acts>=5?'Ha finito le azioni di questo round.':`Prossima azione: la <b>${req}ª</b>, servono <b>${req}</b> success${req===1?'o':'i'}${pain||cnf?` (+${pain+cnf} per ${[pain?'dolore':'',cnf?'confusione':''].filter(Boolean).join(' e ')})`:''}.`}</p>
+  <h3>Stati</h3><div class="seg">${PBST.map(k=>`<button data-a="pbst" data-k="${k}" aria-pressed="${x.st.includes(k)}">${(STATI.find(y=>y[0]===k)||[])[1]}</button>`).join('')}</div>
+  ${x.st.includes('par')?'<p class="small muted">Paralisi: Dexterity −2, già tolta dai dadi qui sotto.</p>':''}${stop?'<p class="note">Addormentato o congelato: non può usare mosse.</p>':''}${x.st.includes('fln')?'<p class="note">Tentennamento: perde la prossima azione e non può reagire.</p>':''}</div>
+  <div class="card"><h3>Reazioni</h3><p class="small muted">Contro una mossa che ti prende di mira devi pareggiare o superare i successi dell’attacco. Non seguono la tabella delle azioni multiple ma consumano un’azione anche se falliscono.</p>
+  <div class="row"><div class="grow"><b>Schivata (Evasion)</b><div class="small">Tira <b>${d.eva}</b> dadi (Dexterity + Evasion)</div></div><button class="btn sm" data-a="pbev"${x.acts>=5||stop||x.st.includes('fln')?' disabled':''}>Schiva</button></div>
+  <div style="margin-top:8px"><b>Contrasto (Clash)</b><div class="small">Tira <b>${d.clash}</b> dadi (Strength o Special + Clash) usando una tua mossa fisica o speciale non ancora usata. Se riesci, entrambi prendete 1 danno.</div>
+  <div class="seg">${P.mv.filter(r=>{const mv=mvOf(r);return mv&&mv.c!=='Support'&&!x.used.some(u=>String(u)===String(r))}).map(r=>`<button data-a="pbcl" data-i="${esc(r)}"${x.acts>=5||stop||x.st.includes('fln')?' disabled':''}>${esc(mvName(r))}</button>`).join('')||'<span class="small muted">Nessuna mossa disponibile.</span>'}</div></div></div>
+  <div class="card"><div class="row"><h3 class="grow">Mosse</h3><div class="field" style="max-width:150px"><label for="pbdef">Difesa del bersaglio</label><input id="pbdef" type="number" inputmode="numeric" data-i="pb:def" value="${esc(s.def)}" placeholder="se la sai"></div></div>
+  <p class="small muted">Ogni mossa si usa una volta per round. ${def>0?'Il danno tiene conto della difesa '+def+'.':'Scrivi la Defense o Sp. Defense del bersaglio (se il master te la dice) per avere i dadi di danno esatti.'}</p>
+  ${P.mv.map(r=>{const mv=mvOf(r),used=x.used.some(u=>String(u)===String(r));if(!mv)return `<div class="mv"><div class="h"><span class="t">${esc(r)}</span></div></div>`;
+    const a=accPool(mv,Q,d),lm=mv.e.match(/Low Accuracy\s*(\d)/i),low=lm?+lm[1]:0,need=req+low+pain+cnf,hc=/High Critical/i.test(mv.e),dp=dmgPool(mv,Q,M);
+    const dice=dp?Math.max(1,dp.n-(def>0?def:0)):null;
+    return `<div class="mv"${used?' style="opacity:.5"':''}><div class="h"><button class="n" data-a="open" data-k="move" data-i="${r}">${esc(mv.n)}</button>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span><button class="btn sm${used?'':' pri'}" style="margin-left:auto" data-a="pbuse" data-i="${esc(r)}"${used||x.acts>=5||stop||hpNow<=0?' disabled':''}>${used?'Usata':'Usa'}</button></div>
+    <div class="pool">Precisione: <b>${a==null?esc(mv.a):a+' dadi'}</b>${a!=null?' <span class="muted">('+esc(mv.a)+')</span>':''} · servono <b>${need}</b> success${need===1?'o':'i'}${low?' (precisione bassa '+low+')':''}</div>
+    ${mv.c==='Support'?'':`<div class="pool">Danno: <b>${dice!=null?dice+' dadi':esc(mv.d)}</b>${dp?` <span class="muted">(${dp.n}${dp.stab?' con STAB':''}${def>0?' − difesa '+def:''})</span>`:''} · critico con ${need+(hc?2:3)} successi: +2 dadi</div>`}
+    <div class="eff">${esc(mv.e)}</div></div>`}).join('')}</div>
+  <button class="btn" data-a="pbreset">${ui.arm==='pbreset'?'Tocca ancora: azzera round e azioni':'Nuova lotta (azzera round e azioni)'}</button>
+  <p class="small muted">Questa pagina è solo un aiuto: non è collegata alla lotta del master. HP e Will sono quelli della scheda del tuo Pokémon.</p>`;
+  return h}
 function vBattle(){
+  const lseg=isMaster()?'':`<div class="seg"><button data-a="lmode" data-i="my" aria-pressed="${ui.lmode!=='full'}">La mia lotta</button><button data-a="lmode" data-i="full" aria-pressed="${ui.lmode==='full'}">Assistente completo</button></div>`;
+  if(lseg&&ui.lmode!=='full')return lseg+vMyBattle();
+  return lseg+vBattle0()}
+function vBattle0(){
   const b=B();if(b){b.f=b.f.filter(f=>bP(f))}
   const tavH=`<div class="card"><div class="row"><h3 class="grow">Schermo per i giocatori</h3>${S.tav&&S.tav.code?'<span class="vis on">Attivo</span>':''}</div><div class="row"><button class="btn grow" data-a="open" data-k="tav">${S.tav&&S.tav.code?'Gestisci':'Attiva'}</button><button class="btn grow" data-a="tavjoin">Usa come schermo per i giocatori</button></div></div>`;
-  if(!b)return tavH+musH()+`<div class="card"><h2>Assistente di battaglia</h2><p class="muted">Prepara i due lati, tira l’iniziativa con i dadi veri e segui round, azioni, danni, stati e meteo. Pensato anche per le sfide 3 contro 3.</p><button class="btn pri" data-a="bnew">Nuova battaglia</button></div>`;
+  const rwc=S.lastRw&&Date.now()-S.lastRw.at<864e5?`<div class="card"><div class="row"><h3 class="grow">Ricompense dell’ultima lotta</h3>${S.lastRw.hid?'':'<span class="vis on">Sullo schermo</span>'}</div><p class="small muted">${S.lastRw.rows.map(x=>esc(x.n)+' +'+x.tp).join(' · ')||'Nessun punto allenamento'}</p><button class="btn sm" data-a="rwhide">${S.lastRw.hid?'Mostra sullo schermo dei giocatori':'Togli dallo schermo dei giocatori'}</button></div>`:'';
+  if(!b)return tavH+rwc+musH()+`<div class="card"><h2>Assistente di battaglia</h2><p class="muted">Prepara i due lati, tira l’iniziativa con i dadi veri e segui round, azioni, danni, stati e meteo. Pensato anche per le sfide 3 contro 3.</p><button class="btn pri" data-a="bnew">Nuova battaglia</button></div>`;
   const tb=`<div class="row"><button class="btn sm grow" data-a="open" data-k="tav">${S.tav&&S.tav.code?'Schermo giocatori: attivo · '+TAV.peersOpen()+' collegati':'Schermo per i giocatori'}</button></div>`;
   if(b.phase==='setup')return tb+bSetup()+musH();
   if(b.phase==='init')return tb+bInit();
@@ -1437,7 +1492,7 @@ function vBattle(){
 }
 function bSetup(){
   const b=B(),t=ui.bt;const src=t.src==='saved'?S.saved:((S.trainers.find(x=>x.id===t.src)||{team:[]}).team);
-  const sideH=(sd,lab)=>{const l=b.f.filter(x=>x.side===sd);return `<div class="card fc ${sd}"><h3>${lab} (${l.length})</h3>${l.length?`<div class="list">${l.map(f=>{const P=bP(f);return `<div class="item">${monAv(P.m,'sm')}<span class="grow"><span class="t">${esc(bName(f))}</span><br><span class="small muted">${esc(bOwner(f))} · ${RK[P.rk]}</span></span><button class="btn sm" data-a="brem" data-i="${f.id}">Togli</button></div>`}).join('')}</div>`:'<p class="small muted">Nessun Pokémon su questo lato.</p>'}</div>`};
+  const sideH=(sd,lab)=>{const l=b.f.filter(x=>x.side===sd);return `<div class="card fc ${sd}"><h3>${lab} (${l.filter(x=>!x.bn).length} in campo${l.some(x=>x.bn)?' · '+l.filter(x=>x.bn).length+' in panchina':''})</h3>${l.length?`<div class="list">${l.map(f=>{const P=bP(f);return `<div class="item"${f.bn?' style="opacity:.75"':''}>${monAv(P.m,'sm')}<span class="grow"><span class="t">${esc(bName(f))}</span><br><span class="small muted">${esc(bOwner(f))} · ${RK[P.rk]}</span></span><button class="btn sm${f.bn?'':' pri'}" data-a="bbn" data-i="${f.id}">${f.bn?'In panchina':'In campo'}</button><button class="btn sm" data-a="brem" data-i="${f.id}">Togli</button></div>`}).join('')}</div>`:'<p class="small muted">Nessun Pokémon su questo lato.</p>'}</div>`};
   return `<div class="row"><h2 class="grow">Prepara la battaglia</h2><button class="btn sm danger" data-a="bend">Annulla</button></div>
   ${sideH('A','Lato giocatori')}${sideH('B','Lato avversari')}
   <div class="card"><h3>Aggiungi Pokémon</h3><div class="seg"><button data-a="bside" data-i="A" aria-pressed="${t.side==='A'}">Ai giocatori</button><button data-a="bside" data-i="B" aria-pressed="${t.side==='B'}">Agli avversari</button></div>
@@ -1445,22 +1500,36 @@ function bSetup(){
   ${src.length?`<div class="seg">${src.map(P=>`<button data-a="badd" data-i="${P.id}" aria-pressed="${b.f.some(x=>x.o===t.src&&x.i===P.id)}"><i class="pip" style="--pc:${RKCOL[P.rk]}"></i>${esc(P.nick||MON[P.m].n)}</button>`).join('')}<button data-a="baddall">Tutti</button></div>`:'<p class="small muted">Nessun Pokémon qui.</p>'}
   <h3>Selvatico al volo</h3><div class="row"><div class="field"><label for="bq">Specie</label><input id="bq" type="search" data-i="bq" value="${esc(t.q)}" placeholder="Nome del Pokémon" autocomplete="off"></div>${selectH('bwr','bwr',t.rk,[[-1,'Rango suggerito']].concat(RK.map((r,i)=>[i,r])),'Rango')}</div><div id="bsug">${bSug()}</div>
   <button class="btn" data-a="bwildr">Selvatico casuale (filtri del generatore)</button></div>
-  <button class="btn pri" data-a="binit"${b.f.length<2?' disabled':''}>Avanti: iniziativa</button>`;
+  <p class="small muted">Tocca «In campo» / «In panchina» per scegliere chi inizia. Chi è in panchina si può mandare in campo durante la lotta (regole del manuale p. 64–65). Nelle lotte ufficiali ogni allenatore comanda al massimo 2 Pokémon insieme.</p>
+  <button class="btn pri" data-a="binit"${!b.f.some(f=>!f.bn&&f.side==='A')||!b.f.some(f=>!f.bn&&f.side==='B')?' disabled':''}>Avanti: iniziativa</button>`;
 }
+/* ---------- panchina e sostituzioni (manuale p. 64–65 e 83) ---------- */
+function benchH(){const b=B(),L=b.f.filter(f=>f.bn);if(!L.length)return '';
+  return `<div class="card"><h3>In panchina</h3><div class="list">${L.map(f=>{const P=bP(f),d=bDer(f);return `<div class="item fc ${f.side}">${monAv(P.m,'sm')}<span class="grow"><span class="t">${esc(bName(f))}</span><br><span class="small muted">${esc(bOwner(f))} · HP ${d.hpNow}/${d.hp}${f.st.length?' · '+f.st.map(k=>(STATI.find(x=>x[0]===k)||[])[1]).join(', '):''}</span></span><button class="btn sm pri" data-a="bswp" data-n="${f.id}">Manda in campo</button></div>`}).join('')}</div></div>`}
+const bMid=()=>bOn().some(f=>f.acts>0);
+function sBsw(){const b=B(),s=ui.sw;if(!s)return '';const out=s.out?bF(s.out):null,inn=s.in?bF(s.in):null,own=(out||inn||{}).o,side=(out||inn||{}).side;
+  const outs=bOn().filter(f=>f.o===own&&f.side===side),ins=b.f.filter(f=>f.bn&&f.o===own&&f.side===side&&bDer(f).hpNow>0),used=(b.sw||{})[own]||0,cost=(out?1:0)+(inn?1:0);
+  const mid=bMid(),free=Math.max(0,2-used);
+  return `<div class="card"><h3>Esce</h3><div class="seg"><button data-a="swo" data-i="" aria-pressed="${!out}">Nessuno</button>${outs.map(f=>`<button data-a="swo" data-i="${f.id}" aria-pressed="${out===f}">${esc(bName(f))}</button>`).join('')}</div>
+  <h3>Entra</h3>${ins.length?`<div class="seg"><button data-a="swi" data-i="" aria-pressed="${!inn}">Nessuno</button>${ins.map(f=>`<button data-a="swi" data-i="${f.id}" aria-pressed="${inn===f}">${esc(bName(f))}</button>`).join('')}</div>`:'<p class="small muted">Nessun Pokémon in grado di lottare in panchina.</p>'}
+  ${out&&inn?`<label class="chk"><input type="checkbox" data-c="swmv" ${s.mv?'checked':''}> Con una mossa di cambio (es. Volt Switch, U-turn)</label>`:''}</div>
+  <div class="card"><p class="small">${s.mv&&out&&inn?'<b>Mossa di cambio:</b> chi entra tiene le azioni rimaste e l’iniziativa di chi esce. Una sola per allenatore a round.':mid?'<b>A metà round:</b> chi entra è disorientato e <b>non agisce fino al prossimo round</b>, quando tira l’iniziativa. Rischia di essere colpito.':'<b>Tra un round e l’altro</b> (il momento più sicuro): chi entra tira l’iniziativa e agisce da questo round.'}</p>
+  ${s.mv?'':`<p class="small muted">Dall’Area dell’allenatore si richiamano o mandano in campo 2 Pokémon a round senza spendere azioni; gli altri costano 1 azione all’allenatore. Già usati questo round: ${used}.${cost>free?' <b>Questo cambio costa '+(cost-free)+' azion'+(cost-free===1?'e':'i')+' all’allenatore.</b>':''}</p>`}
+  <button class="btn pri" data-a="swdo"${!out&&!inn?' disabled':''}>Conferma</button></div>`}
 function bInit(){
   const b=B();
   return `<h2>Iniziativa</h2><p class="small muted">Tira 1d6 vero per ogni Pokémon e tocca il risultato. Il totale è Dexterity + Alert + dado.</p>
-  <div class="list">${b.f.map(f=>{const d=bDer(f);return `<div class="item fc ${f.side}" style="flex-wrap:wrap">${monAv(bP(f).m,'sm')}<span class="grow"><span class="t">${esc(bName(f))}</span><br><span class="small muted">${esc(bOwner(f))} · base ${d.init}${f.d6?' · totale '+(d.init+f.d6):''}</span></span><span class="n6">${[1,2,3,4,5,6].map(n=>`<button data-a="bd6" data-i="${f.id}" data-n="${n}" aria-pressed="${f.d6===n}">${n}</button>`).join('')}</span></div>`}).join('')}</div>
-  <div class="row"><button class="btn" data-a="bback">Indietro</button><button class="btn pri grow" data-a="bstart"${b.f.some(f=>!f.d6)?' disabled':''}>Inizia la battaglia</button></div>`;
+  <div class="list">${bOn().map(f=>{const d=bDer(f);return `<div class="item fc ${f.side}" style="flex-wrap:wrap">${monAv(bP(f).m,'sm')}<span class="grow"><span class="t">${esc(bName(f))}</span><br><span class="small muted">${esc(bOwner(f))} · base ${d.init}${f.d6?' · totale '+(d.init+f.d6):''}</span></span><span class="n6">${[1,2,3,4,5,6].map(n=>`<button data-a="bd6" data-i="${f.id}" data-n="${n}" aria-pressed="${f.d6===n}">${n}</button>`).join('')}</span></div>`}).join('')}</div>
+  <div class="row"><button class="btn" data-a="bback">Indietro</button><button class="btn pri grow" data-a="bstart"${bOn().some(f=>!f.d6)?' disabled':''}>Inizia la battaglia</button></div>`;
 }
 function bCard(f,cur){
   const P=bP(f);if(!P)return '';const M=MON[P.m],d=bDer(f),ko=d.hpNow<=0,open=ui.bt.open===f.id;
   const stl=f.st.map(k=>(STATI.find(x=>x[0]===k)||[])[1]);
   const oc=ocOn(f),ma=isMaster();
-  let h=`<div class="card fc ${f.side}${cur?' cur':''}${ko?' ko':''}${oc?' oc':''}"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span> <span class="small muted">${esc(bOwner(f))} · iniz. ${d.init+f.d6}</span></div>${M.ty.map(tchip).join('')}</div>
+  let h=`<div class="card fc ${f.side}${cur?' cur':''}${ko?' ko':''}${oc?' oc':''}"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span> <span class="small muted">${esc(bOwner(f))} · iniz. ${bIni(f)}</span></div>${M.ty.map(tchip).join('')}</div>
   <div class="hp"><b class="num">HP ${d.hpNow}/${d.hp}</b><div class="bar"><i style="width:${d.hp?100*d.hpNow/d.hp:0}%"></i></div>${stepper('bhp',f.id,'')}</div>
   <div class="row small"><span class="tag">Will ${d.wNow}/${d.will}</span><span class="tag">Def ${d.def} · Sp.Def ${d.sdef}</span><span class="tag">Azioni ${f.acts}/5</span>${oc?`<span class="tag oc">⚡ Overclock: ${esc(ocTxt(f))}</span>`:''}${ko?'<span class="tag no">KO</span>':d.pain?`<span class="tag no">Dolore −${d.pain}</span>`:''}${stl.map(x=>`<span class="tag no">${x}</span>`).join('')}</div>
-  <div class="row"><button class="btn pri sm grow" data-a="bact" data-i="${f.id}"${ko||f.acts>=5?' disabled':''}>Agisci (servono ${f.acts+1} successi)</button><button class="btn sm" data-a="bopen" data-i="${f.id}">${open?'Chiudi':'Stati e bonus'}</button>${ma?`<button class="btn sm oc${oc?' on':''}" data-a="bocp" data-i="${f.id}" aria-label="Overclock">⚡</button>`:''}<button class="btn sm" data-a="open" data-k="inst" data-i="${P.id}" data-o="${f.o}">Scheda</button></div>${f.o==='battle'||f.o==='saved'?`<button class="btn sm" data-a="bcatch" data-i="${f.id}">Prova a catturarlo</button>`:''}`;
+  <div class="row"><button class="btn pri sm grow" data-a="bact" data-i="${f.id}"${ko||f.acts>=5?' disabled':''}>Agisci (servono ${f.acts+1} successi)</button><button class="btn sm" data-a="bopen" data-i="${f.id}">${open?'Chiudi':'Stati e bonus'}</button>${ma?`<button class="btn sm oc${oc?' on':''}" data-a="bocp" data-i="${f.id}" aria-label="Overclock">⚡</button>`:''}<button class="btn sm" data-a="open" data-k="inst" data-i="${P.id}" data-o="${f.o}">Scheda</button></div>${B().phase==='on'?`<button class="btn sm" data-a="bswp" data-i="${f.id}">Cambia o ritira</button>`:''}${f.late?'<p class="small muted">Appena entrato: agisce dal prossimo round.</p>':''}${f.o==='battle'||f.o==='saved'?`<button class="btn sm" data-a="bcatch" data-i="${f.id}">Prova a catturarlo</button>`:''}`;
   if(open)h+=`<div class="seg">${STATI.map(x=>`<button data-a="bst" data-i="${f.id}" data-k="${x[0]}" aria-pressed="${f.st.includes(x[0])}">${x[1]}</button>`).join('')}</div>
   <div class="grid2">${MODL.map((m,k)=>`<div class="srow"><span>${m} ${f.mod[k]>0?'+':''}${f.mod[k]||0}</span>${stepper('bmod',f.id+':'+k,'')}</div>`).join('')}</div>
   <div class="row"><span class="small grow">Will speso</span>${stepper('bwl',f.id,'')}<button class="btn sm" data-a="bfree" data-i="${f.id}">+1 azione generica</button></div>`;
@@ -1476,6 +1545,7 @@ function bFight(){
   <div class="row"><button class="btn grow" data-a="bnext">Passa il turno</button><button class="btn" data-a="bundo" aria-label="Annulla l’ultima azione"${UNDO.length?'':' disabled'}>↶ Annulla</button><button class="btn pri grow" data-a="bround">Fine round</button></div>
   ${cur?`<p class="small">Tocca a <b>${esc(bName(cur))}</b>. Chi ha ancora azioni può agire di nuovo dopo il giro.</p>`:''}</div>
   ${ord.map(f=>bCard(f,f===cur)).join('')}
+  ${benchH()}
   ${b.log.length?`<div class="card"><h3>Registro</h3><div class="small" style="display:flex;flex-direction:column;gap:3px">${b.log.slice(0,14).map(l=>`<span>${esc(l)}</span>`).join('')}</div></div>`:''}
   <button class="btn pri" data-a="brew">Fine lotta e ricompense</button>
   <div class="row"><button class="btn grow" data-a="bheal">Cura tutti</button><button class="btn danger grow" data-a="bend">${ui.arm==='bend'?'Tocca ancora: chiudi senza ricompense':'Chiudi senza ricompense'}</button></div>`;
@@ -1518,7 +1588,7 @@ function sAct(){
   let h=`<div class="card"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span><div class="small muted">Azione ${f.acts+1} del round · servono <b>${f.acts+1}</b> successi${d.pain?' · dolore −'+d.pain:''}</div></div>${M.ty.map(tchip).join('')}</div>${warn.map(x=>`<p class="note">${x}</p>`).join('')}
   <h3>Mossa</h3><div class="seg">${P.mv.map(r=>{const mv=mvOf(r),used=f.used.some(u=>String(u)===String(r));return `<button data-a="amv" data-i="${esc(r)}" aria-pressed="${String(a.mv)===String(r)}"${used||!mv?' disabled style="opacity:.45"':''}>${esc(mvName(r))}${used?' (usata)':''}</button>`}).join('')}</div></div>`;
   const mv=mvOf(a.mv);if(!mv)return h+'<p class="small muted">Scegli una mossa. Ogni mossa si usa una volta per round.</p>';
-  const o=bCalc(),foes=b.f.filter(x=>x!==f),maxT=RKPTS[P.rk].t;
+  const o=bCalc(),foes=bOn().filter(x=>x!==f),maxT=RKPTS[P.rk].t;
   h+=`<div class="card"><div class="row"><span class="t grow">${esc(mv.n)}</span>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span></div><p class="eff">${esc(mv.e)}</p>
   <h3>Bersagli <span class="small">(max ${maxT} per il rango)</span></h3><div class="seg">${foes.map(x=>`<button data-a="atg" data-i="${x.id}" aria-pressed="${a.tg.includes(x.id)}" style="border-left:4px solid var(--s${x.side.toLowerCase()})">${esc(bName(x))}</button>`).join('')}</div></div>
   <div class="card"><h3>1 · Precisione</h3><p>Tira <b class="big">${o.acc==null?esc(mv.a):o.acc+' dadi'}</b> <span class="small muted">${o.acc==null?'':'('+esc(mv.a)+')'}</span></p>
@@ -1540,6 +1610,7 @@ function sAct(){
 function bEndRound(){
   const b=B(),w=b.weather,hp0={};b.f.forEach(f=>{const P=bP(f);if(P)hp0[f.id]=P.dmg||0});const why={};const _h=bHurt;
   b.f.forEach(f=>{const P=bP(f);if(!P)return;const d=bDer(f);if(d.hpNow<=0)return;const ty=MON[P.m].ty;
+    if(f.bn){if(f.st.includes('psn'))bHurt(f,2,'Poison');if(f.st.includes('tox')){f.ag=f.ag||{};bHurt(f,2+2*(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}return}
     if(f.st.includes('b1'))bHurt(f,1,'Burn');if(f.st.includes('b2'))bHurt(f,2,'Burn 2°, letale');if(f.st.includes('b3')){f.ag=f.ag||{};bHurt(f,3+2*(f.ag.b3||0),'Burn 3°, letale');f.ag.b3=(f.ag.b3||0)+1}
     if(f.st.includes('psn'))bHurt(f,2,'Poison');if(f.st.includes('tox')){f.ag=f.ag||{};bHurt(f,2+2*(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}
     if(w==='sand'&&!ty.some(t=>['Rock','Ground','Steel'].includes(t)))bHurt(f,1,'Sandstorm');
@@ -1550,7 +1621,9 @@ function bEndRound(){
   const rem=[];items.forEach(x=>{const f=bF(x.id);if(f)rem.push(`${esc(bName(f))} ha subito ${x.d} dann${x.d===1?'o':'i'} (${esc(x.why||'stato')}).`)});
   if(b.weather&&b.wt>0){b.wt--;const W=(METEO.find(x=>x[0]===b.weather)||[])[1];if(b.wt<=0){rem.push(`<b>Il meteo ${esc(W)} finisce.</b>`);bLog('Il meteo '+W+' finisce');b.weather=''}else rem.push(`Meteo ${esc(W)}: ancora ${b.wt} round.`)}
   b.ef=(b.ef||[]).filter(e=>{e.r--;const who=e.f&&bF(e.f)?' su '+bName(bF(e.f)):'';if(e.r<=0){rem.push(`<b>Finisce ${esc(e.n)}${esc(who)}.</b>`);bLog(e.n+' finisce');return false}if(e.r===1)rem.push(`Ultimo round di ${esc(e.n)}${esc(who)}.`);return true});
-  b.f.forEach(f=>{const P=bP(f);if(!P||bDer(f).hpNow<=0)return;const n=esc(bName(f)),ins=bEff(f).at[4];
+  b.f.forEach(f=>{if(!f.late)return;f.late=false;f.d6=1+rint(6);f.ini=null;rem.push(`${esc(bName(f))} è entrato nel round scorso: iniziativa ${bIni(f)} (dado ${f.d6}).`);bLog(bName(f)+' tira l’iniziativa: '+bIni(f))});
+  b.sw={};
+  b.f.forEach(f=>{const P=bP(f);if(!P||f.bn||bDer(f).hpNow<=0)return;const n=esc(bName(f)),ins=bEff(f).at[4];
     if(f.st.includes('slp'))rem.push(`${n} dorme: a inizio turno tira Insight (${ins} dadi), servono 5 successi per svegliarsi.`);
     if(f.st.includes('cnf'))rem.push(`${n} è confuso: tira Insight (${ins} dadi), con 2 successi agisce normalmente.`);
     if(f.st.includes('frz'))rem.push(`${n} è congelato: non agisce finché il ghiaccio non si rompe.`);
@@ -1613,6 +1686,7 @@ async function fxSound(fx){const w=ms=>new Promise(r=>setTimeout(r,ms));
   if(fx.k==='intro'){AUD.se('Vs sword');for(const it of fx.items){await w(500);if(it.wild)AUD.cry(it.m);else{AUD.se('Battle recall');await w(300);AUD.cry(it.m)}}return}
   if(fx.k==='tick'){AUD.se('Battle damage normal',{vol:.7});return}
   if(fx.k==='oc'){if(fx.on)AUD.se('Battle damage super',{vol:.8});return}
+  if(fx.k==='sw'){AUD.se('Battle recall');await w(700);(fx.items||[]).forEach(it=>AUD.cry(it.m));return}
   if(fx.k==='catch'){AUD.se('Battle throw');await w(700);AUD.se('Battle recall');await w(700);AUD.se('Battle ball drop');for(let i=0;i<(fx.ok?3:1);i++){await w(680);AUD.se('Battle ball shake')}await w(500);AUD.se(fx.ok?'Battle catch click':'Battle recall');return}
   if(fx.mv){AUD.move(fx.mv);await w(650);const h=fx.tg.filter(x=>x.k==='hit');if(h.length)AUD.hit(h.map(x=>x.e).find(e=>e)||0,fx.crit);if(fx.tg.some(x=>x.k==='eva'))AUD.se('gust');
     if(fx.mv.c==='Support'&&/up|Dance|Swords|Growth|Agility|Calm|Bulk|Nasty|Iron|Amnesia/i.test(fx.mv.n))AUD.se('increase');
@@ -1666,8 +1740,9 @@ const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cl
 function iceDone(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const t=setTimeout(res,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}})})}
 const TAV={bc:null,code:null,sub:null,peers:{},last:'',t:null,fb:false,fbT:0,fbLast:'',
   chan(){if(!this.bc&&window.BroadcastChannel){this.bc=new BroadcastChannel('master-pokerole-tavolo');this.bc.onmessage=e=>{if(e.data==='hello')this.send(true)}}return this.bc},
-  snap(){const b=S.battle;if(!b||b.phase==='setup')return {idle:1,setup:!!b,ar:(S.opt&&S.opt.arena)||'stadio',au:S.opt.audioOut||'off',mu:MUS.state()};const ord=b.phase==='on'?bOrder():b.f,cur=b.phase==='on'?ord[b.ptr%Math.max(1,ord.length)]:null,hp=!!(S.opt&&S.opt.tavHp);
-    return {au:S.opt.audioOut||'off',mu:MUS.state(),wt:b.weather?b.wt||0:0,ef:(b.ef||[]).map(e=>({n:e.n,r:e.r,w:e.f&&bF(e.f)?bName(bF(e.f)):''})),ar:(S.opt&&S.opt.arena)||'stadio',fx:(b.fxl||[]).slice(-6),r:b.round,w:b.weather,ph:b.phase,cur:cur?cur.id:null,f:ord.map(f=>{const P=bP(f);if(!P)return null;const d=bDer(f),own=f.side==='A'||hp;const tr=S.trainers.find(t=>t.id===f.o);
+  snap(){const b=S.battle;if(!b||b.phase==='setup')return {idle:1,setup:!!b,rw:!b&&S.lastRw&&!S.lastRw.hid?S.lastRw:null,ar:(S.opt&&S.opt.arena)||'stadio',au:S.opt.audioOut||'off',mu:MUS.state()};const ord=b.phase==='on'?bOrder():bOn(),cur=b.phase==='on'?ord[b.ptr%Math.max(1,ord.length)]:null,hp=!!(S.opt&&S.opt.tavHp);
+    const alive=b.phase==='on'?ord.filter(f=>bDer(f).hpNow>0):[];
+    return {tn:cur?alive.indexOf(cur)+1:0,tt:alive.length,au:S.opt.audioOut||'off',mu:MUS.state(),wt:b.weather?b.wt||0:0,ef:(b.ef||[]).map(e=>({n:e.n,r:e.r,w:e.f&&bF(e.f)?bName(bF(e.f)):''})),ar:(S.opt&&S.opt.arena)||'stadio',fx:(b.fxl||[]).slice(-6),r:b.round,w:b.weather,ph:b.phase,cur:cur?cur.id:null,f:ord.map(f=>{const P=bP(f);if(!P)return null;const d=bDer(f),own=f.side==='A'||hp;const tr=S.trainers.find(t=>t.id===f.o);
       return {id:f.id,s:f.side,m:P.m,n:bName(f),wl:f.o==='battle'||f.o==='saved'?1:0,o:tr?tr.name||'':'',h:d.hpNow,H:d.hp,x:own?1:0,oc:ocOn(f)?1:0,st:f.st.map(k=>(STATI.find(y=>y[0]===k)||[])[1]).filter(Boolean)}}).filter(Boolean),log:b.log.slice(0,3)}},
   soon(){clearTimeout(this.t);this.t=setTimeout(()=>this.send(),120)},
   send(force){const st=JSON.stringify(this.snap());if(!force&&st===this.last)return;this.last=st;const bc=this.chan();if(bc)bc.postMessage(st);
@@ -1894,13 +1969,14 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
       if(fx.k==='intro'){if(this.pend){this.st=this.pend;this.pend=null;this.paint()}await this.intro(fx)}
       else if(fx.k==='round'){if(this.pend){this.st=this.pend;this.paint()}this.say('Round '+fx.r);const b=document.createElement('div');b.className='rbanner';b.textContent='Round '+fx.r;FXE.AR().appendChild(b);await FXE.an(b,[{transform:'translate(-50%,-50%) scale(.6)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.2},{opacity:1,offset:.8},{opacity:0}],1100);b.remove()}
       else if(fx.k==='tick'){for(const it of fx.items){const T=FXE.ctr(it.id);if(!T)continue;const t=/Burn/.test(it.why)?'Fire':/Poison/.test(it.why)?'Poison':/Sand/.test(it.why)?'Ground':/Hail/.test(it.why)?'Ice':'Normal';FXE.burst(T,t,8,50);FXE.dmg(T,it.d);this.say(`${nm(it.id)} subisce danni (${it.why})`);await FXE.wait(650)}}
+      else if(fx.k==='sw'){if(this.pend){this.st=this.pend;this.pend=null;this.paint()}this.say(fx.txt||'Cambio!');await FXE.wait(500);if(fx.items&&fx.items.length)await this.intro({items:fx.items},true);await FXE.wait(400)}
       else if(fx.k==='oc'){if(this.pend){this.st=this.pend;this.pend=null;this.paint()}const T=FXE.ctr(fx.id);if(T){FXE.burst(T,'Poison',fx.on?16:8,fx.on?90:50);if(fx.on)FXE.burst(T,'Psychic',10,60)}this.say(fx.on?`${fx.nm||nm(fx.id)} entra in OVERCLOCK!`:`${fx.nm||nm(fx.id)} esce dall’Overclock`);await FXE.wait(fx.on?1100:600)}
       else if(fx.k==='catch'){const T=FXE.ctr(fx.id);this.say(`Lancio della ${fx.ball||'Poké Ball'}!`);if(T)await FXE.ball(T,fx.ok,fx.brk);this.say(fx.ok?`${fx.nm} è stato catturato!`:fx.brk?`${fx.nm} si libera e distrugge la Ball!`:`${fx.nm} è uscito dalla Ball!`);await FXE.wait(900)}
       else await playMove(fx,nm)}catch(e){}
       if(!this.q.length&&this.pend){this.st=this.pend;this.pend=null;this.paint()}}
     if(this.pend){this.st=this.pend;this.pend=null;this.paint()}this.busy=false},
-  async intro(fx){const els=fx.items.map(it=>({it,el:document.querySelector(`#arena .mon[data-id="${it.id}"]`)})).filter(x=>x.el);
-    els.forEach(x=>{x.el.querySelectorAll('.spr,.plate').forEach(e=>e.style.opacity=0)});this.say('Inizia la lotta!');await FXE.wait(500);
+  async intro(fx,quiet){const els=fx.items.map(it=>({it,el:document.querySelector(`#arena .mon[data-id="${it.id}"]`)})).filter(x=>x.el);
+    els.forEach(x=>{x.el.querySelectorAll('.spr,.plate').forEach(e=>e.style.opacity=0)});if(!quiet)this.say('Inizia la lotta!');await FXE.wait(500);
     const show=async(x,how)=>{const sp=x.el.querySelector('.spr'),pl=x.el.querySelector('.plate'),T=FXE.ctr(x.it.id);if(!sp)return;
       if(how==='wild'){if(T)FXE.burst({x:T.x,y:T.y+T.h*.4},'Grass',8,50,'leaf');await FXE.an(sp,[{opacity:0,transform:'translateY(20%) scale(.9)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:520});}
       else{if(T){const A=FXE.AR().getBoundingClientRect(),from=x.it.s==='A'?{x:A.width*.1,y:A.height}:{x:T.x+60,y:-20},bl=FXE.pt(BALLSVG(26),from.x,from.y);
@@ -1930,7 +2006,11 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     const conn=this.code?(this.ok?'':this.fb&&this.via==='riserva'?'':'In collegamento al codice '+this.code.toUpperCase()+'…'):(s?'':'In attesa della finestra del master…');
     const W=innerWidth,H=innerHeight,port=W<H*.9,k0=port?Math.min(W/560,H/700):Math.min(W/1000,H/620);
     let mons='',hud='',tx='';
-    if(!s||s.idle){tx=s&&s.setup?'Il master sta preparando la lotta…':(conn||'Nessuna lotta in corso')}
+    let rwp='';
+    if(!s||s.idle){tx=s&&s.setup?'Il master sta preparando la lotta…':(conn||'Nessuna lotta in corso');
+      const R=s&&s.rw;if(R){tx=R.win?'Vittoria! Ecco le ricompense.':'La lotta è finita.';
+        rwp=`<div class="rwp"><h2>${R.win?'Vittoria!':'Fine della lotta'}</h2>${R.rows.length?`<div class="rwl">${R.rows.map(x=>{const u=monSrc(x.m);return `<div>${u?`<img src="${u}" alt="">`:''}<span><b>${esc(x.n)}</b>${x.o?`<small>${esc(x.o)}</small>`:''}</span><em>+${x.tp} punti allenamento</em></div>`}).join('')}</div>`:''}
+          ${R.money?`<p>${R.money.win?'Denaro vinto':'Denaro perso'}: <b>${(+R.money.amt).toLocaleString('it-IT')} ₽</b></p>`:''}${R.items?`<p>Oggetti${R.items.to?' per '+esc(R.items.to):''}: <b>${esc(R.items.txt)}</b></p>`:''}${R.caught&&R.caught.length?`<p>Catturati: <b>${esc(R.caught.join(', '))}</b></p>`:''}</div>`}}
     else{const A=s.f.filter(f=>f.s==='A'),B=s.f.filter(f=>f.s==='B'),cur=s.f.find(f=>f.id===s.cur);
       const place=(L,near)=>L.map((f,i)=>{const n=L.length,two=n>3,row=two?(i%2?1:0):0,sp=port?(near?92:84):(near?56:52),x=port?(near?4:8)+(i+.5)*(sp/n):near?(n===1?28:5+(i+.5)*(sp/n)):(n===1?70:44+(i+.5)*(sp/n)),y=(near?94:58)-row*(near?(port?7:9):(port?5:7)),slot=Math.max(70,W*sp/100/n*(two?2:1)-8);
         const key=SP.i[f.m],back=near&&SP.b&&SP.b[key],src=key?W64+(back?SP.b[key]:SP.s[key]):'',dm=SP.d[(back?'b:':'')+key]||[40,40];
@@ -1941,16 +2021,16 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
           ${src?`<img class="spr${near?' back':''}" src="${src}" alt="" style="height:${hh}px;width:${ww}px">`:''}</div>`}).join('');
       mons=place(B,false)+place(A,true);
       const Wn=(METEO.find(x=>x[0]===wx)||['',''])[1];
-      hud=`<div class="hud"><span class="ball" aria-hidden="true"></span><b>${s.ph==='init'?'Iniziativa':'Round '+s.r}</b>${wx?`<span class="wx-tag">${esc(Wn)}${s.wt?' · '+s.wt:''}</span>`:''}${conn?`<span class="conn">${esc(conn)}</span>`:''}</div>`+
+      hud=`<div class="hud"><span class="ball" aria-hidden="true"></span><b>${s.ph==='init'?'Iniziativa':'Round '+s.r}</b>${s.ph==='on'&&s.tn?`<span class="wx-tag">Turno ${s.tn} di ${s.tt}</span>`:''}${wx?`<span class="wx-tag">${esc(Wn)}${s.wt?' · '+s.wt:''}</span>`:''}${conn?`<span class="conn">${esc(conn)}</span>`:''}</div>`+
         (s.ph==='on'?`<div class="order">${s.f.map(f=>{const u=monSrc(f.m);return `<i class="${f.s}${f.id===s.cur?' on':''}${f.h<=0?' ko':''}" title="${esc(f.n)}">${u?`<img src="${u}" alt="">`:''}</i>`}).join('')}</div>`:'')+
         (s.ef&&s.ef.length?`<div class="efx">${s.ef.map(e=>`<span>${esc(e.n)}${e.w?' · '+esc(e.w):''} · ${e.r}</span>`).join('')}</div>`:'');
       tx=this.busy&&this.msg?this.msg:s.ph==='init'?'Si tira l’iniziativa…':cur?`Tocca a ${cur.n}! Che cosa farà?`:(s.log&&s.log[0]||'')}
-    r.innerHTML=`<div id="tav"><div id="arena" class="ar-${ar}">${arenaSVG(ar)}<div class="wx wx-${wx}"></div>${s&&!s.idle?'':`<div class="idle"><span class="ball" style="width:72px;height:72px;border-width:5px"></span></div>`}<div class="mons">${mons}</div><div id="fxl"></div>${hud}</div>
+    r.innerHTML=`<div id="tav"><div id="arena" class="ar-${ar}">${arenaSVG(ar)}<div class="wx wx-${wx}"></div>${s&&!s.idle?'':rwp||`<div class="idle"><span class="ball" style="width:72px;height:72px;border-width:5px"></span></div>`}<div class="mons">${mons}</div><div id="fxl"></div>${hud}</div>
       <div class="tbox"><span>${esc(tx)}</span></div><button class="x" onclick="location.hash='';location.reload()">Esci</button>${this.audH(s)}</div>`;
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.37',APPD='3 dicembre 2026';
+const APPV='1.38',APPD='4 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -1970,6 +2050,7 @@ function sheetH(keep){
   else if(top.k==='abil'){title=top.i;body=sAbil(top.i)}
   else if(top.k==='item'){title=(IT[+top.i]||{}).n||'Oggetto';body=sItem(top.i)}
   else if(top.k==='pgw'){title='Nuovo personaggio';body=ui.pw?sPgw():''}
+  else if(top.k==='bsw'){title='Cambio di Pokémon';body=B()?sBsw():''}
   else if(top.k==='prop'){const x=(S.prop||[]).find(y=>y.id===top.i);title='Proposta';body=x?sProp(x):'<p class="muted">Proposta già gestita.</p>'}
   else if(top.k==='pnote'){title='Nota per il master';body=sPnote()}
   else if(top.k==='mpw'){title='Nuovo Pokémon';body=ui.mw?sMpw():''}
@@ -2045,6 +2126,7 @@ const ACT={
   tat(d){const t=curTrainer(),b=trBud(t),i=+d.k,dd=+d.d;if(dd>0){if(t.at[i]>=b.lim)return toast('Massimo '+b.lim);if(b.ua>=b.ta)return toast('Punti attributo finiti: ne riceve altri salendo di rango con i traguardi')}else if(t.at[i]<=1)return toast('Parte da 1');t.at[i]+=dd;save();render(true)},
   tso(d){const t=curTrainer(),b=trBud(t),i=+d.k,dd=+d.d;if(dd>0){if(t.so[i]>=b.lim)return toast('Massimo '+b.lim);if(b.us>=b.ts)return toast('Punti social finiti: ne riceve altri salendo di rango con i traguardi')}else if(t.so[i]<=1)return toast('Parte da 1');t.so[i]+=dd;save();render(true)},
   tsk(d){const t=curTrainer(),b=trBud(t),dd=+d.d,v=t.sk[d.k]||0;if(dd>0){if(v>=b.R.l)return toast('Al rango '+RK[t.rk]+' il massimo per skill è '+b.R.l);if(b.uk>=b.R.k)return toast('Punti skill finiti')}else if(v<=0)return;t.sk[d.k]=v+dd;save();render(true)},
+  twsp(d){const t=curTrainer();t.wsp=clamp((t.wsp||0)-(+d.d),0,tDer(t).will);save();render(true)},
   tdmg(d){const t=curTrainer();t.dmg=clamp((t.dmg||0)-(+d.d),0,tDer(t).hp);save();render(true)},
   tdup(){const t=curTrainer();const c=JSON.parse(JSON.stringify(t));c.id=uid();c.name=(t.name||'Allenatore')+' (copia)';c.team.forEach(p=>p.id=uid());S.trainers.unshift(c);save();ui.stack=[{k:'trainer',i:c.id}];toast('Duplicato');render()},
   tdel(){if(ui.arm!=='tdel'){ui.arm='tdel';render(true);return}const t=curTrainer();S.trainers=S.trainers.filter(x=>x!==t);if(ui.gen.target===t.id)ui.gen.target='saved';save();ui.arm=null;ui.stack=[];render()},
@@ -2078,15 +2160,48 @@ const ACT={
   binit(){B().phase='init';save();render()},
   bback(){B().phase='setup';save();render()},
   bd6(d){bF(d.i).d6=+d.n;save();render(true)},
-  bstart(){const b=B();b.fxl=[];b.ef=b.ef||[];if(b.weather&&!b.wt)b.wt=4;b.f.forEach(f=>{if(!isPg(f.o))return;const t=S.trainers.find(x=>x.id===f.o);b.f.filter(x=>x.side!==f.side).forEach(x=>{const Q=bP(x);if(Q)dexAdd(t,MON[Q.m].num,'s')})});b.phase='on';b.round=1;b.ptr=0;b.f.forEach(f=>{f.acts=0;f.used=[]});b.log=[];bLog('Inizia la battaglia');
+  bstart(){const b=B();b.fxl=[];b.ef=b.ef||[];if(b.weather&&!b.wt)b.wt=4;b.f.forEach(f=>{if(!isPg(f.o))return;const t=S.trainers.find(x=>x.id===f.o);b.f.filter(x=>x.side!==f.side).forEach(x=>{const Q=bP(x);if(Q)dexAdd(t,MON[Q.m].num,'s')})});b.phase='on';b.round=1;b.ptr=0;b.sw={};b.f.forEach(f=>{f.acts=0;f.used=[];f.pl=!f.bn});b.log=[];bLog('Inizia la battaglia');
     const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:f.o==='battle'||f.o==='saved',tr:t&&!t.pg?t.name||'':''}};
-    bFx({k:'intro',items:b.f.filter(f=>f.side==='B').map(it).concat(b.f.filter(f=>f.side==='A').map(it))});MUS.auto(battleCat());save();render()},
+    bFx({k:'intro',items:bOn().filter(f=>f.side==='B').map(it).concat(bOn().filter(f=>f.side==='A').map(it))});MUS.auto(battleCat());save();render()},
   bocp(d){if(!isMaster())return;ui.bt.oc=ui.bt.oc===d.i?null:d.i;render(true)},
   bocv(d){if(!isMaster())return;const [id,k]=d.k.split(':'),f=bF(id);if(!f)return;f.oc=f.oc||{on:false,b:{}};const b=f.oc.b=f.oc.b||{};b[k]=clamp((b[k]||0)+(+d.d),0,5);
     if(f.oc.on&&!Object.values(b).some(v=>v>0)){f.oc.on=false;bLog(bName(f)+' esce dall’Overclock');bFx({k:'oc',id:f.id,on:false})}save();render(true)},
   boct(d){if(!isMaster())return;const f=bF(d.i);if(!f||!f.oc)return;if(!f.oc.on&&!Object.values(f.oc.b||{}).some(v=>v>0))return toast('Scegli prima cosa potenziare');
     f.oc.on=!f.oc.on;if(f.oc.on){bLog('⚡ '+bName(f)+' entra in Overclock ('+ocTxt(f)+')');toast(bName(f)+' in Overclock')}else bLog(bName(f)+' esce dall’Overclock');
     bFx({k:'oc',id:f.id,on:f.oc.on,nm:bName(f)});save();render(true)},
+  bbn(d){const f=bF(d.i);if(f){f.bn=!f.bn;save();render(true)}},
+  bswp(d){ui.sw={out:d.i||null,in:d.n||null,mv:false};ui.stack.push({k:'bsw'});render()},
+  swo(d){ui.sw.out=d.i||null;if(!ui.sw.out)ui.sw.mv=false;render(true)},
+  swi(d){ui.sw.in=d.i||null;if(!ui.sw.in)ui.sw.mv=false;render(true)},
+  swdo(){const b=B(),s=ui.sw;if(!b||!s)return;const out=s.out?bF(s.out):null,inn=s.in?bF(s.in):null;if(!out&&!inn)return;const own=(out||inn).o;
+    if(s.mv&&out&&inn&&(b.swm||{})[own]===b.round){toast('Una sola mossa di cambio per allenatore a round');return}
+    const mid=bMid();b.sw=b.sw||{};const before=b.sw[own]||0;let note='';
+    if(out){out.bn=true;out.late=false}
+    if(inn){inn.bn=false;inn.pl=true;
+      if(s.mv&&out){inn.acts=out.acts;inn.ini=bIni(out);(b.swm=b.swm||{})[own]=b.round;note=' (mossa di cambio: tiene azioni e iniziativa)'}
+      else if(mid){inn.acts=5;inn.late=true;note=' (agisce dal prossimo round)'}
+      else{inn.ini=null;if(!inn.d6){inn.d6=1+rint(6);note=' (iniziativa '+bIni(inn)+')'}}}
+    if(!s.mv){b.sw[own]=before+(out?1:0)+(inn?1:0);const extra=Math.max(0,b.sw[own]-Math.max(2,before));if(extra)note+=' · costa '+extra+' azion'+(extra===1?'e':'i')+' all’allenatore'}
+    bLog((out?bName(out)+' torna nella Ball':'')+(out&&inn?', ':'')+(inn?'entra '+bName(inn):'')+note);
+    const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:f.o==='battle'||f.o==='saved',tr:t&&!t.pg?t.name||'':''}};
+    bFx({k:'sw',txt:(out?bName(out)+', rientra!':'')+(inn?(out?' ':'')+'Vai, '+bName(inn)+'!':''),items:inn?[it(inn)]:[]});
+    const ord=bOrder();b.ptr=Math.min(b.ptr,Math.max(0,ord.length-1));
+    ui.sw=null;ui.stack.pop();save();render()},
+  rwhide(){if(S.lastRw){S.lastRw.hid=!S.lastRw.hid;save();render(true)}},
+  lmode(d){ui.lmode=d.i;render()},
+  pbt(d){const s=pbS();s.t=d.i;s.p=null;save();render(true)},
+  pbp(d){pbS().p=d.i;save();render(true)},
+  pbhp(d){const {P}=pbCur();if(!P)return;const x=pbX(P),dd=derive(pbEff(P,x));P.dmg=clamp((P.dmg||0)-(+d.d),0,dd.hp);save();render(true)},
+  pbwl(d){const {P}=pbCur();if(!P)return;const x=pbX(P),dd=derive(pbEff(P,x));P.wsp=clamp((P.wsp||0)-(+d.d),0,dd.will);save();render(true)},
+  pbnr(){const s=pbS();s.r++;Object.values(s.x).forEach(x=>{x.acts=0;x.used=[];x.h=[];x.st=x.st.filter(k=>k!=='fln')});save();toast('Round '+s.r+': azioni e mosse di nuovo disponibili');render(true)},
+  pbuse(d){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return toast('Ha già fatto 5 azioni');if(x.used.some(u=>String(u)===d.i))return toast('Ogni mossa si usa una volta per round');
+    x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;x.used.push(/^\d+$/.test(d.i)?+d.i:d.i);save();render(true)},
+  pbev(){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return;x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;save();toast('Schivata: un’azione in meno');render(true)},
+  pbcl(d){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return;x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;x.used.push(/^\d+$/.test(d.i)?+d.i:d.i);save();toast('Clash con '+mvName(/^\d+$/.test(d.i)?+d.i:d.i));render(true)},
+  pbgen(){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return;x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;save();render(true)},
+  pbund(){const {P}=pbCur();if(!P)return;const x=pbX(P),o=x.h.pop();if(o){x.acts=o.acts;x.used=o.used}save();render(true)},
+  pbst(d){const {P}=pbCur();if(!P)return;const x=pbX(P),j=x.st.indexOf(d.k);if(j>=0)x.st.splice(j,1);else{if(/^b\d/.test(d.k))x.st=x.st.filter(k=>!/^b\d/.test(k));x.st.push(d.k)}save();render(true)},
+  pbreset(){if(ui.arm!=='pbreset'){ui.arm='pbreset';render(true);return}ui.arm=null;const s=pbS();s.r=1;s.x={};save();render(true)},
   bnext(){const b=B(),ord=bOrder();for(let k=0;k<ord.length;k++){b.ptr=(b.ptr+1)%ord.length;if(bDer(ord[b.ptr]).hpNow>0)break}save();render(true)},
   bround(){bEndRound();save();render()},
   bwe_(){},
@@ -2100,7 +2215,7 @@ const ACT={
   bend(){if(B().phase==='on'&&ui.arm!=='bend'){ui.arm='bend';render(true);return}ui.arm=null;S.battle=null;save();if(MUS.t)MUS.play('');render()},
   bendk(){const b=B();b.wild.forEach(P=>S.saved.unshift(P));S.battle=null;save();toast('Battaglia terminata, selvatici salvati');render()},
   bact(d){ui.act={fid:d.i,mv:null,tg:[],acc:0,r:{}};ui.stack.push({k:'act'});render()},
-  amv(d){const a=ui.act;a.mv=/^\d+$/.test(d.i)?+d.i:d.i;a.acc=0;a.r={};if(!a.tg.length){const f=bF(a.fid),foes=B().f.filter(x=>x.side!==f.side&&bDer(x).hpNow>0);if(foes.length===1)a.tg=[foes[0].id]}render(true)},
+  amv(d){const a=ui.act;a.mv=/^\d+$/.test(d.i)?+d.i:d.i;a.acc=0;a.r={};if(!a.tg.length){const f=bF(a.fid),foes=bOn().filter(x=>x.side!==f.side&&bDer(x).hpNow>0);if(foes.length===1)a.tg=[foes[0].id]}render(true)},
   atg(d){const a=ui.act,j=a.tg.indexOf(d.i);if(j>=0)a.tg.splice(j,1);else a.tg.push(d.i);render(true)},
   aacc(d){ui.act.acc=clamp(ui.act.acc+(+d.d),0,30);render(true)},
   are(d){const r=ui.act.r[d.i];r.re=d.k;r.rs=0;r.cm=null;render(true)},
@@ -2290,6 +2405,8 @@ const ACT={
     if(r.diary){const foes=b.f.filter(f=>!isPg(f.o)).map(bName),mine=b.f.filter(f=>isPg(f.o)).map(bName);
       S.diary.unshift({id:uid(),t:(r.win?'Vittoria':'Sconfitta')+(foes.length?' contro '+foes.slice(0,3).join(', ')+(foes.length>3?'…':''):''),c:'ses',w:'',pub:false,u:Date.now(),
         b:['Round giocati: '+b.round,mine.length?'In campo: '+mine.join(', '):'',(b.caught||[]).length?'Catture: '+b.caught.join(', '):''].concat(sum.map(x=>'- '+x)).filter(Boolean).join('\n')})}
+    S.lastRw={at:Date.now(),win:r.win,rows:rows.filter(x=>x.ro.part).map(x=>{const t=S.trainers.find(y=>y.id===x.f.o);return {n:x.P.nick||MON[x.P.m].n,m:x.P.m,tp:x.tot,o:t?t.name||'':''}}),
+      money:amt&&L.length?{amt,win:r.win}:null,items:r.items.trim()&&L.length?{txt:r.items.trim(),to:((S.trainers.find(y=>y.id===(r.ito||L[0].id))||{}).name)||''}:null,caught:(b.caught||[]).slice(),hid:false};
     const vc='v-'+({wild:'wild',legend:'wild',trainer:'trainer',gym:'gym',team:'team',champ:'champ'}[battleCat()]||'trainer');
     S.battle=null;ui.rw=null;ui.stack=[];save();if(r.win&&S.opt.musAuto!==false&&AUD.has()){const L=AUD.tracks(vc).length?AUD.tracks(vc):AUD.tracks('v-any');if(L.length)MUS.play(pick(L));else MUS.play('')}else MUS.play('');render();toast('Ricompense assegnate')},
   dnew(){const e={id:uid(),t:'',c:ui.di.c||'ses',w:'',b:'',pub:false,u:Date.now()};S.diary.unshift(e);save();ui.stack.push({k:'dent',i:e.id});render()},
@@ -2353,6 +2470,7 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)retur
   else if(k.startsWith('pw:')&&ui.pw){const f=k.slice(3);if(f.startsWith('q:'))ui.pw.q[f.slice(2)]=t.value;else ui.pw[f]=t.value;if(f==='name'){const ph=document.querySelector('.pwimg .ph');if(ph&&!ui.pw.img)ph.textContent=(t.value||'?')[0]}}
   else if(k==='dcw'){ui.dcw=t.value}
   else if(k.startsWith('sy:')){syncSet({[k.slice(3)]:t.value.trim()})}
+  else if(k==='pb:def'){pbS().def=t.value;saveSoon()}
   else if(k.startsWith('pn:')){pnGet()[k.slice(3)]=t.value;pnSave()}
   else if(k==='mwq'&&ui.mw){ui.mw.mq=t.value;$('#mwsug').innerHTML=mwSug()}
   else if(k==='mwnick'&&ui.mw){ui.mw.nick=t.value}
@@ -2365,6 +2483,7 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.c;if(!k)retu
   else if(k==='gtarget'){ui.gen.target=v}
   else if(k==='impto'){ui.impto=v}
   else if(k==='dsch'){ui.dsch=v}
+  else if(k==='swmv'&&ui.sw){ui.sw.mv=t.checked;render(true)}
   else if(k==='pnc'){pnGet().c=v;pnSave()}
   else if(k==='mwnat'){ui.mw.nat=v}
   else if(k==='mwab'){ui.mw.ab=v;render(true)}

@@ -18,6 +18,7 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   await ctx.route(r=>!r.href.startsWith(url),ext);
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push(m.text())});
   await pg.goto(url);await pg.waitForSelector('#main *');
+  await pg.evaluate(()=>{ui.lmode='full'});
   ok(errs.length===0,'nessun errore al caricamento '+errs.join('|'));
   // esc con apostrofo
   ok(await pg.evaluate(()=>esc(`L'"<&`)==='L&#39;&quot;&lt;&amp;'),'esc converte apostrofi');
@@ -291,6 +292,79 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   ok(un,'si può tornare ai dati di prima dell’ultimo scaricamento');
   await ctx2.close();
   await pg.evaluate(()=>{localStorage.removeItem('master-pokerole-gh');localStorage.removeItem('mp-sync');S.trainers=S.trainers.filter(t=>t.name!=='SegretoSync'&&t.name!=='DalPC');ui.syncNew=null;ui.syncRemote=null;ui.stack=[];render()});
+  // panchina e sostituzioni
+  const bn=await pg.evaluate(()=>{localStorage.removeItem('master-pokerole-gh');
+    const t=newTrainer();t.pg=1;t.name='Ash';t.rk=2;['Pikachu','Eevee','Geodude'].forEach(n=>{const mi=MON.findIndex(m=>m.n===n);t.team.push(generate(mi,2,'bal'))});S.trainers.push(t);
+    const wi=MON.findIndex(m=>m.n==='Rattata');S.saved.unshift(generate(wi,1,'bal'));
+    bNew();ui.bt.side='A';ui.bt.src=t.id;ACT.baddall();bAdd('saved',S.saved[0].id,'B');
+    const f=B().f,def=f.filter(x=>x.o===t.id).map(x=>!!x.bn).join(',');
+    ui.tab='lotta';render();const setupUI=document.getElementById('main').innerHTML.includes('In panchina');
+    ACT.binit();const initOnly=document.querySelectorAll('#main [data-a=bd6]').length/6;bOn().forEach(x=>x.d6=3);ACT.bstart();
+    const snap1=TAV.snap().f.length,pika=f.find(x=>x.o===t.id&&!x.bn),evee=f.find(x=>x.o===t.id&&x.bn);
+    // cambio a inizio round: entra e agisce subito
+    ui.sw={out:pika.id,in:evee.id,mv:false};ACT.swdo();const startOk=!evee.bn&&pika.bn&&!evee.late&&evee.acts===0&&TAV.snap().f.some(x=>x.id===evee.id)&&!TAV.snap().f.some(x=>x.id===pika.id);
+    // a metà round: chi entra non agisce fino al prossimo
+    evee.acts=1;ui.sw={out:evee.id,in:pika.id,mv:false};ACT.swdo();const midOk=pika.late&&pika.acts===5;
+    const cost=B().log[0].includes('costa 2 azioni');
+    ACT.bround();const lateOk=!pika.late&&pika.d6>0&&B().remind.items.some(x=>x.includes('iniziativa'));
+    // mossa di cambio: tiene azioni e iniziativa
+    pika.acts=2;const ini=bIni(pika),geo=f.find(x=>x.o===t.id&&x.bn&&x!==evee);ui.sw={out:pika.id,in:geo.id,mv:true};ACT.swdo();
+    const mvOk=geo.acts===2&&bIni(geo)===ini;ui.sw={out:geo.id,in:evee.id,mv:true};ACT.swdo();const once=!evee.pl||evee.bn===true||B().log[0].includes('Geodude')===false;
+    // ricompense: chi non è mai entrato non prende TP
+    ACT.brew();const rows=rwData(),pl=Object.fromEntries(rows.map(x=>[MON[x.P.m].n,x.ro.part]));
+    ui.stack=[];S.battle=null;S.trainers=S.trainers.filter(x=>x!==t);S.saved.shift();render();
+    return {def,setupUI,initOnly,snap1,startOk,midOk,cost,lateOk,mvOk,pl}});
+  ok(bn.def==='false,true,true','di default il primo Pokémon di un allenatore è in campo, gli altri in panchina');
+  ok(bn.setupUI&&bn.initOnly===2,'in preparazione si sceglie campo/panchina e tira l’iniziativa solo chi è in campo');
+  ok(bn.snap1===2,'lo schermo dei giocatori mostra solo i Pokémon in campo');
+  ok(bn.startOk,'cambio tra un round e l’altro: chi entra agisce subito');
+  ok(bn.midOk,'cambio a metà round: chi entra non agisce fino al prossimo round');
+  ok(bn.cost,'oltre 2 cambi a round l’app segnala il costo in azioni dell’allenatore');
+  ok(bn.lateOk,'a inizio round chi è entrato tira l’iniziativa');
+  ok(bn.mvOk,'con una mossa di cambio si tengono azioni e iniziativa');
+  ok(bn.pl.Pikachu&&bn.pl.Eevee&&bn.pl.Geodude,'prende TP chi è entrato in campo almeno una volta');
+  // turno nel round e ricompense sullo schermo dei giocatori
+  const rw=await pg.evaluate(()=>{const t=newTrainer();t.pg=1;t.name='Misty';t.rk=2;const mi=MON.findIndex(m=>m.n==='Staryu');t.team.push(generate(mi,2,'bal'));S.trainers.push(t);
+    const wi=MON.findIndex(m=>m.n==='Rattata');S.saved.unshift(generate(wi,1,'bal'),generate(wi,1,'bal'));
+    bNew();bAdd(t.id,t.team[0].id,'A');bAdd('saved',S.saved[0].id,'B');bAdd('saved',S.saved[1].id,'B');ACT.binit();bOn().forEach((x,k)=>x.d6=6-k);ACT.bstart();
+    const s1=TAV.snap();ACT.bnext();const s2=TAV.snap();
+    ACT.brew();ui.rw.amt=500;ui.rw.items='2 Pozioni';ACT.rwdo();const s3=TAV.snap();
+    ui.tab='lotta';ui.stack=[];render();const card=document.getElementById('main').innerHTML.includes('Ricompense dell’ultima lotta');
+    ACT.rwhide();const s4=TAV.snap();ACT.rwhide();
+    return {t1:[s1.tn,s1.tt],t2:[s2.tn,s2.tt],rw:s3.rw&&s3.rw.rows.length===1&&s3.rw.rows[0].tp>0&&s3.rw.money.amt===500&&s3.rw.items.txt==='2 Pozioni',card,hid:!s4.rw}});
+  ok(rw.t1[0]===1&&rw.t1[1]===3&&rw.t2[0]===2,'lo schermo sa a che turno del round siamo ('+rw.t1+' → '+rw.t2+')');
+  ok(rw.rw,'a fine lotta le ricompense scelte vanno sullo schermo dei giocatori');
+  ok(rw.card&&rw.hid,'il master può togliere le ricompense dallo schermo');
+  // «La mia lotta»: pagina dei giocatori
+  const my=await pg.evaluate(()=>{localStorage.removeItem('master-pokerole-gh');S.pb=null;
+    const t=newTrainer();t.pg=1;t.name='Brock';t.rk=2;const mi=MON.findIndex(m=>m.n==='Pikachu');t.team.push(generate(mi,2,'bal'));S.trainers.unshift(t);const P=t.team[0];P.dmg=0;
+    ui.lmode='my';ui.tab='lotta';ui.stack=[];render();const html=document.getElementById('main').innerHTML;
+    const seg=html.includes('Assistente completo')&&html.includes('La mia lotta');ACT.pbt({i:t.id});
+    const dmgMv=P.mv.find(r=>{const m=mvOf(r);return m&&m.c!=='Support'&&dmgPool(m,P,MON[P.m])});const before=document.querySelector('[data-a=pbuse]')?1:0;
+    ACT.pbuse({i:String(dmgMv)});const x=S.pb.x[P.id];const used=x.acts===1&&x.used.length===1;ACT.pbuse({i:String(dmgMv)});const once=x.acts===1;
+    render();const need2=document.getElementById('main').innerHTML.includes('servono <b>2</b> successi');
+    ACT.pbev();const ev=x.acts===2;ACT.pbund();const und=x.acts===1;
+    // difesa del bersaglio: i dadi di danno scendono
+    const dp=dmgPool(mvOf(dmgMv),P,MON[P.m]).n;S.pb.def='2';render();const dmgTxt=document.getElementById('main').innerHTML.includes('Danno: <b>'+Math.max(1,dp-2)+' dadi</b>');
+    // dolore e paralisi
+    P.dmg=Math.ceil(derive(P).hp/2);ACT.pbst({k:'par'});render();const h2=document.getElementById('main').innerHTML;const pain=h2.includes('Dolore: 1 successo')&&h2.includes('Paralisi');
+    ACT.pbnr();const nr=x.acts===0&&!x.used.length&&S.pb.r===2;
+    // HP e Will cambiano la scheda vera del Pokémon
+    ACT.pbwl({d:-1});const will=P.wsp===1;
+    S.trainers.shift();ui.lmode='full';render();
+    return {seg,before,used,once,need2,ev,und,dmgTxt,pain,nr,will}});
+  ok(my.seg&&my.before,'sui telefoni dei giocatori la Lotta apre «La mia lotta» con l’interruttore per l’assistente completo');
+  ok(my.used&&my.once,'usare una mossa consuma un’azione e la mossa resta usata per il round');
+  ok(my.need2,'l’azione successiva chiede un successo in più');
+  ok(my.ev&&my.und,'schivata e annulla funzionano');
+  ok(my.dmgTxt,'con la difesa del bersaglio i dadi di danno sono quelli giusti');
+  ok(my.pain,'dolore e paralisi sono indicati');
+  ok(my.nr,'nuovo round: azioni e mosse tornano disponibili');
+  ok(my.will,'HP e Will sono quelli della scheda del Pokémon');
+  // punti Will degli allenatori
+  const tw=await pg.evaluate(()=>{const t=newTrainer();t.pg=1;S.trainers.push(t);ui.stack=[{k:'trainer',i:t.id}];render();const ok1=document.getElementById('sheet').innerHTML.includes('Will '+tDer(t).will+'/'+tDer(t).will);
+    ACT.twsp({d:-1});ACT.twsp({d:-1});const w=t.wsp;S.trainers.pop();ui.stack=[];render();return ok1&&w===2});
+  ok(tw,'anche gli allenatori hanno i punti Will da segnare');
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});
