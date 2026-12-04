@@ -378,6 +378,15 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   ok(mu.sel===3,'il menu «Brano» elenca tutti i brani della categoria');
   ok(mu.before==='Battle! Team Galactic.ogg'&&mu.vic==='Victory! Team Galactic.ogg','premendo Vittoria parte la vittoria della stessa categoria della musica di lotta');
   ok(mu.lost===''&&mu.after==='Victory! Team Galactic.ogg','Sconfitta la ferma; chiudendo la lotta resta la musica di vittoria');
+  // effetti di Felicità e Lealtà
+  const hl=await pg.evaluate(()=>{const e=GL.find(x=>x[0]==='Effetti di Felicità e Lealtà');const txt=e?e[2]:'';
+    const lv=[[2,2],[3,3],[4,3],[3,4],[4,4],[5,4],[5,5]].map(([h,l])=>bondLv({hap:h,loy:l}));
+    const t=newTrainer();t.pg=1;const mi=MON.findIndex(m=>m.n==='Eevee');const P=generate(mi,2,'bal');P.hap=4;P.loy=4;t.team.push(P);S.trainers.push(t);ui.stack=[{k:'trainer',i:t.id},{k:'inst',i:P.id,o:t.id}];render();
+    const card=document.getElementById('sheet').innerHTML;S.trainers.pop();ui.stack=[];render();
+    return {tab:txt.includes('Infelice')&&txt.includes('Insieme per sempre')&&txt.includes('Felicità 5<br>Lealtà 4'),lv:lv.join(','),card:card.includes('Legame di Lotta 3')&&card.includes('Felicità 4:')}});
+  ok(hl.tab,'le regole spiegano i livelli di Felicità e Lealtà e i Legami di Lotta');
+  ok(hl.lv==='0,1,2,1,3,4,5','livello di Legame di Lotta calcolato come nel manuale ('+hl.lv+')');
+  ok(hl.card,'la scheda del Pokémon mostra il significato dei valori e il livello di legame');
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});
