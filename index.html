@@ -306,7 +306,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.40</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.41</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -854,16 +854,29 @@ function sInst(top){
 
 const HAPL=['Infelice: è arrabbiato o depresso, può avercela con te o con gli altri.','Scontento: non gli piace vivere con te.','A suo agio: c’è cibo, compagnia e un posto dove dormire, non è male.','Soddisfatto: si gode i vantaggi di stare con te.','Appagato: quasi tutto quello che voleva dalla vita gli è arrivato stando con te.','Felicità vera: la vita è stata buona con lui e sa che è merito tuo.'];
 const LOYL=['Indifferente: potrebbe non voler nemmeno interagire con te o con gli altri tuoi Pokémon.','Si sta affezionando, ma non ti difende di sua iniziativa.','Resta al tuo fianco nei guai, ma se diventa troppo pericoloso ti lascia solo.','Ti considera un amico: se può ti aiuta a uscire dal pericolo.','Non c’è niente che non farebbe per te: siete una famiglia.','Un legame che dura più di una vita: nessun pericolo, persona o distanza gli impedisce di venire a salvarti.'];
-const BONDL=[[3,3,'Voglio essere il migliore','Ritira tutti i dadi di un tiro (precisione, danno, Evasion, Clash…) e tieni il risultato migliore; oppure a fine lotta prende TP extra pari al rango dell’allenatore (Starter 1, Rookie 2, Standard 3…).'],
-  [4,3,'Tu insegni a me, io insegno a te','Tira 5 Dadi Fortuna per guarire da solo da uno stato alterato; oppure dopo un Clash riuscito tira il danno pieno della mossa contro il bersaglio.'],
-  [4,4,'Io ci credo!','Per il resto della lotta, se spendi Will per un successo automatico e il tiro fa 3 successi oltre il necessario, recuperi 1 Will; oppure una mossa a segno ha +3 dadi di danno.'],
-  [5,4,'Siamo imbattibili!','Va per primo nell’ordine di iniziativa; oppure l’allenatore combatte al suo fianco (o in groppa) ed è insieme in campo e nell’Area dell’allenatore, con i vantaggi di entrambi.'],
-  [5,5,'Insieme per sempre','Si trasforma (a scelta del master: limiti, mosse e Ability possono cambiare), recupera tutti gli HP e i Will e guarisce da ogni stato. Se arriva a 0 HP resta cosciente fino alla fine del round.']];
+const BONDL=[[3,3,'Voglio essere il migliore',[['Ritira i dadi','Ritira tutti i dadi di un tiro (precisione, danno, Evasion, Clash…) e tieni il risultato migliore.'],['TP extra','A fine lotta prende TP extra pari al rango dell’allenatore (Starter 1, Rookie 2, Standard 3…).']]],
+  [4,3,'Tu insegni a me, io insegno a te',[['Si cura da solo','Tira 5 Dadi Fortuna: con un 6 guarisce da solo da uno stato alterato.'],['Clash pieno','Dopo un Clash riuscito tira il danno pieno della mossa contro il bersaglio (attributo + Power − difesa).']]],
+  [4,4,'Io ci credo!',[['Recupera Will','Per il resto della lotta, se spendi Will per un successo automatico e il tiro fa 3 successi oltre il necessario, recuperi 1 Will.'],['+3 dadi di danno','Una mossa a segno ha +3 dadi di danno.']]],
+  [5,4,'Siamo imbattibili!',[['Va per primo','Va per primo nell’ordine di iniziativa (a parità vince il punteggio di iniziativa più alto).'],['In battaglia insieme','L’allenatore combatte al suo fianco o in groppa: finché il Pokémon è cosciente e in campo, l’allenatore è sia in campo sia nell’Area dell’allenatore, con i vantaggi di entrambi e nessuno svantaggio.']]],
+  [5,5,'Insieme per sempre',[['Trasformazione','Si trasforma (a scelta del master possono cambiare limiti, mosse e Ability), recupera tutti gli HP e i Will e guarisce da ogni stato. Se arriva a 0 HP resta cosciente fino alla fine del round.']]]];
 const bondLv=P=>{const h=P.hap||0,l=P.loy||0;let n=0;BONDL.forEach((b,i)=>{if(h>=b[0]&&l>=b[1])n=i+1});return n};
+/* manuale p. 598: solo un Pokémon della squadra raggiunge il livello più alto; gli altri si fermano al livello sotto */
+function bondTop(t){const L=(t&&t.team)||[],mx=Math.max(0,...L.map(bondLv));if(!mx)return {mx:0,top:null};const top=L.find(P=>P.id===t.bondTop&&bondLv(P)===mx)||L.find(P=>bondLv(P)===mx);return {mx,top}}
+function bondEff(t,P){const n=bondLv(P);if(!t||!n||!(t.team||[]).includes(P))return n;const {mx,top}=bondTop(t);return top===P?n:Math.min(n,mx-1)}
+const bondPick=(P,i)=>{const o=BONDL[i][3];return o.length===1?0:(P.bond&&P.bond[i+1]!=null?P.bond[i+1]:null)};
+function bondList(P,n,act,used){return BONDL.slice(0,n).map((b,i)=>{const k=bondPick(P,i),o=b[3];
+  return `<div class="srow" style="align-items:flex-start;flex-wrap:wrap;gap:6px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:160px"><b>Livello ${i+1}</b> · ${esc(b[2])}<br><span class="small${k==null?' muted':''}">${k==null?'Scegli quale dei due effetti avrà questo Pokémon.':esc(o[k][1])}</span></span>
+  ${o.length>1?`<span class="seg">${o.map((x,j)=>`<button data-a="ibsel" data-i="${P.id}" data-k="${i+1}" data-n="${j}" aria-pressed="${k===j}">${esc(x[0])}</button>`).join('')}</span>`:''}${act?`<button class="btn sm${used&&used[i+1]?'':' pri'}" data-a="${act}" data-k="${i+1}"${k==null?' disabled':''}>${used&&used[i+1]?'Usato':'Usa'}</button>`:''}</div>`}).join('')}
+function bondCard(t,P,act,used){const own=bondLv(P),n=bondEff(t,P),{mx,top}=bondTop(t);
+  if(!own)return `<p class="small muted">Legame di Lotta: serve Felicità 3 e Lealtà 3 per il primo livello (regola avanzata, p. 598).${(P.hap||0)+(P.loy||0)>=7?' Felicità + Lealtà almeno 7: può imparare una mossa in Over-Rank.':''}</p>`;
+  const tie=t&&(t.team||[]).filter(Q=>bondLv(Q)===mx).length>1;
+  return `<h3>Legami di Lotta <span class="small">(regola avanzata, p. 598)</span></h3><p class="small">Livello <b>${n}</b>${n<own?` (arriverebbe al ${own}, ma il livello più alto della squadra è di <b>${esc(top.nick||MON[top.m].n)}</b>)`:''}. Ogni livello raggiunto si attiva una volta per lotta; per ognuno scegli uno dei due effetti.</p>
+  ${tie&&own===mx&&top!==P?`<button class="btn sm" data-a="ibtop" data-i="${P.id}">Dai a lui il legame più alto della squadra</button>`:''}${bondList(P,n,act,used)}`}
+
 function bondH(P,top){const t=S.trainers.find(x=>x.id===top.o),inBox=(t.box||[]).includes(P);
   return `<div class="card"><h3>Legame e allenamento</h3><div class="grid2"><div class="srow"><span>Amicizia</span>${stepper('ibond','hap',P.hap||0)}</div><div class="srow"><span>Lealtà</span>${stepper('ibond','loy',P.loy||0)}</div><div class="srow"><span>Punti allenamento</span>${stepper('ibond','tp',P.tp||0)}</div></div>
   <p class="small"><b>Felicità ${P.hap||0}:</b> ${esc(HAPL[clamp(P.hap||0,0,5)])}<br><b>Lealtà ${P.loy||0}:</b> ${esc(LOYL[clamp(P.loy||0,0,5)])}</p>
-  ${(()=>{const n=bondLv(P);return n?`<p class="small"><span class="vis on">Legame di Lotta ${n}</span> ${esc(BONDL[n-1][2])} (regola avanzata, p. 598). Ogni livello si usa una volta per lotta; solo un Pokémon della squadra può avere il livello più alto.</p>`:`<p class="small muted">Legame di Lotta: serve Felicità 3 e Lealtà 3 per il primo livello (regola avanzata, p. 598).${(P.hap||0)+(P.loy||0)>=7?' Felicità + Lealtà almeno 7: può imparare una mossa in Over-Rank.':''}</p>`})()}
+  ${bondCard(t,P)}
   <div class="row"><div class="field"><label for="iit">Oggetto tenuto</label><input id="iit" type="text" data-i="if:item" value="${esc(P.item||'')}" placeholder="Nessuno"></div>${selectH('iball','isel:ball',P.ball||'poke',BALLS.map(b=>[b[0],b[1]]),'Ball')}</div>
   <h3>Stati che restano dopo la lotta</h3><div class="seg">${STATI.filter(x=>PERS.includes(x[0])).map(x=>`<button data-a="ist" data-k="${x[0]}" aria-pressed="${(P.st||[]).includes(x[0])}">${x[1]}</button>`).join('')}</div>
   <div class="row"><button class="btn pri grow" data-a="open" data-k="grow" data-i="${P.id}" data-o="${t.id}">Usa i punti allenamento (${P.tp||0})</button><button class="btn grow" data-a="ibox">${inBox?'Porta in squadra':'Sposta nel box'}</button></div><p class="small muted">${inBox?'È nel box di '+esc(t.name||'questo giocatore')+'.':'È in squadra con '+esc(t.name||'questo giocatore')+'.'}</p></div>`}
@@ -1413,8 +1426,8 @@ const GL=[
 <li><b>Coprire un alleato</b> (p. 72): con Lealtà 2 o meno il Pokémon non usa questa manovra.</li>
 <li><b>Senza ordini</b> (p. 64): un Pokémon lasciato a sé stesso può abbandonare la lotta se non è abbastanza leale.</li></ul>
 <p><b>Legami di Lotta</b> (Battle Bond, regola avanzata facoltativa, p. 598–599): il livello dipende da entrambi i valori. Ogni livello si attiva <b>una volta per lotta</b>; solo un Pokémon della squadra può avere il livello più alto (a parità si sceglie prima della lotta); i Pokémon disobbedienti non li usano.</p>
-<div class="scroll"><table class="t"><tr><th>Livello</th><th>Minimo</th><th>Effetto (scegline uno)</th></tr>${BONDL.map((b,i)=>`<tr><td><b>${i+1}</b> · ${b[2]}</td><td>Felicità ${b[0]}<br>Lealtà ${b[1]}</td><td>${b[3]}</td></tr>`).join('')}</table></div>
-<p class="small muted">Come salgono e scendono: vedi «Felicità e Lealtà». Nella scheda di ogni Pokémon dei giocatori l’app mostra il significato dei valori e il livello di Legame raggiunto.</p>`],
+<div class="scroll"><table class="t"><tr><th>Livello</th><th>Minimo</th><th>Effetto (scegline uno)</th></tr>${BONDL.map((b,i)=>`<tr><td><b>${i+1}</b> · ${b[2]}</td><td>Felicità ${b[0]}<br>Lealtà ${b[1]}</td><td>${b[3].map(o=>'<b>'+o[0]+':</b> '+o[1]).join('<br><i>oppure</i><br>')}</td></tr>`).join('')}</table></div>
+<p class="small muted">Come salgono e scendono: vedi «Felicità e Lealtà». Nella scheda di ogni Pokémon dei giocatori l’app mostra il significato dei valori e il livello di Legame raggiunto, e lì si sceglie l’effetto di ogni livello; in «La mia lotta» si segna quando viene usato.</p>`],
 ['Disobbedienza','p. 29, 106',`<p>Dipende dalla differenza di rango tra il Pokémon e il suo allenatore.</p>
 <div class="scroll"><table class="t"><tr><th>Pokémon rispetto all’allenatore</th><th>Livello</th></tr><tr><td>Stesso rango o inferiore</td><td>Obbedisce sempre</td></tr><tr><td>Un rango sopra</td><td><b>Disobbedienza bassa</b></td></tr><tr><td>Due o più ranghi sopra</td><td><b>Disobbedienza alta</b></td></tr></table></div>
 <ul><li><b>In lotta, bassa:</b> a inizio round tira la Lealtà del Pokémon; con 3 o più successi obbedisce per il resto del round, altrimenti agisce secondo Natura e specie.</li>
@@ -1486,6 +1499,7 @@ function vMyBattle(){const L=pgs(),s=pbS(),{t,P}=pbCur();
   <div class="row"><div class="grow"><b>Schivata (Evasion)</b><div class="small">Tira <b>${d.eva}</b> dadi (Dexterity + Evasion)</div></div><button class="btn sm" data-a="pbev"${x.acts>=5||stop||x.st.includes('fln')?' disabled':''}>Schiva</button></div>
   <div style="margin-top:8px"><b>Contrasto (Clash)</b><div class="small">Tira <b>${d.clash}</b> dadi (Strength o Special + Clash) usando una tua mossa fisica o speciale non ancora usata. Se riesci, entrambi prendete 1 danno.</div>
   <div class="seg">${P.mv.filter(r=>{const mv=mvOf(r);return mv&&mv.c!=='Support'&&!x.used.some(u=>String(u)===String(r))}).map(r=>`<button data-a="pbcl" data-i="${esc(r)}"${x.acts>=5||stop||x.st.includes('fln')?' disabled':''}>${esc(mvName(r))}</button>`).join('')||'<span class="small muted">Nessuna mossa disponibile.</span>'}</div></div></div>
+  ${bondLv(P)?`<div class="card">${bondCard(t,P,'pbbond',x.bu||{})}</div>`:''}
   <div class="card"><div class="row"><h3 class="grow">Mosse</h3><div class="field" style="max-width:150px"><label for="pbdef">Difesa del bersaglio</label><input id="pbdef" type="number" inputmode="numeric" data-i="pb:def" value="${esc(s.def)}" placeholder="se la sai"></div></div>
   <p class="small muted">Ogni mossa si usa una volta per round. ${def>0?'Il danno tiene conto della difesa '+def+'.':'Scrivi la Defense o Sp. Defense del bersaglio (se il master te la dice) per avere i dadi di danno esatti.'}</p>
   ${P.mv.map(r=>{const mv=mvOf(r),used=x.used.some(u=>String(u)===String(r));if(!mv)return `<div class="mv"><div class="h"><span class="t">${esc(r)}</span></div></div>`;
@@ -2059,7 +2073,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.40',APPD='4 dicembre 2026';
+const APPV='1.41',APPD='5 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2231,6 +2245,9 @@ const ACT={
   pbund(){const {P}=pbCur();if(!P)return;const x=pbX(P),o=x.h.pop();if(o){x.acts=o.acts;x.used=o.used}save();render(true)},
   pbst(d){const {P}=pbCur();if(!P)return;const x=pbX(P),j=x.st.indexOf(d.k);if(j>=0)x.st.splice(j,1);else{if(/^b\d/.test(d.k))x.st=x.st.filter(k=>!/^b\d/.test(k));x.st.push(d.k)}save();render(true)},
   pbreset(){if(ui.arm!=='pbreset'){ui.arm='pbreset';render(true);return}ui.arm=null;const s=pbS();s.r=1;s.x={};save();render(true)},
+  ibsel(d){const P=findMonAny(d.i);if(!P)return;const Q=P.arr[P.i];Q.bond=Q.bond||{};Q.bond[d.k]=Q.bond[d.k]===+d.n?null:+d.n;save();render(true)},
+  ibtop(d){const P=findMonAny(d.i);if(!P||!P.t)return;P.t.bondTop=d.i;save();toast('Legame più alto della squadra assegnato');render(true)},
+  pbbond(d){const {P}=pbCur();if(!P)return;const x=pbX(P);x.bu=x.bu||{};x.bu[d.k]=!x.bu[d.k];save();render(true)},
   bnext(){const b=B(),ord=bOrder();for(let k=0;k<ord.length;k++){b.ptr=(b.ptr+1)%ord.length;if(bDer(ord[b.ptr]).hpNow>0)break}save();render(true)},
   bround(){bEndRound();save();render()},
   bwe_(){},

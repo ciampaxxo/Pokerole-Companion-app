@@ -383,10 +383,27 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
     const lv=[[2,2],[3,3],[4,3],[3,4],[4,4],[5,4],[5,5]].map(([h,l])=>bondLv({hap:h,loy:l}));
     const t=newTrainer();t.pg=1;const mi=MON.findIndex(m=>m.n==='Eevee');const P=generate(mi,2,'bal');P.hap=4;P.loy=4;t.team.push(P);S.trainers.push(t);ui.stack=[{k:'trainer',i:t.id},{k:'inst',i:P.id,o:t.id}];render();
     const card=document.getElementById('sheet').innerHTML;S.trainers.pop();ui.stack=[];render();
-    return {tab:txt.includes('Infelice')&&txt.includes('Insieme per sempre')&&txt.includes('Felicità 5<br>Lealtà 4'),lv:lv.join(','),card:card.includes('Legame di Lotta 3')&&card.includes('Felicità 4:')}});
+    return {tab:txt.includes('Infelice')&&txt.includes('Insieme per sempre')&&txt.includes('Felicità 5<br>Lealtà 4')&&txt.includes('<i>oppure</i>'),lv:lv.join(','),card:card.includes('Livello <b>3</b>')&&card.includes('Felicità 4:')}});
   ok(hl.tab,'le regole spiegano i livelli di Felicità e Lealtà e i Legami di Lotta');
   ok(hl.lv==='0,1,2,1,3,4,5','livello di Legame di Lotta calcolato come nel manuale ('+hl.lv+')');
   ok(hl.card,'la scheda del Pokémon mostra il significato dei valori e il livello di legame');
+  // Legami di Lotta: scelta dell'effetto, un solo legame più alto in squadra, uso in «La mia lotta»
+  const bb=await pg.evaluate(()=>{S.pb=null;const t=newTrainer();t.pg=1;t.name='Ash';const mk=n=>{const mi=MON.findIndex(m=>m.n===n);const P=generate(mi,2,'bal');P.hap=4;P.loy=4;t.team.push(P);return P};
+    const A=mk('Pikachu'),Bm=mk('Eevee');S.trainers.unshift(t);
+    const e0=[bondEff(t,A),bondEff(t,Bm)].join(',');
+    ui.stack=[{k:'trainer',i:t.id},{k:'inst',i:Bm.id,o:t.id}];render();const h=document.getElementById('sheet').innerHTML;
+    const capped=h.includes('arriverebbe al 3')&&!!document.querySelector('[data-a=ibtop]');ACT.ibtop({i:Bm.id});const e1=[bondEff(t,A),bondEff(t,Bm)].join(',');
+    ACT.ibsel({i:Bm.id,k:'1',n:'1'});ACT.ibsel({i:Bm.id,k:'3',n:'0'});render();const h2=document.getElementById('sheet').innerHTML;
+    const chosen=Bm.bond[1]===1&&Bm.bond[3]===0&&h2.includes('TP extra pari al rango')&&h2.includes('recuperi 1 Will');
+    ACT.ibsel({i:Bm.id,k:'1',n:'1'});const toggle=Bm.bond[1]==null;ACT.ibsel({i:Bm.id,k:'1',n:'0'});
+    ui.stack=[];ui.lmode='my';ui.tab='lotta';ACT.pbt({i:t.id});ACT.pbp({i:Bm.id});render();const pb=document.getElementById('main').innerHTML.includes('Legami di Lotta');
+    const nUse=document.querySelectorAll('#main [data-a=pbbond]:not([disabled])').length;ACT.pbbond({k:'1'});const used=S.pb.x[Bm.id].bu[1]===true;
+    ACT.pbreset();ACT.pbreset();const reset=!(S.pb.x[Bm.id]&&S.pb.x[Bm.id].bu&&S.pb.x[Bm.id].bu[1]);
+    S.trainers.shift();ui.lmode='full';render();
+    return {e0,capped,e1,chosen,toggle,pb,nUse,used,reset}});
+  ok(bb.e0==='3,2'&&bb.capped&&bb.e1==='2,3','a parità solo un Pokémon ha il legame più alto, e si può scegliere quale');
+  ok(bb.chosen&&bb.toggle,'nella scheda del Pokémon si sceglie l’effetto di ogni livello');
+  ok(bb.pb&&bb.nUse===2&&bb.used&&bb.reset,'in «La mia lotta» si usano solo i livelli con l’effetto scelto, una volta per lotta');
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});
