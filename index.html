@@ -263,6 +263,9 @@ main>*,.sheet .body>*{flex-shrink:0}
 .wx{position:absolute;inset:0;pointer-events:none;z-index:3}
 .wx-rain{background:repeating-linear-gradient(105deg,transparent 0 14px,rgba(170,200,255,.38) 14px 16px);background-size:120px 120px;animation:wxR .45s linear infinite;mix-blend-mode:screen}
 @keyframes wxR{to{background-position:-40px 120px}}
+.wx-typh{background:repeating-linear-gradient(100deg,transparent 0 9px,rgba(150,190,255,.5) 9px 12px),linear-gradient(rgba(40,80,140,.28),rgba(40,80,140,.28));background-size:90px 90px,auto;animation:wxR .3s linear infinite;mix-blend-mode:screen}
+.wx-wind{background:repeating-linear-gradient(8deg,transparent 0 40px,rgba(255,255,255,.22) 40px 42px,transparent 42px 90px);background-size:300px 200px;animation:wxW .6s linear infinite}
+@keyframes wxW{to{background-position:-300px 20px}}
 .wx-sun{background:radial-gradient(circle at 12% 0,rgba(255,230,140,.6),rgba(255,180,60,.18) 35%,transparent 60%);animation:wxS 4s ease-in-out infinite}
 @keyframes wxS{50%{opacity:.7}}
 .wx-des{background:radial-gradient(circle at 12% 0,rgba(255,170,60,.75),rgba(255,90,20,.3) 40%,transparent 70%)}
@@ -306,7 +309,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.41</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.42</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -509,6 +512,7 @@ function instCard(P,o){
       return `${ptsHead('Mosse',Math.min(lim,ok.length)-P.mv.filter(r=>!bad.includes(r)).length,'mosse')}<p class="small muted">Può conoscere <b>Insight + 3 = ${lim}</b> mosse, scelte fra quelle che la specie impara fino al suo rango (${RK[P.rk]}).</p>
       <div class="seg">${ok.map(x=>`<button data-a="imv" data-i="${esc(x[1])}" aria-pressed="${kn(x[1])}"><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))}</button>`).join('')}</div>
       ${bad.length?`<p class="note">${bad.map(r=>esc(mvName(r))).join(', ')}: ${bad.length===1?'è una mossa':'sono mosse'} di un rango superiore a quello del Pokémon. Toccala per toglierla.</p><div class="seg">${bad.map(r=>`<button data-a="imv" data-i="${esc(r)}" aria-pressed="true" class="locked">🔒 ${esc(mvName(r))}</button>`).join('')}</div>`:''}
+      ${(()=>{const ex=P.mv.filter(r=>!M.mv.some(y=>String(y[1])===String(r)));return ex.length?`<h3>Altre mosse conosciute</h3><p class="small muted">Imparate con MT/DT, dalla pre-evoluzione o da un maestro. Tocca per toglierle.</p><div class="seg">${ex.map(r=>`<button data-a="imv" data-i="${esc(r)}" aria-pressed="true">${esc(mvName(r))}</button>`).join('')}</div>`:''})()}
       ${lk.length?`<h3>Si sbloccano salendo di rango</h3><div class="seg">${lk.filter(x=>!kn(x[1])).map(x=>`<button data-a="imv" data-i="${esc(x[1])}" class="locked" aria-disabled="true">🔒 <i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))} · ${RK[x[0]]}</button>`).join('')}</div>`:''}`})()}`;
   }else{
     h+=`${o.track?ladderH(P.rk,P.rk0):''}<div class="kv">${SOC.map((a,i)=>`<span>${a} <b>${P.so[i]}</b></span>`).join('')}</div>
@@ -859,6 +863,8 @@ const BONDL=[[3,3,'Voglio essere il migliore',[['Ritira i dadi','Ritira tutti i 
   [4,4,'Io ci credo!',[['Recupera Will','Per il resto della lotta, se spendi Will per un successo automatico e il tiro fa 3 successi oltre il necessario, recuperi 1 Will.'],['+3 dadi di danno','Una mossa a segno ha +3 dadi di danno.']]],
   [5,4,'Siamo imbattibili!',[['Va per primo','Va per primo nell’ordine di iniziativa (a parità vince il punteggio di iniziativa più alto).'],['In battaglia insieme','L’allenatore combatte al suo fianco o in groppa: finché il Pokémon è cosciente e in campo, l’allenatore è sia in campo sia nell’Area dell’allenatore, con i vantaggi di entrambi e nessuno svantaggio.']]],
   [5,5,'Insieme per sempre',[['Trasformazione','Si trasforma (a scelta del master possono cambiare limiti, mosse e Ability), recupera tutti gli HP e i Will e guarisce da ogni stato. Se arriva a 0 HP resta cosciente fino alla fine del round.']]]];
+function disob(P,t){if(!t||!t.pg)return 0;const d=P.rk-t.rk;return d>=2?2:d===1?1:0}
+const disobTxt=(n,P)=>n===2?'Disobbedienza alta: è almeno due ranghi sopra il suo allenatore. In lotta agisce secondo Natura e specie e non segue gli ordini; in allenamento non prende TP.':'Disobbedienza bassa: è un rango sopra il suo allenatore. A inizio round tira la Lealtà ('+(P.loy||0)+' dadi): con 3 successi obbedisce per tutto il round, altrimenti agisce secondo Natura e specie. In allenamento prende metà dei TP.';
 const bondLv=P=>{const h=P.hap||0,l=P.loy||0;let n=0;BONDL.forEach((b,i)=>{if(h>=b[0]&&l>=b[1])n=i+1});return n};
 /* manuale p. 598: solo un Pokémon della squadra raggiunge il livello più alto; gli altri si fermano al livello sotto */
 function bondTop(t){const L=(t&&t.team)||[],mx=Math.max(0,...L.map(bondLv));if(!mx)return {mx:0,top:null};const top=L.find(P=>P.id===t.bondTop&&bondLv(P)===mx)||L.find(P=>bondLv(P)===mx);return {mx,top}}
@@ -867,7 +873,8 @@ const bondPick=(P,i)=>{const o=BONDL[i][3];return o.length===1?0:(P.bond&&P.bond
 function bondList(P,n,act,used){return BONDL.slice(0,n).map((b,i)=>{const k=bondPick(P,i),o=b[3];
   return `<div class="srow" style="align-items:flex-start;flex-wrap:wrap;gap:6px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:160px"><b>Livello ${i+1}</b> · ${esc(b[2])}<br><span class="small${k==null?' muted':''}">${k==null?'Scegli quale dei due effetti avrà questo Pokémon.':esc(o[k][1])}</span></span>
   ${o.length>1?`<span class="seg">${o.map((x,j)=>`<button data-a="ibsel" data-i="${P.id}" data-k="${i+1}" data-n="${j}" aria-pressed="${k===j}">${esc(x[0])}</button>`).join('')}</span>`:''}${act?`<button class="btn sm${used&&used[i+1]?'':' pri'}" data-a="${act}" data-k="${i+1}"${k==null?' disabled':''}>${used&&used[i+1]?'Usato':'Usa'}</button>`:''}</div>`}).join('')}
-function bondCard(t,P,act,used){const own=bondLv(P),n=bondEff(t,P),{mx,top}=bondTop(t);
+function bondCard(t,P,act,used){const own=bondLv(P),n=bondEff(t,P),{mx,top}=bondTop(t),dis=disob(P,t);
+  if(own&&dis)return `<h3>Legami di Lotta</h3><p class="small muted">Un Pokémon disobbediente non può usare i Legami di Lotta (p. 598).</p>`;
   if(!own)return `<p class="small muted">Legame di Lotta: serve Felicità 3 e Lealtà 3 per il primo livello (regola avanzata, p. 598).${(P.hap||0)+(P.loy||0)>=7?' Felicità + Lealtà almeno 7: può imparare una mossa in Over-Rank.':''}</p>`;
   const tie=t&&(t.team||[]).filter(Q=>bondLv(Q)===mx).length>1;
   return `<h3>Legami di Lotta <span class="small">(regola avanzata, p. 598)</span></h3><p class="small">Livello <b>${n}</b>${n<own?` (arriverebbe al ${own}, ma il livello più alto della squadra è di <b>${esc(top.nick||MON[top.m].n)}</b>)`:''}. Ogni livello raggiunto si attiva una volta per lotta; per ognuno scegli uno dei due effetti.</p>
@@ -875,6 +882,7 @@ function bondCard(t,P,act,used){const own=bondLv(P),n=bondEff(t,P),{mx,top}=bond
 
 function bondH(P,top){const t=S.trainers.find(x=>x.id===top.o),inBox=(t.box||[]).includes(P);
   return `<div class="card"><h3>Legame e allenamento</h3><div class="grid2"><div class="srow"><span>Amicizia</span>${stepper('ibond','hap',P.hap||0)}</div><div class="srow"><span>Lealtà</span>${stepper('ibond','loy',P.loy||0)}</div><div class="srow"><span>Punti allenamento</span>${stepper('ibond','tp',P.tp||0)}</div></div>
+  ${disob(P,t)?`<p class="note">${disobTxt(disob(P,t),P)}</p>`:''}
   <p class="small"><b>Felicità ${P.hap||0}:</b> ${esc(HAPL[clamp(P.hap||0,0,5)])}<br><b>Lealtà ${P.loy||0}:</b> ${esc(LOYL[clamp(P.loy||0,0,5)])}</p>
   ${bondCard(t,P)}
   <div class="row"><div class="field"><label for="iit">Oggetto tenuto</label><input id="iit" type="text" data-i="if:item" value="${esc(P.item||'')}" placeholder="Nessuno"></div>${selectH('iball','isel:ball',P.ball||'poke',BALLS.map(b=>[b[0],b[1]]),'Ball')}</div>
@@ -885,6 +893,10 @@ const RKUP=[5,15,25,30,35,40,50],RETR=[1,10,20,25,30,35,40,45],EVT={Fast:10,Medi
 const stg=M=>M.sg==='First'?0:M.sg==='Second'?1:2;
 const MVCOST=[[2,1],[4,2],[6,3]],OVRC=[5,15,20];
 const allMons=t=>t.team.concat(t.box||[]);
+function preMoves(P){const M=MON[P.m],st=stg(M);if(!st||!M.fam||!M.fam.length)return [];const k=M.fam.indexOf(M.num);if(k<=0)return [];
+  const before=M.fam.slice(0,k),own=new Set(M.mv.map(x=>String(x[1]))),seen=new Set(),out=[];
+  MON.forEach(X=>{if(!before.includes(X.num)||stg(X)>=st||/Mega|Gigantamax|Primal/.test(X.sg+' '+X.n))return;X.mv.forEach(x=>{const r=String(x[1]);if(x[0]<=P.rk&&!own.has(r)&&!seen.has(r)&&!P.mv.some(y=>String(y)===r)){seen.add(r);out.push(x)}})});
+  return out.sort((a,b)=>b[0]-a[0])}
 function evoCands(mi){const M=MON[mi];if(!M.fam||!M.fam.length||stg(M)===2)return [];const k=M.fam.indexOf(M.num);if(k<0)return [];
   const want=stg(M)+1,later=M.fam.slice(k+1);const out=[];
   MON.forEach((X,i)=>{if(later.includes(X.num)&&!/Mega|Gigantamax|Primal/.test(X.sg+' '+X.n)&&(stg(X)===want||(want===1&&stg(X)===2&&!MON.some(Y=>later.includes(Y.num)&&stg(Y)===1))))out.push(i)});
@@ -911,6 +923,7 @@ function sGrow(top){const g=findInst(top.i,top.o),P=g.P,t=g.t;if(!P||!t)return '
   h+=`<div class="card"><h3>Impara una mossa <span class="small">(${P.mv.length}/${lim})</span></h3>${full?`<p class="small">Ha già il massimo di mosse: scegli quale dimenticare.</p><div class="seg">${P.mv.map(r=>`<button data-a="gfg" data-i="${esc(r)}" aria-pressed="${String(G.fg)===String(r)}">${esc(mvName(r))}</button>`).join('')}</div>`:'<p class="small muted">Sotto il limite di mosse: le mosse del suo rango o inferiori sono gratis.</p>'}
   ${learn.length?`<div class="seg">${learn.map(x=>{const c=costOf(x);return `<button data-a="glearn" data-i="${esc(x[1])}" data-n="${c}"${tp<c?' disabled style="opacity:.45"':''}><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))} · ${c}</button>`}).join('')}</div>`:'<p class="small muted">Conosce già tutte le mosse del suo rango.</p>'}
   <p class="small muted">Costo quando è al limite: mossa del rango attuale ${MVCOST[st][0]}, di rango inferiore ${MVCOST[st][1]}.</p>
+  ${(()=>{const pm=preMoves(P),c=st===1?5:10;return pm.length?`<h3>Mosse della pre-evoluzione · ${c} punti</h3><p class="small muted">Mosse che solo la forma precedente poteva imparare (fino al suo rango).</p><div class="seg">${pm.map(x=>`<button data-a="gpre" data-i="${esc(x[1])}" data-n="${c}"${tp<c?' disabled style="opacity:.45"':''}><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))}</button>`).join('')}</div>`:''})()}
   <h3>Con MT o DT · 5 punti</h3><div class="field"><input type="search" data-i="gtmq" value="${esc(G.q)}" placeholder="Cerca una mossa qualsiasi" autocomplete="off"></div><div id="gtml">${tmList(P)}</div></div>`;
   // over-rank
   const bond=(P.hap||0)+(P.loy||0),ovr=M.mv.filter(x=>x[0]>P.rk&&!known(x[1]));
@@ -996,7 +1009,7 @@ function sRew(){const b=B();if(!b)return '';const r=ui.rw,rows=rwData(),L=pgs(),
   const npc=rwFoesNpc(),sug=npc.reduce((a,t)=>a+Math.floor(parseMoney(t.money)/2),0);
   let h=`<div class="card"><h3>Esito per i giocatori</h3><div class="seg"><button data-a="rwin" data-i="1" aria-pressed="${r.win}">Vittoria</button><button data-a="rwin" data-i="0" aria-pressed="${!r.win}">Sconfitta</button></div>
   <label class="chk small"><input type="checkbox" data-c="rw:multi" ${r.multi?'checked':''}> C’erano più avversari in campo insieme (+2 a tutti)</label></div>`;
-  h+=`<div class="card"><h3>Punti allenamento</h3>${rows.length?rows.map(x=>`<div class="rwrow">${monAv(x.P.m,'sm')}<div><span class="t">${esc(bName(x.f))}</span><div class="small muted">rango ${x.diff} · esito ${x.res}${x.multi?' · più avversari 2':''}${x.ro.adj?' · extra '+(x.ro.adj>0?'+':'')+x.ro.adj:''}</div>
+  h+=`<div class="card"><h3>Punti allenamento</h3>${rows.length?rows.map(x=>`<div class="rwrow">${monAv(x.P.m,'sm')}<div><span class="t">${esc(bName(x.f))}</span><div class="small muted">rango ${x.diff} · esito ${x.res}${x.multi?' · più avversari 2':''}${x.ro.adj?' · extra '+(x.ro.adj>0?'+':'')+x.ro.adj:''}${(()=>{const t=S.trainers.find(y=>y.id===x.f.o);return t&&bondEff(t,x.P)>=1&&!disob(x.P,t)&&x.P.bond&&x.P.bond[1]===1?' · <b>Legame 1 «TP extra»: +'+(t.rk+1)+' se lo usa</b> (usa i tasti)':''})()}</div>
     <div class="row small"><label><input type="checkbox" data-c="rwp:${x.f.id}" ${x.ro.part?'checked':''}> almeno un round intero</label><label><input type="checkbox" data-c="rwk:${x.f.id}" ${x.ro.ko?'checked':''}> esausto o ritirato prima della fine</label></div></div>
     <div style="text-align:center"><b class="big">${x.tot}</b>${stepper('rwadj',x.f.id,'')}</div></div>`).join(''):'<p class="small muted">Nessun Pokémon dei giocatori in questa lotta.</p>'}
     <p class="small muted">Rango rispetto all’avversario più forte: superiore 0, pari 1, uno sotto 2, due o più sotto 3. Vittoria 2, sconfitta 1, vittoria da esausto 1.</p></div>`;
@@ -1314,31 +1327,31 @@ const GL=[
 ['Tiri di dado','p. 35',`<ul><li>Si tirano d6: ogni 4, 5 o 6 è un successo.</li><li>Un’azione usa quasi sempre <b>Attribute + Skill</b>: la somma dei punti è il numero di dadi.</li><li>Difficoltà fuori dal combattimento: da 1 successo (fastidio) a 5 o più (quasi impossibile); 3 è già un compito duro.</li><li><b>Fallimento critico:</b> 3 successi in meno di quelli richiesti. Succede qualcosa di brutto a scelta del master.</li></ul>`],
 ['HP, Will, difese e iniziativa','p. 26–28, 56',`<ul><li><b>HP</b> = HP base della specie + Vitality. Gli umani hanno HP base 4.</li>
 <li><b>Will</b> = Insight + 3.</li>
-<li><b>Difese</b>, da scegliere una volta per tutta la campagna (in Opzioni): <b>opzione 1</b> Defense e Sp. Defense = Vitality (più semplice); <b>opzione 2</b> Defense = Vitality e Sp. Defense = Insight (più strategica). Con l’opzione 2 il master può anche far calcolare gli HP con Insight al posto di Vitality, se ha un limite più alto. Le difese restano tratti separati: aumentarle non cambia Vitality.</li>
+<li><b>Difese</b>, da scegliere una volta per tutta la campagna (in Opzioni): <b>opzione 1</b> Defense e Sp. Defense = Vitality (più semplice); <b>opzione 2</b> Defense = Vitality e Sp. Defense = Insight (più strategica). Con l’opzione 2 il manuale permette anche di calcolare gli HP con Insight al posto di Vitality, se ha un limite più alto (l’app usa sempre Vitality). Le difese restano tratti separati: aumentarle non cambia Vitality.</li>
 <li><b>Iniziativa</b> = Dexterity + Alert, più 1d6 tirato a inizio lotta. Si tira una volta per lotta e quando entra un nuovo combattente; chi rientra dopo un cambio di solito tiene la sua. A parità va prima chi ha il punteggio base più alto; se c’è ancora parità si ritira.</li>
 <li>Un Pokémon conosce al massimo <b>Insight + 3</b> mosse, del suo rango o inferiori.</li></ul>`],
-['Will Points','p. 28',`<ul><li><b>Resistere al dolore:</b> 1 punto ignora 1 penalità di dolore per la scena, fino a 3.</li><li><b>Tentare la sorte:</b> 1 punto fa ritirare un dado fallito in ogni tiro d’azione del round.</li><li><b>Forzare il destino:</b> 1 punto dà 1 successo automatico a un tiro, esclusi danni e Chance Dice.</li><li>Gli ultimi due non si usano nello stesso round. Chi spende tutti i punti sviene a fine scena.</li><li>Si recuperano con riposo, vittorie, obiettivi raggiunti, allenamento o buon gioco di ruolo.</li></ul>`],
+['Will Points','p. 28',`<ul><li><b>Resistere al dolore:</b> 1 punto ignora 1 penalità di dolore per la scena, fino a 3.</li><li><b>Tentare la sorte:</b> 1 punto fa ritirare un dado fallito in ogni tiro d’azione del round (fuori dalla lotta vale per tutta la scena).</li><li><b>Forzare il destino:</b> 1 punto dà 1 successo automatico che non si può togliere, su un tiro qualsiasi tranne danni e Dadi Fortuna.</li><li>Gli ultimi due non si usano nello stesso round. Chi spende tutti i punti sviene a fine scena.</li><li>Si recuperano riposando qualche giorno, vincendo una lotta, completando un traguardo, allenandosi con i Pokémon (+2 dopo una sessione riuscita) o con buon gioco di ruolo.</li><li>Spendere Will si impara: la maggior parte dei PNG non li spende. Fuori dalla lotta il master può far tirare la Will per vincere paura, rabbia o tristezza.</li></ul>`],
 ['Ranghi e punti','p. 30–31, 41',`<p>I punti sono totali per quel rango e si sommano alle statistiche base della specie. Per gli umani si aggiungono i punti dell’età.</p>${rankTable}<ul><li><b>Master:</b> +2 dadi ai tiri che usano una Skill; HP, Will, iniziativa base e difese aumentano di 3.</li><li><b>Champion:</b> gli attributi possono superare il limite di 2 punti.</li><li>Un Pokémon non può essere addestrato oltre il rango del suo allenatore.</li></ul>`],
 ['Round e azioni','p. 56–59',`<ul><li>Si agisce in ordine di iniziativa; finito il giro, chi ha ancora azioni ne fa un’altra. Fino a <b>5 azioni per round</b>. Ogni mossa o manovra si usa <b>una volta per round</b>.</li>
 <li><b>Azioni multiple:</b> la 1ª azione richiede 1 successo, la 2ª 2, la 3ª 3, la 4ª 4, la 5ª 5. Tirare la precisione consuma un’azione.</li>
 <li><b>Reazioni</b> (mosse con il numero di Reazione): si usano nel turno altrui, consumano un’azione e rispettano la tabella delle azioni multiple (Clash ed Evasion no). <b>Una sola reazione per turno.</b></li>
 <li>Una <b>Reazione</b> si risolve prima dell’azione a cui risponde; una <b>Reazione tardiva</b> dopo. A una reazione si risponde solo con un’altra reazione di numero più alto: tra Reazioni la più alta si risolve prima, tra Reazioni tardive la più alta dopo. Una Reazione tardiva può rispondere a una Reazione, non il contrario.</li>
 <li>Nel proprio turno si usa una reazione solo per rispondere a una reazione avversaria.</li></ul>`],
-['Precisione e danno','p. 57, 60–61, 79',`<ul><li><b>Precisione:</b> tira il pool indicato dalla mossa; servono i successi richiesti dal numero dell’azione.</li><li><b>Low Accuracy N</b> toglie N successi dal tiro.</li><li><b>Danno:</b> attributo + Power della mossa, meno la difesa del bersaglio (Defense per le mosse fisiche, Sp. Defense per le speciali). Si tira sempre almeno 1 dado.</li><li><b>STAB:</b> +1 dado se la mossa è dello stesso tipo del Pokémon.</li><li>Ogni successo è 1 danno. Una mossa a segno infligge sempre almeno 1 danno, anche senza successi: al tuo tavolo vale anche contro le resistenze (il manuale a p. 61 ammette che resistenze e scudi possano azzerarlo; si cambia in Opzioni).</li><li><b>Critico:</b> 3 successi oltre quelli richiesti nel tiro di precisione danno +2 dadi al danno. Con High Critical ne bastano 2.</li><li><b>Set Damage</b> non si tira, ignora le difese e non prende bonus.</li></ul>`],
+['Precisione e danno','p. 57, 60–61, 79',`<ul><li><b>Precisione:</b> tira il pool indicato dalla mossa; servono i successi richiesti dal numero dell’azione.</li><li><b>Low Accuracy N</b> toglie N successi dal tiro, in aggiunta ai successi richiesti dalle azioni multiple.</li><li><b>Danno:</b> attributo + Power della mossa, meno la difesa del bersaglio (Defense per le mosse fisiche, Sp. Defense per le speciali). Si tira sempre almeno 1 dado.</li><li>Di regola le mosse fisiche usano Strength e quelle speciali Special (alcune fanno eccezione). Il tiro di danno <b>non costa un’azione</b>.</li><li><b>STAB:</b> +1 dado se la mossa fisica o speciale è dello stesso tipo del Pokémon.</li><li>Ogni successo è 1 danno. Una mossa a segno infligge sempre almeno 1 danno, anche senza successi: al tuo tavolo vale anche contro le resistenze (il manuale a p. 61 ammette che resistenze e scudi possano azzerarlo; si cambia in Opzioni).</li><li><b>Critico:</b> 3 successi oltre quelli richiesti nel tiro di precisione danno +2 dadi al danno. Con High Critical ne bastano 2.</li><li><b>Set Damage</b> non si tira, ignora le difese e non prende bonus.</li></ul>`],
 ['Efficacia dei tipi','p. 52–53',`<ul><li>Superefficace: <b>+1 danno</b> al totale. Serve almeno 1 successo nel tiro di danno.</li><li>Poco efficace: <b>−1 danno</b>.</li><li>Doppio tipo, entrambi deboli: <b>+2</b>. Entrambi resistenti: <b>−2</b>.</li><li>Immunità: nessun danno dalle mosse fisiche e speciali di quel tipo, ma le mosse di supporto possono avere effetto.</li></ul><div id="tc"></div>`],
 ['Dolore e svenimento','p. 61–63',`<ul><li>A <b>metà HP</b> (arrotondati per difetto): 1 successo rimosso dai tiri. A <b>1 HP</b>: 2 successi rimossi. Vale per precisione, danno, attributi sociali, Strength, Dexterity, Special e Insight, non per Vitality e Will. Si sommano agli altri effetti che tolgono successi.</li>
 <li>1 Will ignora 1 successo rimosso per il resto della scena (fino a 3). Il master può dare penalità di dolore anche per fame, stanchezza o mancanza di sonno.</li>
 <li>A <b>0 HP si sviene</b>: niente azioni, e il danno si ferma a 0. Si resta svenuti in media <b>8 ore</b>, poi il corpo recupera 1 danno e si riprende. Si guarisce da soli 1 danno ogni 8 ore; il Revive rianima subito, una pozione cura ma non risveglia.</li>
 <li>Farlo combattere spesso fino allo svenimento abbassa Felicità e Lealtà del Pokémon.</li>
 <li><b>Danno letale</b> (regola opzionale): il danno subito da svenuti diventa letale, e alcune mosse lo infliggono direttamente con l’ordine «Senza pietà». Con danno letale pari agli HP totali si è <b>in pericolo di vita</b>, con 1 in più si muore. Chi ha danno letale e viene lasciato senza cure ne prende 1 in più ogni ora. Servono 2 dosi di pozione per curare 1 danno letale. Vietato nelle lotte ufficiali.</li></ul>`],
-['Clash ed Evasion','p. 68–71',`<ul><li>Sono manovre di reazione, non subiscono la tabella delle azioni multiple ma consumano un’azione anche se falliscono.</li><li><b>Evasion:</b> Dexterity + Evasion. Se i successi pareggiano o superano quelli dell’attacco, nessun danno.</li><li><b>Clash:</b> Strength o Special + Clash, usando una propria mossa fisica o speciale. Se riesce, entrambi subiscono 1 danno, modificato da debolezze e resistenze, e gli effetti aggiuntivi non si attivano. Conta come uso di quella mossa nel round.</li><li>Niente Clash contro mosse Support, a danno fisso, che usano un attributo sociale per la precisione o che colpiscono il campo. Una mossa ad area si contrasta solo con un’altra mossa ad area.</li><li>Chi è in Flinch non può reagire.</li></ul>`],
+['Clash ed Evasion','p. 68–71',`<ul><li>Sono manovre di reazione (Reazione 6, quindi si risolvono per prime), non subiscono la tabella delle azioni multiple ma consumano un’azione anche se falliscono. Sono «tutto o niente»: se non pareggi i successi dell’attacco lo prendi in pieno.</li><li><b>Evasion:</b> Dexterity + Evasion. Se i successi pareggiano o superano quelli dell’attacco, nessun danno e nessun effetto. Non si schivano le mosse con precisione su un attributo sociale, quelle Never Miss e quelle che colpiscono il campo.</li><li><b>Clash:</b> Strength o Special + Clash, usando una propria mossa fisica o speciale. Se riesce, entrambi subiscono 1 danno, modificato da debolezze e resistenze, e gli effetti aggiuntivi non si attivano. Conta come uso di quella mossa nel round.</li><li>Niente Clash contro mosse Support, manovre, mosse a danno fisso o che ignorano le difese, che usano un attributo sociale per la precisione o che colpiscono il campo. Una mossa ad area si contrasta solo con un’altra mossa ad area. Il Clash può attivare le Ability.</li><li>Chi è in Flinch non può reagire.</li></ul>`],
 ['Azioni dell’allenatore in lotta','p. 63–66, 73',`<p>L’allenatore sta di solito nell’<b>Area dell’allenatore</b>, al sicuro: comanda e cura. Ha fino a <b>5 azioni</b> a round, agisce durante il turno dei suoi Pokémon e ha un turno suo poco prima della fine del round.</p><ul>
 <li><b>Dare ordini:</b> gratis dall’Area dell’allenatore o da dietro una copertura totale; costa 1 azione se è in mezzo alla lotta. Un Pokémon senza ordini agisce secondo specie e Natura, fa al massimo una o due azioni e può andarsene se non è abbastanza leale; lasciarlo da solo peggiora il rapporto.</li>
 <li><b>Cambiare Pokémon:</b> dall’Area si possono richiamare o mandare in campo <b>fino a 2 Pokémon a round gratis</b>, ogni altro costa 1 azione. Il momento più sicuro è la fine del round: il nuovo Pokémon tira l’iniziativa al round successivo. Se entra a metà round è stordito e non agisce fino al round dopo. Nelle lotte ufficiali chi ritira un Pokémon deve subito mandarne un altro o si arrende.</li>
 <li><b>Usare un oggetto:</b> 1 azione, tiro <b>Clever + Medicine</b>. Dall’Area l’allenatore non arriva al Pokémon: il Pokémon deve spendere l’azione del suo turno per avvicinarsi. Nelle lotte ufficiali le cure sono vietate se non sono d’accordo tutti.</li>
 <li><b>Cercare copertura:</b> 1 azione con <b>Insight + Alert</b> (difficoltà del master) per trovarla, un’altra per raggiungerla. Diventa un’Area dell’allenatore improvvisata.</li>
 <li><b>Entrare nella mischia</b> (solo fuori dalle lotte ufficiali): a inizio lotta o all’inizio del round successivo. L’allenatore tira l’iniziativa, ha un turno e può usare manovre; ordini, richiami e invii costano 1 azione ciascuno; curare un alleato non costa azioni all’alleato. A fine round può tornare nell’Area.</li>
-<li><b>Fuggire:</b> richiama tutti i Pokémon a fine round e tira <b>Dexterity + Athletic</b> contro lo stesso tiro dell’avversario; con più successi la lotta finisce. Nelle lotte ufficiali basta arrendersi.</li></ul>
+<li><b>Fuggire:</b> richiama tutti i Pokémon a fine round e tira <b>Dexterity + Athletic</b> contro lo stesso tiro dell’avversario; con più successi la lotta finisce. Se si è bloccati non si può fuggire; si può scappare in groppa a un Pokémon veloce. Nelle lotte ufficiali basta arrendersi.</li></ul>
 <p><b>Cure in lotta</b> (p. 73): ogni dose di pozione o erba cura 1 danno (2 dosi = 1 danno letale); bacche e Avanzi tenuti si usano senza azioni; le mosse curative costano 1 Will. In un round si recuperano <b>al massimo 3 HP</b>, tranne con Complete Heal, Max Potion e Full Restore; quello che va oltre si perde.</p>`],
 ['Più Pokémon e bersagli','p. 66–69',`<ul><li><b>Lotte in doppio:</b> un allenatore può comandare due Pokémon senza problemi. Con <b>tre o più</b>, ogni Pokémon tira Insight (senza azione) e deve fare tanti successi quanti sono i Pokémon comandati: chi fallisce non esegue l’ordine (aspetta, segue la Natura, scappa o, a discrezione del master, va in Confusione). Nelle lotte ufficiali ogni allenatore comanda al massimo 2 Pokémon.</li>
 <li><b>Bersagli massimi per rango:</b> Starter 1, Rookie 2, Standard 3, Advanced 4, Expert 5, Ace 6, Master 8, Champion 10.</li>
@@ -1348,23 +1361,24 @@ const GL=[
 <li><b>Reazioni:</b> si fa Clash o Evasion solo contro mosse che ti prendono di mira; le mosse sul campo non si possono contrastare né schivare; una mossa ad area si contrasta solo con un’altra mossa ad area. Se più Pokémon fanno Clash sulla stessa mossa, all’attaccante si applica solo il danno più alto.</li></ul>`],
 ['Strategie utili','p. 72–73',`<ul><li><b>Aspettare (Action Holding):</b> si salta il turno tenendo l’azione per usarla più tardi o per mantenere attivo un effetto. Se entrambi i lati aspettano, il round finisce.</li>
 <li><b>Copertura:</b> bonus a Def e Sp. Def contro attacchi ed effetti aggiuntivi secondo quanto copre: ¼ +1, ½ +2, ¾ +3. Con copertura <b>totale</b> non si subiscono danni né quasi tutti gli effetti, finché la copertura non viene distrutta.</li>
-<li><b>Coprire un alleato</b> (manovra, precisione Will, Reazione 1): chi la usa diventa il bersaglio degli attacchi diretti all’alleato, fino al suo turno successivo o finché l’alleato non usa una mossa fisica a contatto. Un Pokémon con Lealtà 2 o meno non la usa.</li>
+<li><b>Coprire un alleato</b> (manovra, precisione Will, Reazione 1): chi la usa diventa il bersaglio degli attacchi diretti all’alleato, fino al suo turno successivo o finché l’alleato non usa una mossa fisica a contatto. Tenendo l’azione si continua a coprire; se chi copre o chi è coperto agisce, la copertura finisce. Un Pokémon con Lealtà 2 o meno non la usa.</li>
 <li><b>Trattenersi (Hold Back):</b> l’allenatore può ordinare di dimezzare il danno (per difetto), di rinunciare agli effetti aggiuntivi sul bersaglio o ai dadi del critico. Utile per catturare senza far svenire.</li>
 <li><b>Senza pietà (No Mercy):</b> con la regola opzionale del danno letale, le mosse con l’icona Lethal infliggono danno letale. Vietato nelle lotte ufficiali.</li></ul>`],
 ['Effetti aggiuntivi delle mosse','p. 74–83',`<p>Gli effetti aggiuntivi scattano quando la mossa va a segno, anche se non fa danni.</p><ul>
 <li><b>Potenziamenti e indebolimenti</b> (da 1 a 3 punti): quelli da mosse e oggetti non si sommano sullo stesso attributo (vale il più alto); un potenziamento e un indebolimento si compensano. Quelli delle Ability si sommano a mosse e oggetti, ma non ad altre Ability. Minimo 1, massimo 10. Durano tutta la scena o finché il Pokémon non viene ritirato.</li>
 <li><b>Dadi Fortuna (Chance Dice):</b> basta un 6 per attivare l’effetto.</li>
-<li><b>Mosse da caricare:</b> 2 azioni in 2 turni. Primo turno: precisione e carica; turno dopo: danno. Clash ed Evasion si fanno al momento del colpo; mentre carica il Pokémon può schivare.</li>
-<li><b>Ricarica:</b> dopo aver colpito, la prima azione del round successivo serve a ricaricarsi (si somma se la usa più volte). Non serve se la mossa manca, viene contrastata o schivata.</li>
-<li><b>Furia (Rampage):</b> fino a 3 usi di fila nel round, solo nel proprio turno o come Clash; intanto niente Evasion né altre mosse; alla fine il Pokémon va in <b>Confusione</b>.</li>
+<li><b>Mosse da caricare:</b> 2 azioni in 2 turni. Primo turno: precisione e carica; turno dopo: danno. Clash ed Evasion si fanno al momento del colpo; mentre carica il Pokémon può schivare. Si può usare per un Clash senza caricarla, ma farlo mentre carica spreca la carica.</li>
+<li><b>Ricarica:</b> dopo aver colpito, la prima azione del round successivo serve a ricaricarsi (si somma se la usa più volte, e resta anche se viene ritirato). Non serve se la mossa manca, viene contrastata o schivata, o se la usa per un Clash.</li>
+<li><b>Furia (Rampage):</b> fino a 3 usi di fila nel round, solo nel proprio turno o come Clash; intanto niente Evasion né altre mosse; si può fermare dopo il primo uso, ma alla fine il Pokémon va comunque in <b>Confusione</b>.</li>
 <li><b>Azioni in successione:</b> la stessa mossa fino a 2, 3 o 5 volte nello stesso turno sullo stesso bersaglio, con i successi richiesti dalle azioni multiple.</li>
 <li><b>Scudi:</b> uno solo per round; usati in round consecutivi danno Bassa Precisione 2, poi 4 e così via. Si azzera dopo un round senza scudi.</li>
 <li><b>Mai a vuoto (Never Miss):</b> non si possono schivare, ma si possono contrastare. <b>Bassa Precisione N</b>: −N successi, in aggiunta alle azioni multiple. <b>Critico alto</b>: bastano 2 successi in più.</li>
 <li><b>Danno fisso</b>: ignora le difese. <b>Contraccolpo</b>: si ritirano i successi come danno a sé stessi, senza difese. <b>Danno continuo</b>: 2 dadi di danno senza tipo a fine round, un solo effetto alla volta.</li>
 <li><b>Cure:</b> base 3 HP, completa 5, minore X; costano 1 Will se la precisione riesce; massimo 3 HP a round.</li>
-<li><b>Blocco:</b> il bersaglio non può fuggire, essere cambiato o ritirato. <b>Cambio (Switcher)</b>: il nuovo Pokémon tiene azioni e iniziativa del precedente; un effetto di cambio per allenatore a round; un Clash lo annulla.</li>
+<li><b>Blocco:</b> il bersaglio non può fuggire, essere cambiato o ritirato. <b>Cambio (Switcher)</b>: il nuovo Pokémon tiene azioni e iniziativa del precedente; un effetto di cambio per allenatore a round; a una mossa di cambio si può rispondere con un’altra; un Clash la annulla e contrastare con una mossa di cambio non ne attiva l’effetto.</li>
 <li><b>Trappole a terra</b>: colpiscono chi entra in campo dopo. <b>Campi di forza</b>: riducono i danni sul proprio lato; due della stessa categoria non si sommano.</li>
 <li><b>Fuori portata</b>: non si può essere presi di mira, tranne da mosse specifiche. <b>Vulnerabile</b>: si può essere colpiti anche fuori portata, niente reazioni, campi di forza o coperture contro quella mossa, e +2 danni.</li>
+<li><b>Mosse di morso, taglio, pugno, proiettile o vento</b>: interagiscono con certe Ability (Strong Jaw, Sharpness, Iron Fist, Bulletproof, Wind Power…).</li>
 <li><b>Suono</b>: supera Sostituto, campi di forza e coperture. <b>Polveri</b>: il tipo Erba è immune. <b>A distanza</b>: mosse fisiche senza contatto; le speciali sono sempre a distanza.</li>
 <li><b>Copia</b>: la mossa copiata cambia solo il tiro di precisione; non si copiano le mosse Uniche né una mossa già copiata. <b>Uniche</b>: non si copiano, scambiano o ignorano.</li>
 <li><b>Durata:</b> in round (si scala a fine round e non si ricomincia riusando la mossa), tutta la scena, oppure permanente.</li></ul>`],
@@ -1381,7 +1395,7 @@ const GL=[
 <li><b>Avvelenamento</b> (fisso): 2 danni a fine round, per 8 ore o finché non si sviene; fuori dalla lotta, stando sdraiati, 1 volta l’ora. <b>Avvelenamento grave</b> (aggravante): 2 danni letali che aumentano ogni round; chi sviene così prende 1 danno letale ogni ora. Tipi Veleno e Acciaio immuni; la Poké Ball non ferma il veleno.</li>
 <li><b>Congelamento</b> (fisso): nessuna azione. Il blocco ha 5 HP e difese 2 (7 HP e difesa 3 con la neve); prima della fine del round il Pokémon o un alleato con azioni può colpirlo con una mossa, e una mossa di tipo Lotta, Fuoco, Roccia o Acciaio lo rompe subito. Lasciato sciogliere da solo, il Pokémon sviene. Tipo Ghiaccio immune.</li>
 <li><b>Sonno</b> (fisso): nessuna azione. A inizio turno tira Insight (conta come azione) e somma i successi: a 5 si sveglia e agisce dal turno dopo.</li>
-<li><b>Confusione</b> (volatile): toglie successi a tutti i tiri: 1 da Starter a Standard, 2 da Advanced ad Ace, 3 da Master in su. A inizio round tira Insight (con la penalità): con 2 successi agisce normalmente. Se un’azione fallisce, subisce 1 danno.</li>
+<li><b>Confusione</b> (volatile): toglie successi a tutti i tiri: 1 da Starter a Standard, 2 da Advanced ad Ace, 3 da Master in su. A inizio round tira Insight (con la penalità): con 2 successi agisce normalmente. Se un’azione fallisce, subisce 1 danno. L’assistente di lotta toglie già questi successi dai tiri.</li>
 <li><b>Tentennamento</b> (Flinch, volatile): spreca l’azione del turno successivo e non può reagire fino ad allora. Uno solo per round.</li>
 <li><b>Blocco mossa</b> (Disable, volatile): una mossa non si può usare; una nuova sostituisce la precedente.</li>
 <li><b>Infatuazione</b> (In-Love, volatile): si trattiene contro l’amato e i suoi alleati (danno dimezzato, niente effetti, niente critici). Per attaccarli al massimo tira Lealtà o Insight (il più alto) e serve fare 3 successi.</li>
@@ -1396,7 +1410,7 @@ const GL=[
 <li><b>Tifone</b>: mosse Acqua +2 dadi; le mosse Fuoco falliscono; niente ustioni. A inizio round chi non è Acqua e ha Vitality 4 o meno fa una prova di Vitality da 2 successi, o subisce 2 danni Acqua. Solo Desolato o Venti forti lo sostituiscono.</li>
 <li><b>Venti forti</b>: mosse Volante +2 dadi; i tipi Volante non subiscono il bonus dei superefficaci. A inizio round chi non è Volante e non ha Levitazione e ha Dexterity 4 o meno fa una prova di Dexterity da 2 successi, o subisce 2 danni senza tipo. Una volta attivi non si possono sostituire.</li>
 <li><b>Conflitti:</b> tra due mosse vale l’ultima; tra due Ability si tira Will e vince chi fa più successi; una mossa sostituisce il meteo di un’Ability, ma se quel Pokémon rientra in campo vale di nuovo l’ultimo. Il meteo naturale si può sempre sostituire.</li></ul>
-<p class="small muted">Tifone e Venti forti non sono ancora nel selettore del meteo dell’assistente di lotta.</p>`],
+<p class="small muted">L’assistente di lotta applica i dadi in più e le mosse annullate, blocca i cambi di meteo non permessi e a inizio round ricorda chi deve fare le prove di Vitality o Dexterity.</p>`],
 ['Catturare un Pokémon','p. 98–100, 122',`<div class="scroll"><table class="t"><tr><th>Rango selvatico</th><td>Starter</td><td>Rookie</td><td>Standard</td><td>Advanced</td><td>Expert</td><td>Ace</td></tr><tr><th>Successi</th><td>3</td><td>4</td><td>6</td><td>8</td><td>9</td><td>10</td></tr></table></div><ul>
 <li><b>Bonus:</b> +1 a metà HP, +2 a 1 HP, +1 per ogni stato alterato; si sommano. Contro un Pokémon svenuto si perdono tutti.</li>
 <li><b>Lancio:</b> Dexterity o Strength + Throw, un’azione dell’allenatore. Il selvatico può schivare, coprirsi, usare uno scudo o contrastare la Ball per romperla.</li>
@@ -1434,7 +1448,7 @@ const GL=[
 <li><b>In lotta, alta:</b> agisce secondo Natura e specie e non segue nessun ordine.</li>
 <li><b>In allenamento:</b> con disobbedienza bassa prende metà dei TP (per difetto), con alta nessuno.</li>
 <li>Nelle lotte ufficiali chi non controlla i propri Pokémon viene squalificato.</li>
-<li><b>Rimedi:</b> far salire di rango l’allenatore con i traguardi, oppure guadagnarsi il rispetto del Pokémon nel gioco di ruolo.</li></ul>`],
+<li><b>Rimedi:</b> far salire di rango l’allenatore con i traguardi, oppure guadagnarsi il rispetto del Pokémon nel gioco di ruolo. Meglio catturare o scambiare Pokémon del proprio rango o inferiori.</li><li>Un Pokémon disobbediente non può usare i Legami di Lotta.</li></ul><p class="small muted">L’app segnala la disobbedienza nella scheda del Pokémon, in «La mia lotta» e nell’assistente di lotta, dove a inizio round ricorda il tiro di Lealtà.</p>`],
 ['Creare allenatori e PNG','p. 40–44, 589',`<ul><li>Umani: ogni attributo e attributo sociale parte da 1, limite 5.</li><li>Punti per età (attributi/social): Bambino 0/0, Adolescente 2/2, Adulto 4/4, Anziano 3/6. Si sommano a quelli del rango.</li><li>Per i Pokémon di un PNG: prendi la voce del Pokédex, assegna un rango (di solito quello dell’allenatore) e aggiungi i punti. È quello che fa il generatore.</li><li>Un allenatore porta con sé fino a 6 Pokémon.</li></ul>`]
 ];
 function tcH(){const g=ui.gl;return `<div class="row">${selectH('d1','gd:d1',g.d1,[['','Tipo difensore']].concat(TY.map(t=>[t,TYIT[t]])),'Calcola debolezze')}${selectH('d2','gd:d2',g.d2,[['','Secondo tipo']].concat(TY.map(t=>[t,TYIT[t]])),'Secondo tipo')}</div>${g.d1?defH([g.d1,g.d2]):'<p class="small muted">Scegli un tipo per vedere cosa lo colpisce di più.</p>'}`}
@@ -1447,7 +1461,7 @@ function vGl(){return `<h2>Regole</h2><div class="row"><div class="field"><label
 
 /* ---------- assistente di battaglia ---------- */
 const STATI=[['b1','Burn 1°'],['b2','Burn 2°'],['b3','Burn 3°'],['par','Paralysis'],['psn','Poison'],['tox','Badly Poisoned'],['frz','Frozen'],['slp','Sleep'],['cnf','Confusion'],['fln','Flinch'],['dis','Disable'],['lov','In-Love']];
-const METEO=[['','Sereno'],['sun','Sunny'],['rain','Rain'],['sand','Sandstorm'],['snow','Snow'],['hail','Hail'],['des','Desolate']];
+const METEO=[['','Sereno'],['sun','Sunny'],['rain','Rain'],['sand','Sandstorm'],['snow','Snow'],['hail','Hail'],['des','Desolate'],['typh','Typhoon'],['wind','Strong Winds']];
 const MODL=['Str','Dex','Vit','Spe','Ins','Def','Sp.Def'];
 const B=()=>S.battle;
 function bNew(){if(S.lastRw)S.lastRw.hid=true;S.battle={phase:'setup',round:1,ptr:0,weather:'',f:[],wild:[],log:[]};save()}
@@ -1464,6 +1478,7 @@ const OCOPT=[['at0','Strength'],['at1','Dexterity'],['at2','Vitality'],['at3','S
 const ocB=f=>f&&f.oc&&f.oc.on?f.oc.b||{}:{};
 const ocOn=f=>Object.values(ocB(f)).some(v=>v>0);
 const ocTxt=f=>OCOPT.filter(o=>(ocB(f)[o[0]]||0)>0).map(o=>'+'+ocB(f)[o[0]]+' '+(o[0]==='dmg'?(ocB(f).dmg===1?'dado':'dadi')+' di danno':o[1])).join(', ');
+const cnfN=f=>{if(!f||!f.st.includes('cnf'))return 0;const P=bP(f);const r=P?P.rk:0;return r<=2?1:r<=5?2:3};
 function bEff(f){const P=bP(f),ob=ocB(f),Q=Object.assign({},P,{at:P.at.map((v,k)=>Math.max(0,v+(f.mod[k]||0)+(ob['at'+k]||0)))});if(f.st.includes('par'))Q.at[1]=Math.max(0,Q.at[1]-2);return Q}
 function bDer(f){const Q=bEff(f),M=MON[Q.m],d=derive(Q),P=bP(f),w=B().weather;d.hp=derive(P).hp;d.will=derive(P).will;d.def+=(f.mod[5]||0)+(ocB(f).def||0);d.sdef+=(f.mod[6]||0)+(ocB(f).sdef||0);if(w==='snow'&&M.ty.includes('Ice'))d.def++;if(w==='sand'&&M.ty.includes('Rock'))d.sdef++;d.hpNow=Math.max(0,d.hp-(P.dmg||0));d.wNow=Math.max(0,d.will-(P.wsp||0));d.pain=d.hpNow<=0?0:d.hpNow<=1&&d.hp>1?2:d.hpNow<=Math.floor(d.hp/2)?1:0;return d}
 function bFx(fx){const b=B();if(!b)return;b.fxn=(b.fxn||0)+1;fx.n=b.fxn;(b.fxl=b.fxl||[]).push(fx);if(b.fxl.length>6)b.fxl.shift();if((S.opt.audioOut||'off')==='qui'&&AUD.has()){AUD.unlock();fxSound(fx)}}
@@ -1488,6 +1503,7 @@ function vMyBattle(){const L=pgs(),s=pbS(),{t,P}=pbCur();
   <div class="card"><div class="row">${monAv(P.m)}<div class="grow"><span class="t">${esc(P.nick||M.n)}</span><div class="small muted">${P.nick?esc(M.n)+' · ':''}${RK[P.rk]} · bersagli max ${R.t}</div></div>${M.ty.map(tchip).join('')}</div>
   <div class="hp"><b class="num">HP ${hpNow}/${d.hp}</b><div class="bar"><i style="width:${d.hp?100*hpNow/d.hp:0}%"></i></div>${stepper('pbhp','',"")}</div>
   <div class="hp"><b class="num">Will ${wNow}/${d.will}</b><div class="bar"><i style="width:${d.will?100*wNow/d.will:0}%;background:var(--add)"></i></div>${stepper('pbwl','',"")}</div>
+  ${disob(P,t)?`<p class="note">${disobTxt(disob(P,t),P)}</p>`:''}
   ${hpNow<=0?'<p class="note">È esausto: non può agire.</p>':pain?`<p class="note">Dolore: ${pain} success${pain===1?'o tolto':'i tolti'} da quasi tutti i tiri (non Vitality e Will).</p>`:''}
   <div class="derived"><div><b>${d.def}</b><span>Def</span></div><div><b>${d.sdef}</b><span>Sp. Def</span></div><div><b>${d.init}</b><span>Init +1d6</span></div></div></div>
   <div class="card"><div class="row"><span class="big grow">Round ${s.r}</span><button class="btn sm" data-a="pbnr">Nuovo round</button></div>
@@ -1565,7 +1581,7 @@ function bCard(f,cur){
   let h=`<div class="card fc ${f.side}${cur?' cur':''}${ko?' ko':''}${oc?' oc':''}"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span> <span class="small muted">${esc(bOwner(f))} · iniz. ${bIni(f)}</span></div>${M.ty.map(tchip).join('')}</div>
   <div class="hp"><b class="num">HP ${d.hpNow}/${d.hp}</b><div class="bar"><i style="width:${d.hp?100*d.hpNow/d.hp:0}%"></i></div>${stepper('bhp',f.id,'')}</div>
   <div class="row small"><span class="tag">Will ${d.wNow}/${d.will}</span><span class="tag">Def ${d.def} · Sp.Def ${d.sdef}</span><span class="tag">Azioni ${f.acts}/5</span>${oc?`<span class="tag oc">⚡ Overclock: ${esc(ocTxt(f))}</span>`:''}${ko?'<span class="tag no">KO</span>':d.pain?`<span class="tag no">Dolore −${d.pain}</span>`:''}${stl.map(x=>`<span class="tag no">${x}</span>`).join('')}</div>
-  <div class="row"><button class="btn pri sm grow" data-a="bact" data-i="${f.id}"${ko||f.acts>=5?' disabled':''}>Agisci (servono ${f.acts+1} successi)</button><button class="btn sm" data-a="bopen" data-i="${f.id}">${open?'Chiudi':'Stati e bonus'}</button>${ma?`<button class="btn sm oc${oc?' on':''}" data-a="bocp" data-i="${f.id}" aria-label="Overclock">⚡</button>`:''}<button class="btn sm" data-a="open" data-k="inst" data-i="${P.id}" data-o="${f.o}">Scheda</button></div>${B().phase==='on'?`<button class="btn sm" data-a="bswp" data-i="${f.id}">Cambia o ritira</button>`:''}${f.late?'<p class="small muted">Appena entrato: agisce dal prossimo round.</p>':''}${f.o==='battle'||f.o==='saved'?`<button class="btn sm" data-a="bcatch" data-i="${f.id}">Prova a catturarlo</button>`:''}`;
+  <div class="row"><button class="btn pri sm grow" data-a="bact" data-i="${f.id}"${ko||f.acts>=5?' disabled':''}>Agisci (servono ${f.acts+1} successi)</button><button class="btn sm" data-a="bopen" data-i="${f.id}">${open?'Chiudi':'Stati e bonus'}</button>${ma?`<button class="btn sm oc${oc?' on':''}" data-a="bocp" data-i="${f.id}" aria-label="Overclock">⚡</button>`:''}<button class="btn sm" data-a="open" data-k="inst" data-i="${P.id}" data-o="${f.o}">Scheda</button></div>${B().phase==='on'?`<button class="btn sm" data-a="bswp" data-i="${f.id}">Cambia o ritira</button>`:''}${f.late?'<p class="small muted">Appena entrato: agisce dal prossimo round.</p>':''}${(()=>{const t=S.trainers.find(x=>x.id===f.o),n=disob(P,t);return n?`<p class="small" style="color:#a01d1d">${n===2?'Disobbedienza alta: non segue gli ordini.':'Disobbedienza bassa: a inizio round tira Lealtà ('+(P.loy||0)+' dadi), servono 3 successi.'}</p>`:''})()}${f.o==='battle'||f.o==='saved'?`<button class="btn sm" data-a="bcatch" data-i="${f.id}">Prova a catturarlo</button>`:''}`;
   if(open)h+=`<div class="seg">${STATI.map(x=>`<button data-a="bst" data-i="${f.id}" data-k="${x[0]}" aria-pressed="${f.st.includes(x[0])}">${x[1]}</button>`).join('')}</div>
   <div class="grid2">${MODL.map((m,k)=>`<div class="srow"><span>${m} ${f.mod[k]>0?'+':''}${f.mod[k]||0}</span>${stepper('bmod',f.id+':'+k,'')}</div>`).join('')}</div>
   <div class="row"><span class="small grow">Will speso</span>${stepper('bwl',f.id,'')}<button class="btn sm" data-a="bfree" data-i="${f.id}">+1 azione generica</button></div>`;
@@ -1592,7 +1608,7 @@ function bCalc(){
   if(!mv)return o;
   const lm=mv.e.match(/Low Accuracy\s*(\d)/i);o.low=lm?+lm[1]:0;o.hc=/High Critical/i.test(mv.e);
   o.social=mv.a.split(/[+\/]/).some(t=>SOC.includes(t.replace(/[.*]/g,'').trim()));if(/Vitality|Will/.test(mv.a))o.pain=0;o.dpain=d.pain;
-  o.acc=accPool(mv,P,d);o.net=a.acc-o.pain-o.low;o.hit=o.net>=req;o.crit=o.hit&&o.net>=req+(o.hc?2:3);
+  o.cnf=cnfN(f);o.acc=accPool(mv,P,d);o.net=a.acc-o.pain-o.low-o.cnf;o.hit=o.net>=req;o.crit=o.hit&&o.net>=req+(o.hc?2:3);
   const dp=dmgPool(mv,P,M);o.support=mv.c==='Support';const min1=S.opt.min1!==false,fl=(v,imm)=>imm?0:min1?Math.max(1,v):Math.max(0,v);
   o.canEva=!o.social&&!/Never (Miss|Fail)/i.test(mv.e);o.canCla=!o.support&&!o.social&&!!dp;
   a.tg.forEach(id=>{const T=bF(id),TM=MON[bP(T).m],td=bDer(T),r=a.r[id]||(a.r[id]={re:'',rs:0,ds:0,adj:0,cm:null}),x={td};
@@ -1600,18 +1616,19 @@ function bCalc(){
     x.cmoves=TQ.mv.filter(m=>{const c=mvOf(m);return c&&c.c!=='Support'&&!T.used.some(u=>String(u)===String(m))});
     const cmv=mvOf(r.cm);x.cmv=cmv;
     if(cmv){const sp=/Special/.test(cmv.c)&&(!/Physical/.test(cmv.c)||/Special/.test(cmv.d));x.cpool=TQ.at[sp?3:0]+(TQ.sk.Clash||0)+(TQ.rk===6?2:0)}else x.cpool=null;
-    x.rpool=r.re==='eva'?td.eva:r.re==='cla'?x.cpool:0;x.rnet=r.rs-td.pain;x.rok=!!r.re&&(r.re!=='cla'||!!cmv)&&x.rnet>=o.net&&o.hit;
+    x.rpool=r.re==='eva'?td.eva:r.re==='cla'?x.cpool:0;x.rnet=r.rs-td.pain-cnfN(T);x.rok=!!r.re&&(r.re!=='cla'||!!cmv)&&x.rnet>=o.net&&o.hit;
     const eff=mv.t in CH?defMul(TM.ty)[mv.t]:0;x.eff=eff;
     if(cmv){const e2=cmv.t in CH?defMul(M.ty)[cmv.t]:0;x.cd=[fl(1+(eff==='i'?0:eff),eff==='i'),fl(1+(e2==='i'?0:e2),e2==='i')]}
     if(!o.support){
       const phys=/Physical/.test(mv.c)&&!/^Special/.test(mv.c)?(/Special/.test(mv.c)?/Strength/.test(mv.d):true):false;
       x.defv=phys?td.def:td.sdef;x.defl=phys?'Def':'Sp.Def';
-      let wd=0;if(w==='sun'&&mv.t==='Fire')wd=1;if(w==='rain'&&mv.t==='Water')wd=1;if(w==='snow'&&mv.t==='Ice')wd=1;if(w==='des'&&mv.t==='Fire')wd=2;x.wd=wd;
+      let wd=0;if(w==='sun'&&mv.t==='Fire')wd=1;if(w==='rain'&&mv.t==='Water')wd=1;if(w==='snow'&&mv.t==='Ice')wd=1;if(w==='des'&&mv.t==='Fire')wd=2;if(w==='typh'&&mv.t==='Water')wd=2;if(w==='wind'&&mv.t==='Flying')wd=2;x.wd=wd;
       x.oc=ocB(f).dmg||0;x.dice=dp?Math.max(1,dp.n+(o.crit?2:0)+wd+x.oc-x.defv):null;x.stab=dp&&dp.stab;
       let dm=0,note=[];
       if(eff==='i'){dm=0;note.push('immune')}
       else if(w==='des'&&mv.t==='Water'){dm=0;note.push('il sole estremo annulla le mosse Acqua')}
-      else{const sc=Math.max(0,r.ds-o.dpain);dm=Math.max(1,sc);if(eff>0&&sc>=1){dm+=eff;note.push('superefficace +'+eff)}if(eff<0){dm+=eff;note.push('poco efficace '+eff)}
+      else if(w==='typh'&&mv.t==='Fire'){dm=0;note.push('il tifone annulla le mosse Fuoco')}
+      else{const sc=Math.max(0,r.ds-o.dpain);dm=Math.max(1,sc);if(eff>0&&sc>=1&&w==='wind'&&TM.ty.includes('Flying'))note.push('venti forti: il tipo Volante non subisce il bonus del superefficace');else if(eff>0&&sc>=1){dm+=eff;note.push('superefficace +'+eff)}if(eff<0){dm+=eff;note.push('poco efficace '+eff)}
         if(w==='sun'&&mv.t==='Water'){dm--;note.push('sole −1')}if(w==='rain'&&mv.t==='Fire'){dm--;note.push('pioggia −1')}if(min1&&dm<1){dm=1;note.push('minimo 1')}dm=Math.max(0,dm)}
       x.base=dm;x.note=note;x.final=Math.max(0,dm+(r.adj||0));
     }
@@ -1621,7 +1638,7 @@ function bCalc(){
 function sAct(){
   const a=ui.act,f=bF(a.fid);if(!f)return '';const P=bEff(f),M=MON[P.m],d=bDer(f),b=B();
   const warn=[];if(f.st.includes('slp'))warn.push('Sleep: non può agire. A inizio turno tira Insight ('+P.at[4]+' dadi), servono 5 successi per svegliarsi.');if(f.st.includes('frz'))warn.push('Frozen Solid: non può agire finché il ghiaccio (5 HP, difese 2) non si rompe.');if(f.st.includes('fln'))warn.push('Flinch: perde questa azione. Togli lo stato dopo.');if(f.st.includes('cnf'))warn.push('Confusion: a inizio round tira Insight ('+P.at[4]+' dadi), con 2+ successi agisce normalmente. Se l’azione fallisce subisce 1 danno.');if(f.st.includes('par'))warn.push('Paralysis: Dexterity −2 già applicato ai dadi.');if(f.st.includes('lov'))warn.push('In-Love: vedi manuale p. 87.');if(f.st.includes('dis'))warn.push('Disable: una mossa è bloccata.');
-  let h=`<div class="card"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span><div class="small muted">Azione ${f.acts+1} del round · servono <b>${f.acts+1}</b> successi${d.pain?' · dolore −'+d.pain:''}</div></div>${M.ty.map(tchip).join('')}</div>${warn.map(x=>`<p class="note">${x}</p>`).join('')}
+  let h=`<div class="card"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span><div class="small muted">Azione ${f.acts+1} del round · servono <b>${f.acts+1}</b> successi${d.pain?' · dolore −'+d.pain:''}${cnfN(f)?' · confusione −'+cnfN(f):''}</div></div>${M.ty.map(tchip).join('')}</div>${warn.map(x=>`<p class="note">${x}</p>`).join('')}
   <h3>Mossa</h3><div class="seg">${P.mv.map(r=>{const mv=mvOf(r),used=f.used.some(u=>String(u)===String(r));return `<button data-a="amv" data-i="${esc(r)}" aria-pressed="${String(a.mv)===String(r)}"${used||!mv?' disabled style="opacity:.45"':''}>${esc(mvName(r))}${used?' (usata)':''}</button>`}).join('')}</div></div>`;
   const mv=mvOf(a.mv);if(!mv)return h+'<p class="small muted">Scegli una mossa. Ogni mossa si usa una volta per round.</p>';
   const o=bCalc(),foes=bOn().filter(x=>x!==f),maxT=RKPTS[P.rk].t;
@@ -1629,13 +1646,13 @@ function sAct(){
   <h3>Bersagli <span class="small">(max ${maxT} per il rango)</span></h3><div class="seg">${foes.map(x=>`<button data-a="atg" data-i="${x.id}" aria-pressed="${a.tg.includes(x.id)}" style="border-left:4px solid var(--s${x.side.toLowerCase()})">${esc(bName(x))}</button>`).join('')}</div></div>
   <div class="card"><h3>1 · Precisione</h3><p>Tira <b class="big">${o.acc==null?esc(mv.a):o.acc+' dadi'}</b> <span class="small muted">${o.acc==null?'':'('+esc(mv.a)+')'}</span></p>
   <div class="srow"><span>Successi ottenuti</span>${stepper('aacc','',a.acc)}</div>${d.pain&&!o.pain?'<p class="small muted">Tiro con Vitality o Will: il dolore non si applica.</p>':''}
-  <div class="res"><span>${a.acc} successi${o.pain?' − '+o.pain+' dolore':''}${o.low?' − '+o.low+' Low Accuracy':''} = <b>${o.net}</b> su ${o.req} richiesti</span><span class="${o.hit?'ok':'no'}">${o.hit?(o.crit?'Colpo critico: +2 dadi al danno':'A segno'):'Mancato'}</span></div></div>`;
+  <div class="res"><span>${a.acc} successi${o.pain?' − '+o.pain+' dolore':''}${o.low?' − '+o.low+' Low Accuracy':''}${o.cnf?' − '+o.cnf+' confusione':''} = <b>${o.net}</b> su ${o.req} richiesti</span><span class="${o.hit?'ok':'no'}">${o.hit?(o.crit?'Colpo critico: +2 dadi al danno':'A segno'):'Mancato'}</span></div></div>`;
   if(o.hit)a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];
     h+=`<div class="card fc ${T.side}"><h3>${esc(bName(T))}</h3>
     <div class="seg"><button data-a="are" data-i="${id}" data-k="" aria-pressed="${!r.re}">Nessuna reazione</button><button data-a="are" data-i="${id}" data-k="eva" aria-pressed="${r.re==='eva'}"${x.stuck||!o.canEva?' disabled style="opacity:.45"':''}>Evasion (${x.td.eva} dadi)</button><button data-a="are" data-i="${id}" data-k="cla" aria-pressed="${r.re==='cla'}"${x.stuck||!o.canCla||!x.cmoves.length?' disabled style="opacity:.45"':''}>Clash</button></div>
     ${x.stuck?'<p class="small muted">Non può reagire (azioni finite, Flinch, Sleep, Frozen o KO).</p>':!o.canEva?'<p class="small muted">Questa mossa non si può schivare né contrastare con Clash.</p>':!o.canCla?'<p class="small muted">Clash non possibile contro mosse Support o a danno fisso.</p>':''}
     ${r.re==='cla'?`<p class="small">Mossa usata per il Clash (conta come usata nel round):</p><div class="seg">${x.cmoves.map(m=>`<button data-a="acm" data-i="${id}" data-k="${esc(m)}" aria-pressed="${String(r.cm)===String(m)}">${esc(mvName(m))}</button>`).join('')}</div>`:''}
-    ${r.re&&(r.re==='eva'||x.cmv)?`<p>Tira <b class="big">${x.rpool} dadi</b> <span class="small muted">${r.re==='eva'?'Dexterity + Evasion':(/Special/.test(x.cmv.c)&&!/Physical/.test(x.cmv.c)?'Special':'Strength')+' + Clash'}</span></p><div class="srow"><span>Successi della reazione (ne servono ${Math.max(0,o.net)+x.td.pain})</span>${stepper('ars',id,r.rs)}</div><div class="res"><span class="${x.rok?'ok':'no'}">${x.rok?(r.re==='eva'?'Schivato: nessun danno né effetti':'Clash riuscito: '+x.cd[0]+' dann'+(x.cd[0]===1?'o':'i')+' a '+esc(bName(T))+', '+x.cd[1]+' a '+esc(bName(f))+'. Nessun effetto aggiuntivo.'):'Reazione fallita'}</span></div>`:''}
+    ${r.re&&(r.re==='eva'||x.cmv)?`<p>Tira <b class="big">${x.rpool} dadi</b> <span class="small muted">${r.re==='eva'?'Dexterity + Evasion':(/Special/.test(x.cmv.c)&&!/Physical/.test(x.cmv.c)?'Special':'Strength')+' + Clash'}</span></p><div class="srow"><span>Successi della reazione (ne servono ${Math.max(0,o.net)+x.td.pain+cnfN(bF(id))})</span>${stepper('ars',id,r.rs)}</div><div class="res"><span class="${x.rok?'ok':'no'}">${x.rok?(r.re==='eva'?'Schivato: nessun danno né effetti':'Clash riuscito: '+x.cd[0]+' dann'+(x.cd[0]===1?'o':'i')+' a '+esc(bName(T))+', '+x.cd[1]+' a '+esc(bName(f))+'. Nessun effetto aggiuntivo.'):'Reazione fallita'}</span></div>`:''}
     ${x.rok||o.support?'':`<p>2 · Danno: tira <b class="big">${x.dice==null?esc(mv.d):x.dice+' dadi'}</b></p><p class="small muted">${x.dice==null?'Danno speciale: calcola a mano e usa i tasti qui sotto.':'Pool '+esc(mv.d)+(x.stab?' +1 STAB':'')+(o.crit?' +2 critico':'')+(x.wd?' +'+x.wd+' meteo':'')+(x.oc?' +'+x.oc+' overclock':'')+' − '+x.defv+' '+x.defl}</p>
     <div class="srow"><span>Successi del danno</span>${stepper('ads',id,r.ds)}</div>
     <div class="res"><div class="srow"><span>Danno finale${x.note.length?' <span class="small muted">('+x.note.join(', ')+')</span>':''}</span><span class="step"><button data-a="aadj" data-k="${id}" data-d="-1" aria-label="Meno">−</button><b class="big">${x.final}</b><button data-a="aadj" data-k="${id}" data-d="1" aria-label="Più">+</button></span></div></div>`}
@@ -1663,7 +1680,11 @@ function bEndRound(){
     if(f.st.includes('slp'))rem.push(`${n} dorme: a inizio turno tira Insight (${ins} dadi), servono 5 successi per svegliarsi.`);
     if(f.st.includes('cnf'))rem.push(`${n} è confuso: tira Insight (${ins} dadi), con 2 successi agisce normalmente.`);
     if(f.st.includes('frz'))rem.push(`${n} è congelato: non agisce finché il ghiaccio non si rompe.`);
-    if(f.st.includes('lov'))rem.push(`${n} è innamorato (manuale p. 87).`);if(f.st.includes('dis'))rem.push(`${n} ha una mossa bloccata da Disable.`);if(f.st.includes('par'))rem.push(`${n} è paralizzato: Dexterity −2.`)});
+    {const t=S.trainers.find(x=>x.id===f.o),dn=disob(P,t);if(dn===1)rem.push(`${n} è disobbediente: tira la Lealtà (${P.loy||0} dadi), con 3 successi obbedisce per questo round.`);if(dn===2)rem.push(`${n} non obbedisce: agisce secondo Natura e specie.`)}
+    if(f.st.includes('lov'))rem.push(`${n} è innamorato: per attaccare al massimo l’amato e i suoi alleati tira Lealtà o Insight (il più alto), servono 3 successi.`);if(f.st.includes('dis'))rem.push(`${n} ha una mossa bloccata da Disable.`);if(f.st.includes('par'))rem.push(`${n} è paralizzato: Dexterity −2.`)});
+  const XW={des:['Fire',2,'Vitality','Fuoco'],typh:['Water',2,'Vitality','Acqua'],wind:['Flying',1,'Dexterity','senza tipo']}[b.weather];
+  if(XW){const L=bOn().filter(f=>{const P=bP(f);if(!P||bDer(f).hpNow<=0)return false;if(MON[P.m].ty.includes(XW[0]))return false;if(b.weather==='wind'&&/Levitate/i.test(P.ab||''))return false;return bEff(f).at[XW[1]]<=4});
+    if(L.length)rem.push(`${(METEO.find(x=>x[0]===b.weather)||[])[1]}: ${L.map(f=>esc(bName(f))).join(', ')} ${L.length===1?'fa':'fanno'} una prova di ${XW[2]} da 2 successi, o ${L.length===1?'subisce':'subiscono'} 2 danni ${XW[3]}.`)}
   b.remind={r:b.round+1,items:rem};
   b.f.forEach(f=>{f.acts=0;f.used=[]});b.round++;b.ptr=0;bLog('Inizia il round '+b.round);bFx({k:'round',r:b.round});
 }
@@ -2073,7 +2094,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.41',APPD='5 dicembre 2026';
+const APPV='1.42',APPD='5 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2254,7 +2275,7 @@ const ACT={
   bhp(d){const f=bF(d.k);bHurt(f,-(+d.d),'manuale');save();render(true)},
   bwl(d){const f=bF(d.k),P=bP(f);P.wsp=clamp((P.wsp||0)+(+d.d),0,derive(P).will);save();render(true)},
   bopen(d){ui.bt.open=ui.bt.open===d.i?null:d.i;render(true)},
-  bst(d){const f=bF(d.i),j=f.st.indexOf(d.k);if(f.ag)delete f.ag[d.k];if(j>=0)f.st.splice(j,1);else{const ty=MON[bP(f).m].ty,im={b1:['Fire'],b2:['Fire'],b3:['Fire'],par:['Electric'],psn:['Poison','Steel'],tox:['Poison','Steel'],frz:['Ice']}[d.k];if(im&&ty.some(t=>im.includes(t)))toast('Attenzione: per tipo sarebbe immune a questo stato');if(/^b\d/.test(d.k))f.st=f.st.filter(k=>!/^b\d/.test(k));f.st.push(d.k)}save();render(true)},
+  bst(d){const f=bF(d.i),j=f.st.indexOf(d.k);if(f.ag)delete f.ag[d.k];if(j>=0)f.st.splice(j,1);else{const ty=MON[bP(f).m].ty,im={b1:['Fire'],b2:['Fire'],b3:['Fire'],par:['Electric'],psn:['Poison','Steel'],tox:['Poison','Steel'],frz:['Ice']}[d.k];if(im&&ty.some(t=>im.includes(t)))toast('Attenzione: per tipo sarebbe immune a questo stato');const w=B().weather;if((d.k==='frz'&&['sun','des'].includes(w))||(/^b[23]$/.test(d.k)&&w==='rain')||(/^b\d$/.test(d.k)&&w==='typh'))toast('Attenzione: con questo meteo lo stato non si può infliggere (se era già presente resta)');if(/^b\d/.test(d.k))f.st=f.st.filter(k=>!/^b\d/.test(k));f.st.push(d.k)}save();render(true)},
   bmod(d){const [id,k]=d.k.split(':'),f=bF(id);f.mod[+k]=clamp((f.mod[+k]||0)+(+d.d),-6,6);save();render(true)},
   bfree(d){const f=bF(d.i);if(f.acts<5){f.acts++;bLog(bName(f)+' usa un’azione generica')}save();render(true)},
   bheal(){B().f.forEach(f=>{const P=bP(f);if(P){P.dmg=0;P.wsp=0}f.st=[]});bLog('Tutti curati');save();render(true)},
@@ -2315,6 +2336,7 @@ const ACT={
     save();toast(old+' si è evoluto in '+N.n+'!');render(true)},
   gfg(d){ui.gr.fg=/^\d+$/.test(d.i)?+d.i:d.i;render(true)},
   glearn(d){const c=growTop();learnMove(c,/^\d+$/.test(d.i)?+d.i:d.i,+d.n)},
+  gpre(d){const c=growTop();learnMove(c,/^\d+$/.test(d.i)?+d.i:d.i,+d.n,'dalla pre-evoluzione')},
   gtm(d){const c=growTop();if((c.P.tp||0)<5)return;learnMove(c,+d.i,5,'con MT/DT')},
   govr(d){const c=growTop(),P=c.P,ref=/^\d+$/.test(d.i)?+d.i:d.i;if(P.ovr!=null){const j=P.mv.findIndex(r=>String(r)===String(P.ovr));if(j>=0){P.mv.splice(j,1)}}if(learnMove(c,ref,+d.n,'in Over-Rank'))P.ovr=ref,save()},
   gretr(){const c=growTop(),P=c.P,cost=RETR[P.rk];if((P.tp||0)<cost)return;P.tp-=cost;save();ui.stack.pop();const top=ui.stack[ui.stack.length-1];if(top&&top.k==='inst')top.edit=true;toast('Ri-allenamento: ridistribuisci i punti');render()},
@@ -2539,7 +2561,7 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.c;if(!k)retu
   else if(k==='gi:cat'){ui.gi.cat=v}
   else if(k==='bsrc'){ui.bt.src=v;render(true)}
   else if(k==='bwr'){ui.bt.rk=+v}
-  else if(k==='bwe'){B().weather=v;B().wt=v?4:0;bLog('Meteo: '+(METEO.find(x=>x[0]===v)||[])[1]);save();render(true)}
+  else if(k==='bwe'){const cw=B().weather;if(v&&cw==='wind'&&v!=='wind'){toast('I Venti forti non si possono sostituire (metti prima Sereno se la scena cambia)');render(true);return}if(v&&(cw==='des'||cw==='typh')&&!['des','typh','wind'].includes(v)){toast('Durante '+(cw==='des'?'il Desolato':'il Tifone')+' solo Desolato, Tifone o Venti forti possono sostituirlo');render(true);return}B().weather=v;B().wt=v?4:0;bLog('Meteo: '+(METEO.find(x=>x[0]===v)||[])[1]);save();render(true)}
   else if(k.startsWith('df:')){ui.db[k.slice(3)]=v;ui.db.lim=50;$('#dbl').innerHTML=dbList()}
   else if(k.startsWith('gd:')){ui.gl[k.slice(3)]=v;const tc=$('#tc');if(tc)tc.innerHTML=tcH()}
   else if(k.startsWith('ga:')){ui.ga[k.slice(3)]=+v}

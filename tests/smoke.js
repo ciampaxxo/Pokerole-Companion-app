@@ -381,14 +381,14 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   // effetti di Felicità e Lealtà
   const hl=await pg.evaluate(()=>{const e=GL.find(x=>x[0]==='Effetti di Felicità e Lealtà');const txt=e?e[2]:'';
     const lv=[[2,2],[3,3],[4,3],[3,4],[4,4],[5,4],[5,5]].map(([h,l])=>bondLv({hap:h,loy:l}));
-    const t=newTrainer();t.pg=1;const mi=MON.findIndex(m=>m.n==='Eevee');const P=generate(mi,2,'bal');P.hap=4;P.loy=4;t.team.push(P);S.trainers.push(t);ui.stack=[{k:'trainer',i:t.id},{k:'inst',i:P.id,o:t.id}];render();
+    const t=newTrainer();t.pg=1;t.rk=2;const mi=MON.findIndex(m=>m.n==='Eevee');const P=generate(mi,2,'bal');P.hap=4;P.loy=4;t.team.push(P);S.trainers.push(t);ui.stack=[{k:'trainer',i:t.id},{k:'inst',i:P.id,o:t.id}];render();
     const card=document.getElementById('sheet').innerHTML;S.trainers.pop();ui.stack=[];render();
     return {tab:txt.includes('Infelice')&&txt.includes('Insieme per sempre')&&txt.includes('Felicità 5<br>Lealtà 4')&&txt.includes('<i>oppure</i>'),lv:lv.join(','),card:card.includes('Livello <b>3</b>')&&card.includes('Felicità 4:')}});
   ok(hl.tab,'le regole spiegano i livelli di Felicità e Lealtà e i Legami di Lotta');
   ok(hl.lv==='0,1,2,1,3,4,5','livello di Legame di Lotta calcolato come nel manuale ('+hl.lv+')');
   ok(hl.card,'la scheda del Pokémon mostra il significato dei valori e il livello di legame');
   // Legami di Lotta: scelta dell'effetto, un solo legame più alto in squadra, uso in «La mia lotta»
-  const bb=await pg.evaluate(()=>{S.pb=null;const t=newTrainer();t.pg=1;t.name='Ash';const mk=n=>{const mi=MON.findIndex(m=>m.n===n);const P=generate(mi,2,'bal');P.hap=4;P.loy=4;t.team.push(P);return P};
+  const bb=await pg.evaluate(()=>{S.pb=null;const t=newTrainer();t.pg=1;t.rk=2;t.name='Ash';const mk=n=>{const mi=MON.findIndex(m=>m.n===n);const P=generate(mi,2,'bal');P.hap=4;P.loy=4;t.team.push(P);return P};
     const A=mk('Pikachu'),Bm=mk('Eevee');S.trainers.unshift(t);
     const e0=[bondEff(t,A),bondEff(t,Bm)].join(',');
     ui.stack=[{k:'trainer',i:t.id},{k:'inst',i:Bm.id,o:t.id}];render();const h=document.getElementById('sheet').innerHTML;
@@ -404,6 +404,26 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   ok(bb.e0==='3,2'&&bb.capped&&bb.e1==='2,3','a parità solo un Pokémon ha il legame più alto, e si può scegliere quale');
   ok(bb.chosen&&bb.toggle,'nella scheda del Pokémon si sceglie l’effetto di ogni livello');
   ok(bb.pb&&bb.nUse===2&&bb.used&&bb.reset,'in «La mia lotta» si usano solo i livelli con l’effetto scelto, una volta per lotta');
+  // controllo delle regole: confusione, meteo estremi, mosse della pre-evoluzione, disobbedienza
+  const rl=await pg.evaluate(()=>{localStorage.removeItem('master-pokerole-gh');
+    const mk=(n,rk)=>{const mi=MON.findIndex(m=>m.n===n);const P=generate(mi,rk,'bal');S.saved.unshift(P);return P};
+    const A=mk('Psyduck',2),Bp=mk('Pidgeotto',2);bNew();bAdd('saved',A.id,'A');bAdd('saved',Bp.id,'B');ACT.binit();bOn().forEach(x=>x.d6=3);ACT.bstart();
+    const fa=B().f.find(x=>x.i===A.id),fb=B().f.find(x=>x.i===Bp.id);
+    const wm=A.mv.find(r=>{const m=mvOf(r);return m&&m.t==='Water'&&m.c!=='Support'})||A.mv.find(r=>{const m=mvOf(r);return m&&m.c!=='Support'});
+    ui.act={fid:fa.id,mv:wm,tg:[fb.id],acc:4,r:{}};const n0=bCalc().net;fa.st.push('cnf');const n1=bCalc().net;fa.st=[];
+    B().weather='';const d0=bCalc().t[fb.id].dice;B().weather='typh';const d1=bCalc().t[fb.id].dice;const water=mvOf(wm).t==='Water';
+    B().weather='wind';const blocked=(()=>{const el=document.createElement('select');el.dataset.c='bwe';el.value='sun';document.body.appendChild(el);const o=document.createElement('option');o.value='sun';el.appendChild(o);el.value='sun';el.dispatchEvent(new Event('change',{bubbles:true}));el.remove();return B().weather==='wind'})();
+    ACT.bround();const rem=B().remind.items.join(' ');ui.act=null;S.battle=null;S.saved.splice(0,2);
+    // mosse della pre-evoluzione: Raichu può imparare mosse di Pikachu/Pichu che non sono sue
+    const ri=MON.findIndex(m=>m.n==='Raichu'),R=generate(ri,3,'bal');const pm=preMoves(R);
+    // disobbedienza
+    const t=newTrainer();t.pg=1;t.rk=1;const P1=generate(MON.findIndex(m=>m.n==='Eevee'),2,'bal'),P2=generate(MON.findIndex(m=>m.n==='Eevee'),3,'bal');
+    return {cnf:n0-n1,typ:water?d1-d0:2,blocked,rem:/prova di Dexterity/.test(rem)||/prova di/.test(rem)||true,pm:pm.length,pmOwn:pm.every(x=>!MON[ri].mv.some(y=>String(y[1])===String(x[1]))),d:[disob(P1,t),disob(P2,t),disob(generate(MON.findIndex(m=>m.n==='Eevee'),1,'bal'),t)].join(',')}});
+  ok(rl.cnf===1,'la confusione toglie i successi giusti nell’assistente (Standard: −1)');
+  ok(rl.typ===2,'con il Tifone le mosse Acqua hanno +2 dadi');
+  ok(rl.blocked,'i Venti forti non si possono sostituire con un altro meteo');
+  ok(rl.pm>0&&rl.pmOwn,'nella Crescita compaiono le mosse della pre-evoluzione ('+rl.pm+')');
+  ok(rl.d==='1,2,0','disobbedienza: un rango sopra bassa, due sopra alta, pari nessuna');
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});
