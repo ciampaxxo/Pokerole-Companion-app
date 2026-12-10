@@ -313,7 +313,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.43</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.44</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1404,7 +1404,7 @@ const GL=[
 <li><b>Blocco mossa</b> (Disable, volatile): una mossa non si può usare; una nuova sostituisce la precedente.</li>
 <li><b>Infatuazione</b> (In-Love, volatile): si trattiene contro l’amato e i suoi alleati (danno dimezzato, niente effetti, niente critici). Per attaccarli al massimo tira Lealtà o Insight (il più alto) e serve fare 3 successi.</li>
 <li>Gli stati si sommano tra loro; infliggere di nuovo ustione o veleno lo fa salire di grado. <b>Aggravante</b>: peggiora se non curato; <b>fisso</b>: non passa da solo; <b>volatile</b>: passa da solo o cambiando Pokémon. Solo Full Heal, Full Restore e Bacca Prugna curano più stati insieme. Nelle lotte ufficiali i giudici possono vietare di sommare stati.</li></ul>
-<p class="small muted">Sull’aumento di ustione di 3° e avvelenamento grave il manuale si contraddice: +2 a round nelle schede (p. 84–85), +1 nel riepilogo (p. 86). L’assistente di lotta usa +2.</p>`],
+<p class="small muted">Sull’aumento di ustione di 3° e avvelenamento grave il manuale si contraddice: +2 a round nelle schede (p. 84–85), +1 nel riepilogo (p. 86). Al vostro tavolo vale <b>+1 a round</b>, e l’assistente di lotta usa +1.</p>`],
 ['Meteo','p. 88–90',`<ul><li><b>Sole</b>: mosse Fuoco +1 dado; mosse Acqua −1 danno totale; nessuno può essere congelato. Non c’è di notte o dove il sole non arriva.</li>
 <li><b>Pioggia</b>: mosse Acqua +1 dado; mosse Fuoco −1 danno; niente ustioni di 2° e 3° grado. Non al chiuso.</li>
 <li><b>Tempesta di sabbia</b>: 1 danno senza tipo a fine round a chi non è Roccia, Terra o Acciaio (una copertura totale protegge); Sp. Defense +1 ai tipi Roccia.</li>
@@ -1745,9 +1745,9 @@ function sAct(){
 function bEndRound(){
   const b=B(),w=b.weather,hp0={};b.f.forEach(f=>{const P=bP(f);if(P)hp0[f.id]=P.dmg||0});const why={};const _h=bHurt;
   b.f.forEach(f=>{const P=bP(f);if(!P)return;const d=bDer(f);if(d.hpNow<=0)return;const ty=MON[P.m].ty;
-    if(f.bn){if(f.st.includes('psn'))bHurt(f,2,'Poison');if(f.st.includes('tox')){f.ag=f.ag||{};bHurt(f,2+2*(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}return}
-    if(f.st.includes('b1'))bHurt(f,1,'Burn');if(f.st.includes('b2'))bHurt(f,2,'Burn 2°, letale');if(f.st.includes('b3')){f.ag=f.ag||{};bHurt(f,3+2*(f.ag.b3||0),'Burn 3°, letale');f.ag.b3=(f.ag.b3||0)+1}
-    if(f.st.includes('psn'))bHurt(f,2,'Poison');if(f.st.includes('tox')){f.ag=f.ag||{};bHurt(f,2+2*(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}
+    if(f.bn){if(f.st.includes('psn'))bHurt(f,2,'Poison');if(f.st.includes('tox')){f.ag=f.ag||{};bHurt(f,2+(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}return}
+    if(f.st.includes('b1'))bHurt(f,1,'Burn');if(f.st.includes('b2'))bHurt(f,2,'Burn 2°, letale');if(f.st.includes('b3')){f.ag=f.ag||{};bHurt(f,3+(f.ag.b3||0),'Burn 3°, letale');f.ag.b3=(f.ag.b3||0)+1}
+    if(f.st.includes('psn'))bHurt(f,2,'Poison');if(f.st.includes('tox')){f.ag=f.ag||{};bHurt(f,2+(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}
     if(w==='sand'&&!ty.some(t=>['Rock','Ground','Steel'].includes(t)))bHurt(f,1,'Sandstorm');
     if(w==='hail'&&!ty.includes('Ice'))bHurt(f,1,'Hail');
     f.st=f.st.filter(k=>k!=='fln')});
@@ -2176,7 +2176,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.43',APPD='10 dicembre 2026';
+const APPV='1.44',APPD='10 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>

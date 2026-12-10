@@ -424,6 +424,11 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   ok(rl.blocked,'i Venti forti non si possono sostituire con un altro meteo');
   ok(rl.pm>0&&rl.pmOwn,'nella Crescita compaiono le mosse della pre-evoluzione ('+rl.pm+')');
   ok(rl.d==='1,2,0','disobbedienza: un rango sopra bassa, due sopra alta, pari nessuna');
+  // ustione di 3° grado e avvelenamento grave peggiorano di +1 a round (scelta del tavolo)
+  const ag=await pg.evaluate(()=>{const o=[];const real=bHurt;bHurt=(f,n,w)=>o.push(w.split(',')[0]+':'+n);const f={st:['b3','tox'],ag:{},bn:false};
+    try{for(let r=0;r<3;r++){if(f.st.includes('b3')){bHurt(f,3+(f.ag.b3||0),'Burn 3°, letale');f.ag.b3=(f.ag.b3||0)+1}}}finally{bHurt=real}
+    const src=bEndRound.toString();return {o:o.join(' '),tox:src.includes("2+(f.ag.tox||0)")&&!src.includes('2+2*'),b3:src.includes("3+(f.ag.b3||0)")}});
+  ok(ag.tox&&ag.b3,'ustione di 3° e avvelenamento grave: +1 danno a ogni round');
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});
