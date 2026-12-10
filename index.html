@@ -73,6 +73,8 @@ textarea{min-height:76px;resize:vertical}
 .tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12.5px;white-space:nowrap}
 .pip{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink);display:inline-block;background:linear-gradient(var(--pc) 0 46%,var(--ink) 46% 56%,#fff 56%);flex:none}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
+.cdie{display:inline-flex;width:22px;height:22px;border:1px solid var(--line);border-radius:5px;align-items:center;justify-content:center;font-weight:700;font-size:12px;margin:4px 3px 0 0;background:var(--surface)}.cdie.six{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fxr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px dashed var(--line)}
 mark{background:#ffe066;color:#1a1a1a;border-radius:3px;padding:0 1px}
 .mtext{font-size:15px;line-height:1.55;overflow-wrap:anywhere}.mtext p{margin:0 0 .8em}
 .mpdf img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
@@ -313,7 +315,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.44</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.45</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1561,8 +1563,8 @@ const ocB=f=>f&&f.oc&&f.oc.on?f.oc.b||{}:{};
 const ocOn=f=>Object.values(ocB(f)).some(v=>v>0);
 const ocTxt=f=>OCOPT.filter(o=>(ocB(f)[o[0]]||0)>0).map(o=>'+'+ocB(f)[o[0]]+' '+(o[0]==='dmg'?(ocB(f).dmg===1?'dado':'dadi')+' di danno':o[1])).join(', ');
 const cnfN=f=>{if(!f||!f.st.includes('cnf'))return 0;const P=bP(f);const r=P?P.rk:0;return r<=2?1:r<=5?2:3};
-function bEff(f){const P=bP(f),ob=ocB(f),Q=Object.assign({},P,{at:P.at.map((v,k)=>Math.max(0,v+(f.mod[k]||0)+(ob['at'+k]||0)))});if(f.st.includes('par'))Q.at[1]=Math.max(0,Q.at[1]-2);return Q}
-function bDer(f){const Q=bEff(f),M=MON[Q.m],d=derive(Q),P=bP(f),w=B().weather;d.hp=derive(P).hp;d.will=derive(P).will;d.def+=(f.mod[5]||0)+(ocB(f).def||0);d.sdef+=(f.mod[6]||0)+(ocB(f).sdef||0);if(w==='snow'&&M.ty.includes('Ice'))d.def++;if(w==='sand'&&M.ty.includes('Rock'))d.sdef++;d.hpNow=Math.max(0,d.hp-(P.dmg||0));d.wNow=Math.max(0,d.will-(P.wsp||0));d.pain=d.hpNow<=0?0:d.hpNow<=1&&d.hp>1?2:d.hpNow<=Math.floor(d.hp/2)?1:0;return d}
+function bEff(f){const P=bP(f),ob=ocB(f),Q=Object.assign({},P,{at:P.at.map((v,k)=>Math.max(0,v+(f.mod[k]||0)+(ob['at'+k]||0)))});if(f.st.includes('par')&&abN(f)!=='Quick Feet')Q.at[1]=Math.max(0,Q.at[1]-2);abStat(f,Q);return Q}
+function bDer(f){const Q=bEff(f),M=MON[Q.m],d=derive(Q),P=bP(f),w=B().weather;d.hp=derive(P).hp;d.will=derive(P).will;d.def+=(f.mod[5]||0)+(ocB(f).def||0);d.sdef+=(f.mod[6]||0)+(ocB(f).sdef||0);if(abN(f)==='Marvel Scale'&&abAil(f))d.def+=2;if(w==='snow'&&M.ty.includes('Ice'))d.def++;if(w==='sand'&&M.ty.includes('Rock'))d.sdef++;d.hpNow=Math.max(0,d.hp-(P.dmg||0));d.wNow=Math.max(0,d.will-(P.wsp||0));d.pain=d.hpNow<=0?0:d.hpNow<=1&&d.hp>1?2:d.hpNow<=Math.floor(d.hp/2)?1:0;return d}
 function bFx(fx){const b=B();if(!b)return;b.fxn=(b.fxn||0)+1;fx.n=b.fxn;(b.fxl=b.fxl||[]).push(fx);if(b.fxl.length>6)b.fxl.shift();if((S.opt.audioOut||'off')==='qui'&&AUD.has()){AUD.unlock();fxSound(fx)}}
 function bLog(t){const b=B();b.log.unshift('R'+b.round+' · '+t);b.log.length=Math.min(b.log.length,40)}
 function bHurt(f,n,why){const P=bP(f),d=bDer(f);P.dmg=clamp((P.dmg||0)+n,0,d.hp);if(n)bLog(bName(f)+(n>0?' subisce '+n+' dann'+(n===1?'o':'i'):' recupera '+(-n)+' HP')+(why?' ('+why+')':'')+(d.hp-P.dmg<=0?' ed è KO':''))}
@@ -1604,6 +1606,7 @@ function vMyBattle(){const L=pgs(),s=pbS(),{t,P}=pbCur();
     const a=accPool(mv,Q,d),lm=mv.e.match(/Low Accuracy\s*(\d)/i),low=lm?+lm[1]:0,need=req+low+pain+cnf,hc=/High Critical/i.test(mv.e),dp=dmgPool(mv,Q,M);
     const dice=dp?Math.max(1,dp.n-(def>0?def:0)):null;
     return `<div class="mv"${used?' style="opacity:.5"':''}><div class="h"><button class="n" data-a="open" data-k="move" data-i="${r}">${esc(mv.n)}</button>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span><button class="btn sm${used?'':' pri'}" style="margin-left:auto" data-a="pbuse" data-i="${esc(r)}"${used||x.acts>=5||stop||hpNow<=0?' disabled':''}>${used?'Usata':'Usa'}</button></div>
+    ${x.cd&&String(x.cd.mv)===String(r)?`<div class="small"><b>Chance Dice:</b> ${esc(x.cd.t)} <span class="muted">(se la mossa va a segno; dillo al master)</span></div>`:mvFx(mv).some(g=>g.n)?`<div class="small muted">Ha effetti con Chance Dice: premendo Usa vengono tirati.</div>`:''}
     <div class="pool">Precisione: <b>${a==null?esc(mv.a):a+' dadi'}</b>${a!=null?' <span class="muted">('+esc(mv.a)+')</span>':''} · servono <b>${need}</b> success${need===1?'o':'i'}${low?' (precisione bassa '+low+')':''}</div>
     ${mv.c==='Support'?'':`<div class="pool">Danno: <b>${dice!=null?dice+' dadi':esc(mv.d)}</b>${dp?` <span class="muted">(${dp.n}${dp.stab?' con STAB':''}${def>0?' − difesa '+def:''})</span>`:''} · critico con ${need+(hc?2:3)} successi: +2 dadi</div>`}
     <div class="eff">${esc(mv.e)}</div></div>`}).join('')}</div>
@@ -1689,8 +1692,8 @@ function bCalc(){
   const o={req,mv,pain:d.pain,low:0,hc:false,acc:null,net:0,hit:false,crit:false,t:{}};
   if(!mv)return o;
   const lm=mv.e.match(/Low Accuracy\s*(\d)/i);o.low=lm?+lm[1]:0;o.hc=/High Critical/i.test(mv.e);
-  o.social=mv.a.split(/[+\/]/).some(t=>SOC.includes(t.replace(/[.*]/g,'').trim()));if(/Vitality|Will/.test(mv.a))o.pain=0;o.dpain=d.pain;
-  o.cnf=cnfN(f);o.acc=accPool(mv,P,d);o.net=a.acc-o.pain-o.low-o.cnf;o.hit=o.net>=req;o.crit=o.hit&&o.net>=req+(o.hc?2:3);
+  o.social=mv.a.split(/[+\/]/).some(t=>SOC.includes(t.replace(/[.*]/g,'').trim()));if(/Vitality|Will/.test(mv.a))o.pain=0;o.dpain=d.pain;abAccMod(f,mv,o);
+  o.cnf=cnfN(f);o.acc=accPool(mv,P,d);if(o.acc!=null)o.acc+=o.abAcc;o.net=a.acc-o.pain-o.low-o.cnf;o.hit=o.net>=req;o.crit=o.hit&&o.net>=req+(abN(f)==='Super Luck'?(o.hc?1:2):(o.hc?2:3));o.ab=abAtk(f,mv,o,P,d);
   const dp=dmgPool(mv,P,M);o.support=mv.c==='Support';const min1=S.opt.min1!==false,fl=(v,imm)=>imm?0:min1?Math.max(1,v):Math.max(0,v);
   o.canEva=!o.social&&!/Never (Miss|Fail)/i.test(mv.e);o.canCla=!o.support&&!o.social&&!!dp;
   a.tg.forEach(id=>{const T=bF(id),TM=MON[bP(T).m],td=bDer(T),r=a.r[id]||(a.r[id]={re:'',rs:0,ds:0,adj:0,cm:null}),x={td};
@@ -1705,26 +1708,186 @@ function bCalc(){
       const phys=/Physical/.test(mv.c)&&!/^Special/.test(mv.c)?(/Special/.test(mv.c)?/Strength/.test(mv.d):true):false;
       x.defv=phys?td.def:td.sdef;x.defl=phys?'Def':'Sp.Def';
       let wd=0;if(w==='sun'&&mv.t==='Fire')wd=1;if(w==='rain'&&mv.t==='Water')wd=1;if(w==='snow'&&mv.t==='Ice')wd=1;if(w==='des'&&mv.t==='Fire')wd=2;if(w==='typh'&&mv.t==='Water')wd=2;if(w==='wind'&&mv.t==='Flying')wd=2;x.wd=wd;
-      x.oc=ocB(f).dmg||0;x.dice=dp?Math.max(1,dp.n+(o.crit?2:0)+wd+x.oc-x.defv):null;x.stab=dp&&dp.stab;
+      x.oc=ocB(f).dmg||0;x.dice=dp?Math.max(1,dp.n+(o.crit?2:0)+wd+x.oc+o.ab.n-x.defv):null;x.stab=dp&&dp.stab;
       let dm=0,note=[];
-      if(eff==='i'){dm=0;note.push('immune')}
+      const ia=abDefImm(T,f,mv,eff);x.abim=ia;if(ia){dm=0;note.push(ia.t)}else if(eff==='i'){dm=0;note.push('immune')}
       else if(w==='des'&&mv.t==='Water'){dm=0;note.push('il sole estremo annulla le mosse Acqua')}
       else if(w==='typh'&&mv.t==='Fire'){dm=0;note.push('il tifone annulla le mosse Fuoco')}
       else{const sc=Math.max(0,r.ds-o.dpain);dm=Math.max(1,sc);if(eff>0&&sc>=1&&w==='wind'&&TM.ty.includes('Flying'))note.push('venti forti: il tipo Volante non subisce il bonus del superefficace');else if(eff>0&&sc>=1){dm+=eff;note.push('superefficace +'+eff)}if(eff<0){dm+=eff;note.push('poco efficace '+eff)}
-        if(w==='sun'&&mv.t==='Water'){dm--;note.push('sole −1')}if(w==='rain'&&mv.t==='Fire'){dm--;note.push('pioggia −1')}if(min1&&dm<1){dm=1;note.push('minimo 1')}dm=Math.max(0,dm)}
+        if(w==='sun'&&mv.t==='Water'){dm--;note.push('sole −1')}if(w==='rain'&&mv.t==='Fire'){dm--;note.push('pioggia −1')}{const ad=abDefDmg(T,f,mv,eff,td);if(ad[0]){dm+=ad[0];note.push(...ad[1])}}if(min1&&dm<1){dm=1;note.push('minimo 1')}dm=Math.max(0,dm)}
       x.base=dm;x.note=note;x.final=Math.max(0,dm+(r.adj||0));
     }
     o.t[id]=x});
   return o;
 }
+/* ---------- effetti aggiuntivi delle mosse (Chance Dice) e abilità automatiche ---------- */
+const FXST={fln:'Flinch',psn:'Poison',tox:'Badly Poisoned',par:'Paralysis',cnf:'Confusion',frz:'Frozen',slp:'Sleep',b1:'Burn 1°',b2:'Burn 2°',b3:'Burn 3°',lov:'In-Love',dis:'Disable'};
+const FXAT=[['strength',0],['dexterity',1],['vitality',2],['spdef',6],['special',3],['insight',4],['defense',5]];
+const AN=[];const abNote=t=>{AN.push(t);bLog('✦ '+t)};
+function abToast(){if(AN.length)toast(AN.slice(0,3).join(' · ')+(AN.length>3?' …':''));AN.length=0}
+const abN=f=>{const P=f&&bP(f);return P?String(P.ab||'').trim():''};
+const abAil=f=>f.st.some(k=>/^(b\d|par|psn|tox|frz|slp)$/.test(k));
+function abOnce(f,k,fn){f.abo=f.abo||{};if(f.abo[k])return;f.abo[k]=1;fn()}
+function abCnt(f,k,max,fn){f.abo=f.abo||{};if((f.abo[k]||0)>=max)return;f.abo[k]=(f.abo[k]||0)+1;fn()}
+function cdRoll(n){const d=[];for(let k=0;k<n;k++)d.push(1+rint(6));return {d,ok:d.includes(6)}}
+const cdTxt=r=>'Chance Dice '+r.d.join('·')+(r.ok?': riuscito':': nessun 6');
+/* lettura degli effetti scritti nella mossa */
+function fxAct(t){t=t.toLowerCase();if(/accuracy|success|critical|damage/.test(t))return null;const out=[],sts=[];
+  if(/badly poison/.test(t))sts.push('tox');else if(/poison/.test(t))sts.push('psn');
+  if(/paraly/.test(t))sts.push('par');if(/confus/.test(t))sts.push('cnf');if(/freez|frozen/.test(t))sts.push('frz');if(/sleep/.test(t))sts.push('slp');
+  const bm=t.match(/(\d)\s*(?:st|nd|rd)?\s*degree\s*burn/);if(bm)sts.push('b'+bm[1]);else if(/\bburn/.test(t))sts.push('b1');
+  if(/flinch/.test(t))sts.push('fln');if(/in love|infatuat/.test(t))sts.push('lov');if(/disable/.test(t))sts.push('dis');
+  const up=/increase|raise|boost/.test(t),dn=/reduce|lower|decrease/.test(t);
+  if((up||dn)&&!sts.length){const am=t.match(/by (\d)/),v=(am?+am[1]:1)*(up?1:-1),ats=FXAT.filter(x=>t.includes(x[0])).map(x=>x[1]);if(!ats.length)return null;ats.sort((a,b)=>a-b).forEach(i=>out.push({k:'mod',i,v}))}
+  else if(sts.length){if(sts.length>1&&/random|\bor\b/.test(t))out.push({k:'rnd',l:sts});else sts.forEach(st=>out.push({k:'st',st}))}
+  if(!out.length)return null;
+  const self=/\b(the user|user[’']s|users|user|itself|themselves|this pokémon)\b/.test(t)&&!/\b(target|foe|foes|those affected|opponent)\b/.test(t);
+  return {self,e:out}}
+const FXC=new Map();
+function mvFx(mv){if(!mv)return [];if(FXC.has(mv.n))return FXC.get(mv.n);
+  const t=(mv.e||'').replace(/Sp\.\s*Def(ense)?/gi,'SpDef').replace(/Poi-\s*son/g,'Poison').replace(/Paralysison/g,'Paralysis on').replace(/Paralize/gi,'Paralyze').replace(/Comfuse/gi,'Confuse').replace(/\bFlich\b/gi,'Flinch');
+  const G=[];
+  t.split(/(?<=[.!])\s+|\s\*\s?|\n/).forEach(s=>{s=s.trim();if(!s)return;
+    const m=s.match(/roll (\d+) chance di(?:c)?e(?: to)? (.+)/i);
+    if(m){const r=fxAct(m[2]);if(r)G.push({n:+m[1],self:r.self,e:r.e,txt:s,cond:/^(if|when|while|whenever|or)\b/i.test(s)||/\binstead\b/i.test(s)});return}
+    if(/^(increase|reduce|lower|raise|paralyze|poison|badly poison|confuse|freeze|flinch|inflict|put|burn|make)\b/i.test(s)&&!/\b(if|when|while|instead|may|choose|unless|first time|out of battle|whenever|each time|until|next)\b/i.test(s)){const r=fxAct(s);if(r)G.push({n:0,self:r.self,e:r.e,txt:s,cond:false})}});
+  G.forEach((g,i)=>g.i=i);FXC.set(mv.n,G);return G}
+const fxLbl=e=>e.k==='st'?FXST[e.st]:e.k==='rnd'?e.l.map(k=>FXST[k]).join(' / ')+' (a caso)':(e.v>0?'+':'')+e.v+' '+MODL[e.i];
+const fxSg=f=>abN(f)==='Serene Grace'?2:0;
+function fxPrep(f,mv){const a=ui.act;a.fx=a.fx||{};const G=mvFx(mv);if(!G.length)return;const sg=fxSg(f);
+  const keys=[];G.forEach(g=>{if(g.self)keys.push(['self',g]);else a.tg.forEach(id=>keys.push([id,g]))});
+  keys.forEach(([id,g])=>{const k=id+':'+g.i;if(!a.fx[k])a.fx[k]=g.n?cdRoll(g.n+sg):{d:[],ok:true}})}
+const STIMM={b1:['Fire'],b2:['Fire'],b3:['Fire'],par:['Electric'],psn:['Poison','Steel'],tox:['Poison','Steel'],frz:['Ice']};
+const ABSTB={Limber:['par'],Insomnia:['slp'],'Vital Spirit':['slp'],'Sweet Veil':['slp'],'Own Tempo':['cnf'],'Magma Armor':['frz'],'Water Veil':['b1','b2','b3'],Oblivious:['lov'],'Inner Focus':['fln'],'Pastel Veil':['psn','tox'],'Comatose':['b1','b2','b3','par','psn','tox','frz','slp'],'Purifying Salt':['b1','b2','b3','par','psn','tox','frz','slp']};
+function stWhy(T,st){const P=bP(T),ty=MON[P.m].ty,w=B().weather,ab=abN(T);
+  if(STIMM[st]&&ty.some(t=>STIMM[st].includes(t)))return 'immune per tipo';
+  if(ABSTB[ab]&&ABSTB[ab].includes(st))return 'abilità '+ab;
+  if(ab==='Leaf Guard'&&w==='sun'&&st!=='fln')return 'Leaf Guard col sole';
+  if(st==='frz'&&['sun','des'].includes(w))return 'il sole impedisce il congelamento';
+  if(/^b[23]$/.test(st)&&w==='rain')return 'la pioggia impedisce le ustioni gravi';
+  if(/^b/.test(st)&&w==='typh')return 'il tifone impedisce le ustioni';
+  return ''}
+function fxSt(T,st,src,lbl){if(bDer(T).hpNow<=0)return false;const r=stWhy(T,st);if(r){bLog(lbl+': '+FXST[st]+' su '+bName(T)+' non ha effetto ('+r+')');return false}
+  let s=st;
+  if(/^b/.test(st)){const cur=T.st.find(k=>/^b\d/.test(k));if(cur)s='b'+Math.min(3,Math.max(+cur[1]+1,+st[1]));T.st=T.st.filter(k=>!/^b\d/.test(k))}
+  else if(st==='psn'&&T.st.includes('psn')){s='tox';T.st=T.st.filter(k=>k!=='psn')}
+  else if(st==='tox')T.st=T.st.filter(k=>k!=='psn');
+  if(T.st.includes(s)){bLog(lbl+': '+bName(T)+' ha già '+FXST[s]);return false}
+  T.st.push(s);if(T.ag)delete T.ag[s];bLog(lbl+': '+bName(T)+' → '+FXST[s]);
+  if(src&&src!==T&&abN(T)==='Synchronize'&&s!=='fln'&&!stWhy(src,s)&&!src.st.includes(s)){src.st.push(s);abNote('Synchronize di '+bName(T)+': anche '+bName(src)+' → '+FXST[s])}
+  if(s==='fln'&&abN(T)==='Steadfast')abOnce(T,'stf',()=>{fxMod(T,1,1,T,'Steadfast');abNote('Steadfast: '+bName(T)+' Dexterity +1')});
+  return true}
+function fxMod(T,i,v,src,lbl){const ab=abN(T),foe=!!src&&src!==T&&src.side!==T.side;
+  if(foe&&(ab==='Clear Body'||((ab==='White Smoke'||ab==='Full Metal Body')&&v<0)||(ab==='Hyper Cutter'&&i===0&&v<0)||(ab==='Big Pecks'&&i===5&&v<0))){abNote(ab+': '+bName(T)+' non subisce '+(v>0?'+':'')+v+' '+MODL[i]);return 0}
+  if(ab==='Contrary')v=-v;if(ab==='Simple')v+=v>0?1:-1;
+  const old=T.mod[i]||0;T.mod[i]=clamp(old+v,-6,6);const ap=T.mod[i]-old;if(!ap)return 0;bLog(lbl+': '+MODL[i]+' di '+bName(T)+' '+(ap>0?'+':'')+ap);
+  if(ap<0&&foe){if(ab==='Defiant')abOnce(T,'dfi',()=>{fxMod(T,0,2,T,'Defiant');abNote('Defiant: '+bName(T)+' Strength +2')});if(ab==='Competitive')abOnce(T,'cmp',()=>{fxMod(T,3,2,T,'Competitive');abNote('Competitive: '+bName(T)+' Special +2')})}
+  return ap}
+function fxDo(T,g,src,lbl){g.e.forEach(e=>{if(e.k==='st')fxSt(T,e.st,src,lbl);else if(e.k==='rnd')fxSt(T,e.l[rint(e.l.length)],src,lbl);else fxMod(T,e.i,e.v,src,lbl)})}
+function fxBlocked(f,T,g){const a=ui.act;if(a&&a.sf&&g.n)return 'ignorato per Sheer Force';if(T&&T!==f&&g.n&&abN(T)==='Shield Dust'&&abN(f)!=='Mold Breaker')return 'Shield Dust: nessun effetto dai Chance Dice';
+  if(T){const st=g.e.filter(e=>e.k==='st').map(e=>stWhy(T,e.st)).filter(Boolean);if(st.length&&st.length===g.e.length)return st[0]}return ''}
+function fxApply(f,T,id,mv){const a=ui.act;mvFx(mv).filter(g=>g.self===(id==='self')).forEach(g=>{const r=a.fx[id+':'+g.i];if(!r)return;const W=T||f;
+  if(fxBlocked(f,id==='self'?null:W,g)){if(r.ok&&g.n)bLog(mv.n+': '+fxBlocked(f,W,g));return}
+  if(!r.ok){if(g.n)bLog(mv.n+': '+g.e.map(fxLbl).join(', ')+' non riesce ('+cdTxt(r)+')');return}
+  if(g.n)bLog(mv.n+': '+cdTxt(r));fxDo(W,g,f,mv.n)})}
+function fxRows(f,mv,id,T){const a=ui.act,G=mvFx(mv).filter(g=>g.self===(id==='self'));if(!G.length)return '';const sg=fxSg(f);
+  return `<h3 style="margin-top:10px">Effetti aggiuntivi${id==='self'?' su '+esc(bName(f)):''}</h3>`+G.map(g=>{const k=id+':'+g.i,r=a.fx[k]||{d:[],ok:false},why=fxBlocked(f,T,g);
+    return `<div class="fxr"><div class="grow"><b>${esc(g.e.map(fxLbl).join(', '))}</b> <span class="small muted">${g.n?(g.n+sg)+' Chance Dice'+(sg?' (Serene Grace +2)':''):'effetto sicuro'}${g.cond?' · condizione: '+esc(g.txt):''}</span>
+      ${g.n?`<div>${r.d.map(v=>`<span class="cdie${v===6?' six':''}">${v}</span>`).join('')}<span class="small ${r.ok?'ok':'muted'}"> ${r.ok?'un 6: si attiva':'nessun 6'}</span></div>`:''}${why?`<div class="small muted">${esc(why)}</div>`:''}</div>
+      ${why?'':`<div class="seg"><button data-a="afx" data-k="${k}" data-d="1" aria-pressed="${r.ok}">${g.n?'Riuscito':'Sì'}</button><button data-a="afx" data-k="${k}" data-d="0" aria-pressed="${!r.ok}">${g.n?'Fallito':'No'}</button></div>`}</div>`}).join('')}
+/* abilità: attributi, precisione e danno */
+function abStat(f,Q){const ab=abN(f);if(!ab)return;const w=B().weather,ail=abAil(f);
+  if(ab==='Huge Power'||ab==='Pure Power')Q.at[0]+=Q.rk>=4?2:1;
+  if(ab==='Guts'&&ail)Q.at[0]+=2;if(ab==='Quick Feet'&&ail)Q.at[1]+=2;
+  if(ab==='Chlorophyll'&&w==='sun')Q.at[1]+=2;if(ab==='Swift Swim'&&w==='rain')Q.at[1]+=2;if(ab==='Sand Rush'&&w==='sand')Q.at[1]+=1;if(ab==='Slush Rush'&&(w==='snow'||w==='hail'))Q.at[1]+=1;if(ab==='Solar Power'&&w==='sun')Q.at[3]+=2}
+function abStatTxt(f){const ab=abN(f);if(!ab)return '';const w=B().weather,ail=abAil(f),P=bP(f);
+  const on=((ab==='Huge Power'||ab==='Pure Power')&&'Strength +'+(P.rk>=4?2:1))||(ab==='Guts'&&ail&&'Strength +2')||(ab==='Quick Feet'&&ail&&'Dexterity +2')||(ab==='Marvel Scale'&&ail&&'Defense +2')||(ab==='Chlorophyll'&&w==='sun'&&'Dexterity +2')||(ab==='Swift Swim'&&w==='rain'&&'Dexterity +2')||(ab==='Sand Rush'&&w==='sand'&&'Dexterity +1')||(ab==='Slush Rush'&&(w==='snow'||w==='hail')&&'Dexterity +1')||(ab==='Solar Power'&&w==='sun'&&'Special +2')||(ab==='Flash Fire'&&f.abo&&f.abo.ff&&'Fuoco +1 dado')||'';
+  return ab+(on?': '+on:'')}
+const PINCH={Blaze:'Fire',Torrent:'Water',Overgrow:'Grass',Swarm:'Bug'};
+function abAccMod(f,mv,o){const ab=abN(f);o.abAcc=0;o.abAl=[];if(!mv)return;
+  if(PINCH[ab]===mv.t){o.pain=0;o.dpain=0;o.abAl.push(ab+': niente dolore')}
+  if(ab==='Hustle'&&/Physical/.test(mv.c)){o.low+=1;o.abAl.push('Hustle: Low Accuracy +1')}
+  if(ab==='Compound Eyes'&&o.low>0){o.abAcc+=2;o.abAl.push('Compound Eyes +2 dadi')}
+  if(ab==='Skill Link'&&/double action|triple action|successive action/i.test(mv.e)){o.abAcc+=2;o.abAl.push('Skill Link +2 dadi')}}
+function abAtk(f,mv,o,P,d){const ab=abN(f),r={n:0,l:[]};if(!mv||mv.c==='Support'||!ab)return r;const M=MON[P.m],phys=/Physical/.test(mv.c),pw=+mv.p,rng=/Ranged/i.test(mv.e),add=n=>{r.n+=n;r.l.push('+'+n+' '+ab)};
+  if(ab==='Adaptability'&&M.ty.includes(mv.t))add(1);
+  if(PINCH[ab]===mv.t&&d.hpNow<=Math.floor(d.hp/2))add(2);
+  if(ab==='Technician'&&(pw===1||pw===2))add(1);
+  if(ab==='Hustle'&&phys)add(2);
+  if(ab==='Iron Fist'&&/fist|punch/i.test(mv.e+' '+mv.n))add(1);
+  if(ab==='Strong Jaw'&&/bite move/i.test(mv.e))add(1);
+  if(ab==='Tough Claws'&&phys&&!rng)add(1);
+  if(ab==='Reckless'&&/recoil/i.test(mv.e))add(2);
+  if(ab==='Sniper'&&o.crit)add(1);
+  if(ab==='Flash Fire'&&mv.t==='Fire'&&f.abo&&f.abo.ff)add(1);
+  if(ab==='Sheer Force'&&ui.act&&ui.act.sf)add(2);
+  if(ab==='Water Bubble'&&mv.t==='Water')add(2);
+  if(ab==='Sand Force'&&B().weather==='sand'&&['Ground','Steel','Rock'].includes(mv.t))add(1);
+  return r}
+function abDefImm(T,f,mv,eff){if(!mv||mv.c==='Support'||abN(f)==='Mold Breaker')return null;const ab=abN(T),t=mv.t;
+  if(ab==='Levitate'&&t==='Ground')return {t:'Levitate: immune a Terra'};
+  if(ab==='Flash Fire'&&t==='Fire')return {t:'Flash Fire: assorbe il Fuoco',once:'ff'};
+  if(ab==='Water Absorb'&&t==='Water')return {t:'Water Absorb: recupera 1 HP',heal:1};
+  if(ab==='Volt Absorb'&&t==='Electric')return {t:'Volt Absorb: recupera 1 HP',heal:1};
+  if(ab==='Dry Skin'&&t==='Water')return {t:'Dry Skin: recupera 1 HP',heal:1};
+  if(ab==='Lightning Rod'&&t==='Electric')return {t:'Lightning Rod: immune all’Elettro',once:'lr',mod:[3,1]};
+  if(ab==='Motor Drive'&&t==='Electric')return {t:'Motor Drive: immune all’Elettro',once:'md',mod:[1,1]};
+  if(ab==='Sap Sipper'&&t==='Grass')return {t:'Sap Sipper: immune all’Erba',once:'ss',mod:[0,1]};
+  if(ab==='Wonder Guard'&&!(eff>0))return {t:'Wonder Guard: lo colpiscono solo i superefficaci'};
+  return null}
+function abDefDmg(T,f,mv,eff,td){const r=[0,[]];if(abN(f)==='Mold Breaker')return r;const ab=abN(T),sub=n=>{r[0]-=n;r[1].push(ab+' −'+n)};
+  if(ab==='Thick Fat'&&(mv.t==='Fire'||mv.t==='Ice'))sub(1);
+  if((ab==='Filter'||ab==='Solid Rock')&&eff>0)sub(1);if(ab==='Prism Armor'&&eff>0)sub(2);if(ab==='Water Bubble'&&mv.t==='Fire')sub(1);if(ab==='Purifying Salt'&&mv.t==='Ghost')sub(3);
+  if(ab==='Multiscale'&&td.hpNow>=td.hp)sub(1);
+  if(ab==='Dry Skin'&&mv.t==='Fire'){r[0]+=1;r[1].push('Dry Skin +1')}
+  return r}
+function abAbsorb(T,ia){if(ia.heal&&(bP(T).dmg||0)>0)bHurt(T,-ia.heal,ia.t.split(':')[0]);if(ia.once)abOnce(T,ia.once,()=>{if(ia.mod)fxMod(T,ia.mod[0],ia.mod[1],T,ia.t.split(':')[0])});abNote(bName(T)+' · '+ia.t)}
+/* abilità: dopo un colpo andato a segno */
+function abHit(f,T,mv,x,o,was){const da=abN(T),aa=abN(f),contact=/Physical/.test(mv.c)&&!/Ranged/i.test(mv.e),ko=was>0&&bDer(T).hpNow<=0,dealt=x.final>0;
+  const CH2={Static:[3,'par'],'Flame Body':[3,'b2'],'Poison Point':[3,'psn'],'Cute Charm':[3,'lov'],Stench:[1,'fln'],'Effect Spore':[3,'rnd']};
+  if(contact&&CH2[da]&&bDer(f).hpNow>0){const c=CH2[da],r=cdRoll(c[0]);if(r.ok){const st=c[1]==='rnd'?['psn','par','slp'][rint(3)]:c[1];abNote(da+' di '+bName(T)+' ('+cdTxt(r)+')');fxSt(f,st,T,da)}else bLog(da+' di '+bName(T)+': '+cdTxt(r))}
+  if(contact&&(da==='Rough Skin'||da==='Iron Barbs')&&bDer(f).hpNow>0){abNote(da+' di '+bName(T)+': 1 danno a '+bName(f));bHurt(f,1,da)}
+  if(contact&&(da==='Gooey'||da==='Tangling Hair'))abOnce(T,'goo'+f.id,()=>{abNote(da+' di '+bName(T)+': Dexterity di '+bName(f)+' −1');fxMod(f,1,-1,T,da)});
+  if(mv.t==='Dark'&&da==='Justified')abCnt(T,'jus',3,()=>{abNote('Justified: '+bName(T)+' Strength +1');fxMod(T,0,1,T,da)});
+  if(['Bug','Dark','Ghost'].includes(mv.t)&&da==='Rattled')abOnce(T,'rat',()=>{abNote('Rattled: '+bName(T)+' Dexterity +1');fxMod(T,1,1,T,da)});
+  if(dealt&&da==='Stamina')abOnce(T,'sta',()=>{abNote('Stamina: '+bName(T)+' Defense e Sp.Def +1');fxMod(T,5,1,T,da);fxMod(T,6,1,T,da)});
+  if(/Physical/.test(mv.c)&&da==='Weak Armor')abOnce(T,'wka',()=>{abNote('Weak Armor: '+bName(T)+' Dexterity +1, Defense −1');fxMod(T,1,1,T,da);fxMod(T,5,-1,T,da)});
+  if(o.crit&&da==='Anger Point'){abNote('Anger Point: '+bName(T)+' Strength +3');fxMod(T,0,3,T,da)}
+  if(dealt&&da==='Cursed Body'){const r=cdRoll(3);if(r.ok&&!f.st.includes('dis')){f.st.push('dis');abNote('Cursed Body di '+bName(T)+': '+mv.n+' di '+bName(f)+' bloccata ('+cdTxt(r)+')')}else bLog('Cursed Body di '+bName(T)+': '+cdTxt(r))}
+  if(ko&&contact&&da==='Aftermath'&&bDer(f).hpNow>0){abNote('Aftermath di '+bName(T)+': 2 danni a '+bName(f));bHurt(f,2,'Aftermath')}
+  if(contact&&aa==='Poison Touch'&&!ko){const r=cdRoll(2);if(r.ok){abNote('Poison Touch di '+bName(f)+' ('+cdTxt(r)+')');fxSt(T,'psn',f,'Poison Touch')}else bLog('Poison Touch di '+bName(f)+': '+cdTxt(r))}
+  if(ko&&aa==='Moxie'&&mv.c!=='Support')abCnt(f,'mox',3,()=>{abNote('Moxie: '+bName(f)+' Strength +1');fxMod(f,0,1,f,'Moxie')})}
+/* abilità: entrata in campo, uscita, fine round */
+const ABWX={Drizzle:'rain',Drought:'sun','Sand Stream':'sand','Snow Warning':'snow'};
+function abEnter(f){const b=B(),ab=abN(f);if(!ab||f.bn||bDer(f).hpNow<=0)return;const foes=bOn().filter(x=>x.side!==f.side&&bDer(x).hpNow>0);
+  if(ABWX[ab]){b.weather=ABWX[ab];b.wt=99;b.wab=f.id;abNote(ab+' di '+bName(f)+': '+(METEO.find(x=>x[0]===ABWX[ab])||[])[1]+' finché resta in campo')}
+  if(ab==='Intimidate'){f.itm=[];foes.forEach(x=>{const xa=abN(x);if(xa==='Inner Focus'){abNote('Intimidate di '+bName(f)+': '+bName(x)+' non si lascia intimidire');return}const ap=fxMod(x,0,-1,f,'Intimidate di '+bName(f));if(ap)f.itm.push([x.id,ap]);if(xa==='Rattled')abOnce(x,'rat',()=>{abNote('Rattled: '+bName(x)+' Dexterity +1');fxMod(x,1,1,x,'Rattled')})});if(f.itm.length)abNote('Intimidate di '+bName(f)+': Strength −1 a '+f.itm.map(y=>bName(bF(y[0]))).join(', '))}
+  if(ab==='Pressure')foes.forEach(x=>{const P=bP(x),n=Math.ceil(bDer(x).wNow/2);if(n>0){P.wsp=(P.wsp||0)+n;abNote('Pressure di '+bName(f)+': '+bName(x)+' perde '+n+' Will')}})}
+function abLeave(f){const b=B();if(b.wab===f.id){const W=(METEO.find(x=>x[0]===b.weather)||[])[1];b.weather='';b.wt=0;b.wab=null;abNote(abN(f)+': '+bName(f)+' esce, finisce '+(W||'il meteo'))}
+  (f.itm||[]).forEach(([id,ap])=>{const x=bF(id);if(x){x.mod[0]=clamp((x.mod[0]||0)-ap,-6,6)}});if((f.itm||[]).length)abNote('Intimidate di '+bName(f)+' finisce');f.itm=[]}
+const ABWI={sand:['Overcoat','Sand Veil','Sand Rush','Sand Force','Wonder Guard'],hail:['Overcoat','Ice Body','Slush Rush','Snow Cloak','Wonder Guard']};
+const abWx=(f,w)=>(ABWI[w]||[]).includes(abN(f));
+function psnTick(f){const ab=abN(f),ps=f.st.includes('psn'),tx=f.st.includes('tox');if(!ps&&!tx)return;
+  if(ab==='Poison Heal'&&!f.bn){f.abo=f.abo||{};f.abo.ph=(f.abo.ph||0)+1;if((bP(f).dmg||0)>0)bHurt(f,-1,'Poison Heal');if(f.abo.ph>=3){f.st=f.st.filter(k=>k!=='psn'&&k!=='tox');f.abo.ph=0;abNote('Poison Heal: '+bName(f)+' ha assorbito il veleno')}else abNote('Poison Heal: '+bName(f)+' si cura invece di subire il veleno');return}
+  if(ab==='Immunity'){abNote('Immunity: '+bName(f)+' non subisce danni dal veleno');return}
+  if(ps)bHurt(f,2,'Poison');if(tx){f.ag=f.ag||{};bHurt(f,2+(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}}
+function abRound(w){bOn().forEach(f=>{const P=bP(f);if(!P||bDer(f).hpNow<=0)return;const ab=abN(f),n=bName(f);if(!ab)return;
+  if(ab==='Speed Boost')abCnt(f,'spb',3,()=>{abNote('Speed Boost: '+n+' Dexterity +1');fxMod(f,1,1,f,ab)});
+  if(ab==='Rain Dish'&&w==='rain'&&P.dmg>0){bHurt(f,-1,ab);abNote(ab+': '+n+' recupera 1 HP')}
+  if(ab==='Ice Body'&&(w==='snow'||w==='hail')&&P.dmg>0){bHurt(f,-1,ab);abNote(ab+': '+n+' recupera 1 HP')}
+  if(ab==='Solar Power'&&w==='sun'){bHurt(f,1,ab);abNote(ab+': '+n+' subisce 1 danno')}
+  if(ab==='Dry Skin'&&w==='sun'){bHurt(f,1,ab);abNote(ab+': '+n+' subisce 1 danno')}
+  const ail=f.st.filter(k=>k in FXST&&k!=='fln');if(!ail.length)return;
+  if(ab==='Hydration'&&w==='rain'){f.st=f.st.filter(k=>!ail.includes(k));abNote('Hydration: '+n+' guarisce da '+ail.map(k=>FXST[k]).join(', '))}
+  else if(ab==='Natural Cure'||ab==='Shed Skin'){const r=cdRoll(3);if(r.ok){const k=ail[rint(ail.length)];f.st=f.st.filter(x=>x!==k);abNote(ab+': '+n+' guarisce da '+FXST[k]+' ('+cdTxt(r)+')')}else bLog(ab+' di '+n+': '+cdTxt(r))}})}
 function sAct(){
   const a=ui.act,f=bF(a.fid);if(!f)return '';const P=bEff(f),M=MON[P.m],d=bDer(f),b=B();
   const warn=[];if(f.st.includes('slp'))warn.push('Sleep: non può agire. A inizio turno tira Insight ('+P.at[4]+' dadi), servono 5 successi per svegliarsi.');if(f.st.includes('frz'))warn.push('Frozen Solid: non può agire finché il ghiaccio (5 HP, difese 2) non si rompe.');if(f.st.includes('fln'))warn.push('Flinch: perde questa azione. Togli lo stato dopo.');if(f.st.includes('cnf'))warn.push('Confusion: a inizio round tira Insight ('+P.at[4]+' dadi), con 2+ successi agisce normalmente. Se l’azione fallisce subisce 1 danno.');if(f.st.includes('par'))warn.push('Paralysis: Dexterity −2 già applicato ai dadi.');if(f.st.includes('lov'))warn.push('In-Love: vedi manuale p. 87.');if(f.st.includes('dis'))warn.push('Disable: una mossa è bloccata.');
   let h=`<div class="card"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span><div class="small muted">Azione ${f.acts+1} del round · servono <b>${f.acts+1}</b> successi${d.pain?' · dolore −'+d.pain:''}${cnfN(f)?' · confusione −'+cnfN(f):''}</div></div>${M.ty.map(tchip).join('')}</div>${warn.map(x=>`<p class="note">${x}</p>`).join('')}
   <h3>Mossa</h3><div class="seg">${P.mv.map(r=>{const mv=mvOf(r),used=f.used.some(u=>String(u)===String(r));return `<button data-a="amv" data-i="${esc(r)}" aria-pressed="${String(a.mv)===String(r)}"${used||!mv?' disabled style="opacity:.45"':''}>${esc(mvName(r))}${used?' (usata)':''}</button>`}).join('')}</div></div>`;
   const mv=mvOf(a.mv);if(!mv)return h+'<p class="small muted">Scegli una mossa. Ogni mossa si usa una volta per round.</p>';
-  const o=bCalc(),foes=bOn().filter(x=>x!==f),maxT=RKPTS[P.rk].t;
-  h+=`<div class="card"><div class="row"><span class="t grow">${esc(mv.n)}</span>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span></div><p class="eff">${esc(mv.e)}</p>
+  const o=bCalc(),foes=bOn().filter(x=>x!==f),maxT=RKPTS[P.rk].t;fxPrep(f,mv);const fxG=mvFx(mv);
+  h+=`<div class="card"><div class="row"><span class="t grow">${esc(mv.n)}</span>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span></div><p class="eff">${esc(mv.e)}</p>${fxG.length?`<p class="small muted">Effetti che l’app tira e applica da sola: ${esc(fxG.map(g=>g.e.map(fxLbl).join(', ')+(g.self?' (su sé)':'')+(g.n?' · '+(g.n+fxSg(f))+' Chance Dice':'')).join(' · '))}</p>`:''}${abN(f)==='Sheer Force'&&fxG.some(g=>g.n)&&mv.c!=='Support'?`<div class="seg"><button data-a="asf" aria-pressed="${!!a.sf}">Sheer Force: ignora gli effetti, +2 dadi al danno</button></div>`:''}${abN(f)?`<p class="small muted">Abilità: ${esc(abStatTxt(f))}${o.abAl&&o.abAl.length?' · '+esc(o.abAl.join(', ')):''}</p>`:''}
   <h3>Bersagli <span class="small">(max ${maxT} per il rango)</span></h3><div class="seg">${foes.map(x=>`<button data-a="atg" data-i="${x.id}" aria-pressed="${a.tg.includes(x.id)}" style="border-left:4px solid var(--s${x.side.toLowerCase()})">${esc(bName(x))}</button>`).join('')}</div></div>
   <div class="card"><h3>1 · Precisione</h3><p>Tira <b class="big">${o.acc==null?esc(mv.a):o.acc+' dadi'}</b> <span class="small muted">${o.acc==null?'':'('+esc(mv.a)+')'}</span></p>
   <div class="srow"><span>Successi ottenuti</span>${stepper('aacc','',a.acc)}</div>${d.pain&&!o.pain?'<p class="small muted">Tiro con Vitality o Will: il dolore non si applica.</p>':''}
@@ -1735,22 +1898,24 @@ function sAct(){
     ${x.stuck?'<p class="small muted">Non può reagire (azioni finite, Flinch, Sleep, Frozen o KO).</p>':!o.canEva?'<p class="small muted">Questa mossa non si può schivare né contrastare con Clash.</p>':!o.canCla?'<p class="small muted">Clash non possibile contro mosse Support o a danno fisso.</p>':''}
     ${r.re==='cla'?`<p class="small">Mossa usata per il Clash (conta come usata nel round):</p><div class="seg">${x.cmoves.map(m=>`<button data-a="acm" data-i="${id}" data-k="${esc(m)}" aria-pressed="${String(r.cm)===String(m)}">${esc(mvName(m))}</button>`).join('')}</div>`:''}
     ${r.re&&(r.re==='eva'||x.cmv)?`<p>Tira <b class="big">${x.rpool} dadi</b> <span class="small muted">${r.re==='eva'?'Dexterity + Evasion':(/Special/.test(x.cmv.c)&&!/Physical/.test(x.cmv.c)?'Special':'Strength')+' + Clash'}</span></p><div class="srow"><span>Successi della reazione (ne servono ${Math.max(0,o.net)+x.td.pain+cnfN(bF(id))})</span>${stepper('ars',id,r.rs)}</div><div class="res"><span class="${x.rok?'ok':'no'}">${x.rok?(r.re==='eva'?'Schivato: nessun danno né effetti':'Clash riuscito: '+x.cd[0]+' dann'+(x.cd[0]===1?'o':'i')+' a '+esc(bName(T))+', '+x.cd[1]+' a '+esc(bName(f))+'. Nessun effetto aggiuntivo.'):'Reazione fallita'}</span></div>`:''}
-    ${x.rok||o.support?'':`<p>2 · Danno: tira <b class="big">${x.dice==null?esc(mv.d):x.dice+' dadi'}</b></p><p class="small muted">${x.dice==null?'Danno speciale: calcola a mano e usa i tasti qui sotto.':'Pool '+esc(mv.d)+(x.stab?' +1 STAB':'')+(o.crit?' +2 critico':'')+(x.wd?' +'+x.wd+' meteo':'')+(x.oc?' +'+x.oc+' overclock':'')+' − '+x.defv+' '+x.defl}</p>
+    ${x.rok||o.support?'':`<p>2 · Danno: tira <b class="big">${x.dice==null?esc(mv.d):x.dice+' dadi'}</b></p><p class="small muted">${x.dice==null?'Danno speciale: calcola a mano e usa i tasti qui sotto.':'Pool '+esc(mv.d)+(x.stab?' +1 STAB':'')+(o.crit?' +2 critico':'')+(x.wd?' +'+x.wd+' meteo':'')+(x.oc?' +'+x.oc+' overclock':'')+(o.ab.l.length?' '+o.ab.l.join(' '):'')+' − '+x.defv+' '+x.defl}</p>
     <div class="srow"><span>Successi del danno</span>${stepper('ads',id,r.ds)}</div>
     <div class="res"><div class="srow"><span>Danno finale${x.note.length?' <span class="small muted">('+x.note.join(', ')+')</span>':''}</span><span class="step"><button data-a="aadj" data-k="${id}" data-d="-1" aria-label="Meno">−</button><b class="big">${x.final}</b><button data-a="aadj" data-k="${id}" data-d="1" aria-label="Più">+</button></span></div></div>`}
-    </div>`});
-  h+=`<div class="row"><button class="btn pri grow" data-a="aapply">${o.hit?'Applica e registra':'Registra l’azione mancata'}</button></div><p class="small muted">L’azione viene contata comunque. Gli effetti aggiuntivi della mossa e i Chance Dice restano a te: usa “Stati e bonus” sul bersaglio.</p>`;
+    ${!x.rok&&!x.abim&&x.eff!=='i'?fxRows(f,mv,id,T):''}</div>`});
+  if(o.hit&&fxG.some(g=>g.self))h+=`<div class="card">${fxRows(f,mv,'self',null)}</div>`;
+  h+=`<div class="row"><button class="btn pri grow" data-a="aapply">${o.hit?'Applica e registra':'Registra l’azione mancata'}</button></div><p class="small muted">L’azione viene contata comunque. I Chance Dice si tirano da soli quando apri la mossa: se tirate i dadi veri, correggi con Riuscito/Fallito. Gli effetti riconosciuti e le abilità si applicano premendo il tasto; il resto del testo della mossa resta a te (“Stati e bonus”).</p>`;
   return h;
 }
 function bEndRound(){
-  const b=B(),w=b.weather,hp0={};b.f.forEach(f=>{const P=bP(f);if(P)hp0[f.id]=P.dmg||0});const why={};const _h=bHurt;
+  const b=B(),w=b.weather,hp0={};AN.length=0;b.f.forEach(f=>{const P=bP(f);if(P)hp0[f.id]=P.dmg||0});const why={};const _h=bHurt;
   b.f.forEach(f=>{const P=bP(f);if(!P)return;const d=bDer(f);if(d.hpNow<=0)return;const ty=MON[P.m].ty;
-    if(f.bn){if(f.st.includes('psn'))bHurt(f,2,'Poison');if(f.st.includes('tox')){f.ag=f.ag||{};bHurt(f,2+(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}return}
-    if(f.st.includes('b1'))bHurt(f,1,'Burn');if(f.st.includes('b2'))bHurt(f,2,'Burn 2°, letale');if(f.st.includes('b3')){f.ag=f.ag||{};bHurt(f,3+(f.ag.b3||0),'Burn 3°, letale');f.ag.b3=(f.ag.b3||0)+1}
-    if(f.st.includes('psn'))bHurt(f,2,'Poison');if(f.st.includes('tox')){f.ag=f.ag||{};bHurt(f,2+(f.ag.tox||0),'Badly Poisoned, letale');f.ag.tox=(f.ag.tox||0)+1}
-    if(w==='sand'&&!ty.some(t=>['Rock','Ground','Steel'].includes(t)))bHurt(f,1,'Sandstorm');
-    if(w==='hail'&&!ty.includes('Ice'))bHurt(f,1,'Hail');
+    if(f.bn){psnTick(f);return}
+    {const wb=abN(f)==='Water Bubble';if(wb&&(f.st.includes('b1')||f.st.includes('b2')))abNote('Water Bubble: '+bName(f)+' non subisce danni dall’ustione');if(!wb&&f.st.includes('b1'))bHurt(f,1,'Burn');if(!wb&&f.st.includes('b2'))bHurt(f,2,'Burn 2°, letale')}if(f.st.includes('b3')){f.ag=f.ag||{};bHurt(f,3+(f.ag.b3||0),'Burn 3°, letale');f.ag.b3=(f.ag.b3||0)+1}
+    psnTick(f);
+    if(w==='sand'&&!ty.some(t=>['Rock','Ground','Steel'].includes(t))&&!abWx(f,'sand'))bHurt(f,1,'Sandstorm');
+    if(w==='hail'&&!ty.includes('Ice')&&!abWx(f,'hail'))bHurt(f,1,'Hail');
     f.st=f.st.filter(k=>k!=='fln')});
+  abRound(w);
   const items=b.f.map(f=>{const P=bP(f);if(!P)return null;const d=(P.dmg||0)-(hp0[f.id]||0);if(d<=0)return null;const l=b.log.find(x=>x.includes(bName(f)+' subisce'));const m=l&&l.match(/\(([^)]+)\)/);return {id:f.id,d,why:m?m[1]:''}}).filter(Boolean);
   if(items.length)bFx({k:'tick',items});
   const rem=[];items.forEach(x=>{const f=bF(x.id);if(f)rem.push(`${esc(bName(f))} ha subito ${x.d} dann${x.d===1?'o':'i'} (${esc(x.why||'stato')}).`)});
@@ -1767,6 +1932,7 @@ function bEndRound(){
   const XW={des:['Fire',2,'Vitality','Fuoco'],typh:['Water',2,'Vitality','Acqua'],wind:['Flying',1,'Dexterity','senza tipo']}[b.weather];
   if(XW){const L=bOn().filter(f=>{const P=bP(f);if(!P||bDer(f).hpNow<=0)return false;if(MON[P.m].ty.includes(XW[0]))return false;if(b.weather==='wind'&&/Levitate/i.test(P.ab||''))return false;return bEff(f).at[XW[1]]<=4});
     if(L.length)rem.push(`${(METEO.find(x=>x[0]===b.weather)||[])[1]}: ${L.map(f=>esc(bName(f))).join(', ')} ${L.length===1?'fa':'fanno'} una prova di ${XW[2]} da 2 successi, o ${L.length===1?'subisce':'subiscono'} 2 danni ${XW[3]}.`)}
+  AN.forEach(t=>rem.push('✦ '+esc(t)));AN.length=0;
   b.remind={r:b.round+1,items:rem};
   b.f.forEach(f=>{f.acts=0;f.used=[]});b.round++;b.ptr=0;bLog('Inizia il round '+b.round);bFx({k:'round',r:b.round});
 }
@@ -2176,7 +2342,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.44',APPD='10 dicembre 2026';
+const APPV='1.45',APPD='10 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2306,7 +2472,7 @@ const ACT={
   binit(){B().phase='init';save();render()},
   bback(){B().phase='setup';save();render()},
   bd6(d){bF(d.i).d6=+d.n;save();render(true)},
-  bstart(){const b=B();b.fxl=[];b.ef=b.ef||[];if(b.weather&&!b.wt)b.wt=4;b.f.forEach(f=>{if(!isPg(f.o))return;const t=S.trainers.find(x=>x.id===f.o);b.f.filter(x=>x.side!==f.side).forEach(x=>{const Q=bP(x);if(Q)dexAdd(t,MON[Q.m].num,'s')})});b.phase='on';b.round=1;b.ptr=0;b.sw={};b.f.forEach(f=>{f.acts=0;f.used=[];f.pl=!f.bn});b.log=[];bLog('Inizia la battaglia');
+  bstart(){const b=B();b.fxl=[];b.ef=b.ef||[];if(b.weather&&!b.wt)b.wt=4;b.f.forEach(f=>{if(!isPg(f.o))return;const t=S.trainers.find(x=>x.id===f.o);b.f.filter(x=>x.side!==f.side).forEach(x=>{const Q=bP(x);if(Q)dexAdd(t,MON[Q.m].num,'s')})});b.phase='on';b.round=1;b.ptr=0;b.sw={};b.f.forEach(f=>{f.acts=0;f.used=[];f.pl=!f.bn});b.log=[];bLog('Inizia la battaglia');AN.length=0;b.f.forEach(f=>{f.abo={};f.itm=[]});bOn().forEach(abEnter);abToast();
     const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:f.o==='battle'||f.o==='saved',tr:t&&!t.pg?t.name||'':''}};
     bFx({k:'intro',items:bOn().filter(f=>f.side==='B').map(it).concat(bOn().filter(f=>f.side==='A').map(it))});MUS.auto(battleCat());save();render()},
   bocp(d){if(!isMaster())return;ui.bt.oc=ui.bt.oc===d.i?null:d.i;render(true)},
@@ -2328,7 +2494,7 @@ const ACT={
       else if(mid){inn.acts=5;inn.late=true;note=' (agisce dal prossimo round)'}
       else{inn.ini=null;if(!inn.d6){inn.d6=1+rint(6);note=' (iniziativa '+bIni(inn)+')'}}}
     if(!s.mv){b.sw[own]=before+(out?1:0)+(inn?1:0);const extra=Math.max(0,b.sw[own]-Math.max(2,before));if(extra)note+=' · costa '+extra+' azion'+(extra===1?'e':'i')+' all’allenatore'}
-    bLog((out?bName(out)+' torna nella Ball':'')+(out&&inn?', ':'')+(inn?'entra '+bName(inn):'')+note);
+    bLog((out?bName(out)+' torna nella Ball':'')+(out&&inn?', ':'')+(inn?'entra '+bName(inn):'')+note);AN.length=0;if(out)abLeave(out);if(inn)abEnter(inn);abToast();
     const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:f.o==='battle'||f.o==='saved',tr:t&&!t.pg?t.name||'':''}};
     bFx({k:'sw',txt:(out?bName(out)+', rientra!':'')+(inn?(out?' ':'')+'Vai, '+bName(inn)+'!':''),items:inn?[it(inn)]:[]});
     const ord=bOrder();b.ptr=Math.min(b.ptr,Math.max(0,ord.length-1));
@@ -2341,7 +2507,10 @@ const ACT={
   pbwl(d){const {P}=pbCur();if(!P)return;const x=pbX(P),dd=derive(pbEff(P,x));P.wsp=clamp((P.wsp||0)-(+d.d),0,dd.will);save();render(true)},
   pbnr(){const s=pbS();s.r++;Object.values(s.x).forEach(x=>{x.acts=0;x.used=[];x.h=[];x.st=x.st.filter(k=>k!=='fln')});save();toast('Round '+s.r+': azioni e mosse di nuovo disponibili');render(true)},
   pbuse(d){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return toast('Ha già fatto 5 azioni');if(x.used.some(u=>String(u)===d.i))return toast('Ogni mossa si usa una volta per round');
-    x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;x.used.push(/^\d+$/.test(d.i)?+d.i:d.i);save();render(true)},
+    x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;x.used.push(/^\d+$/.test(d.i)?+d.i:d.i);
+    {const mv=mvOf(/^\d+$/.test(d.i)?+d.i:d.i),G=mvFx(mv).filter(g=>g.n),sg=String(P.ab||'').trim()==='Serene Grace'?2:0;
+      if(G.length){const t=G.map(g=>{const r=cdRoll(g.n+sg);return g.e.map(fxLbl).join(', ')+(g.self?' (su di sé)':'')+': '+r.d.join('·')+(r.ok?' → si attiva!':' → no')}).join(' · ');x.cd={mv:d.i,t};toast('Chance Dice · '+t)}else x.cd=null}
+    save();render(true)},
   pbev(){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return;x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;save();toast('Schivata: un’azione in meno');render(true)},
   pbcl(d){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return;x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;x.used.push(/^\d+$/.test(d.i)?+d.i:d.i);save();toast('Clash con '+mvName(/^\d+$/.test(d.i)?+d.i:d.i));render(true)},
   pbgen(){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return;x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;save();render(true)},
@@ -2363,8 +2532,11 @@ const ACT={
   bheal(){B().f.forEach(f=>{const P=bP(f);if(P){P.dmg=0;P.wsp=0}f.st=[]});bLog('Tutti curati');save();render(true)},
   bend(){if(B().phase==='on'&&ui.arm!=='bend'){ui.arm='bend';render(true);return}ui.arm=null;S.battle=null;save();if(MUS.t)MUS.play('');render()},
   bendk(){const b=B();b.wild.forEach(P=>S.saved.unshift(P));S.battle=null;save();toast('Battaglia terminata, selvatici salvati');render()},
-  bact(d){ui.act={fid:d.i,mv:null,tg:[],acc:0,r:{}};ui.stack.push({k:'act'});render()},
-  amv(d){const a=ui.act;a.mv=/^\d+$/.test(d.i)?+d.i:d.i;a.acc=0;a.r={};if(!a.tg.length){const f=bF(a.fid),foes=bOn().filter(x=>x.side!==f.side&&bDer(x).hpNow>0);if(foes.length===1)a.tg=[foes[0].id]}render(true)},
+  afx(d){const r=ui.act&&ui.act.fx[d.k];if(r){r.ok=d.d==='1';r.man=true}render(true)},
+  afxr(){ui.act.fx={};render(true)},
+  asf(){ui.act.sf=!ui.act.sf;render(true)},
+  bact(d){ui.act={fid:d.i,mv:null,tg:[],acc:0,r:{},fx:{}};ui.stack.push({k:'act'});render()},
+  amv(d){const a=ui.act;a.mv=/^\d+$/.test(d.i)?+d.i:d.i;a.acc=0;a.r={};a.fx={};a.sf=false;if(!a.tg.length){const f=bF(a.fid),foes=bOn().filter(x=>x.side!==f.side&&bDer(x).hpNow>0);if(foes.length===1)a.tg=[foes[0].id]}render(true)},
   atg(d){const a=ui.act,j=a.tg.indexOf(d.i);if(j>=0)a.tg.splice(j,1);else a.tg.push(d.i);render(true)},
   aacc(d){ui.act.acc=clamp(ui.act.acc+(+d.d),0,30);render(true)},
   are(d){const r=ui.act.r[d.i];r.re=d.k;r.rs=0;r.cm=null;render(true)},
@@ -2372,14 +2544,15 @@ const ACT={
   ars(d){const r=ui.act.r[d.k];r.rs=clamp(r.rs+(+d.d),0,30);render(true)},
   ads(d){const r=ui.act.r[d.k];r.ds=clamp(r.ds+(+d.d),0,40);r.adj=0;render(true)},
   aadj(d){const r=ui.act.r[d.k];r.adj=(r.adj||0)+(+d.d);render(true)},
-  aapply(){const a=ui.act,f=bF(a.fid),o=bCalc(),mv=o.mv;
+  aapply(){const a=ui.act,f=bF(a.fid),o=bCalc(),mv=o.mv;AN.length=0;fxPrep(f,mv);
     if(!o.hit){bLog(bName(f)+' usa '+mv.n+' e manca')}
     else{if(!a.tg.length)bLog(bName(f)+' usa '+mv.n+(o.crit?' (critico)':''));
       a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];if(r.re&&T.acts<5){T.acts++;if(r.re==='cla'&&r.cm!=null)T.used.push(r.cm)}
         if(x.rok&&r.re==='eva')bLog(bName(f)+' usa '+mv.n+': '+bName(T)+' schiva');
         else if(x.rok&&r.re==='cla'){bLog(bName(f)+' usa '+mv.n+': Clash con '+bName(T)+' ('+x.cmv.n+')');bHurt(T,x.cd[0],'Clash');bHurt(f,x.cd[1],'Clash')}
-        else if(o.support)bLog(bName(f)+' usa '+mv.n+' su '+bName(T));
-        else{bLog(bName(f)+' usa '+mv.n+' su '+bName(T)+(o.crit?' (critico)':''));bHurt(T,x.final,mv.n)}})}
+        else if(o.support){bLog(bName(f)+' usa '+mv.n+' su '+bName(T));if(!x.abim)fxApply(f,T,id,mv)}
+        else{bLog(bName(f)+' usa '+mv.n+' su '+bName(T)+(o.crit?' (critico)':''));const was=bDer(T).hpNow;if(x.abim)abAbsorb(T,x.abim);else{bHurt(T,x.final,mv.n);if(x.eff!=='i'&&bDer(T).hpNow>0)fxApply(f,T,id,mv);abHit(f,T,mv,x,o,was)}}})
+      fxApply(f,null,'self',mv)}
     {const FX={a:f.id,mv:{n:mv.n,t:mv.t,c:mv.c},miss:!o.hit,crit:!!o.crit,tg:[]};
       if(o.hit)a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];if(!T||!x)return;
         if(x.rok&&r.re==='eva')FX.tg.push({id,k:'eva'});else if(x.rok&&r.re==='cla')FX.tg.push({id,k:'cla',d:x.cd[0],d2:x.cd[1]});
@@ -2388,7 +2561,7 @@ const ACT={
         if(wm){b.weather=wm;b.wt=nr;bLog('Meteo: '+(METEO.find(x=>x[0]===wm)||[])[1]+' per '+nr+' round')}
         else if(dm){(b.ef=b.ef||[]).push({n:mv.n,r:nr,f:o.support&&a.tg.length===1?a.tg[0]:f.id});bLog(mv.n+': effetto per '+nr+' round')}}
       else if(a.tg.length)FX.tg.push({id:a.tg[0],k:'miss'});bFx(FX)}
-    f.acts++;f.used.push(a.mv);ui.act=null;ui.stack.pop();save();render()},
+    f.acts++;f.used.push(a.mv);ui.act=null;ui.stack.pop();abToast();save();render()},
   tview(d){ui.tv=d.i;render()},
   tavwin(){const w=window.open(appUrl()+'#tavolo','mpr-tavolo','popup,width=1100,height=700');if(!w)toast('Il browser ha bloccato la finestra: consenti i popup');setTimeout(()=>TAV.send(true),1500)},
   tavshare(){const u=TAV.link(),text='Schermo della lotta di Master Pokérole';if(navigator.share){navigator.share({title:text,text,url:u}).catch(()=>{})}else copy(u,'Link copiato')},

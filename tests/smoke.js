@@ -427,8 +427,40 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   // ustione di 3° grado e avvelenamento grave peggiorano di +1 a round (scelta del tavolo)
   const ag=await pg.evaluate(()=>{const o=[];const real=bHurt;bHurt=(f,n,w)=>o.push(w.split(',')[0]+':'+n);const f={st:['b3','tox'],ag:{},bn:false};
     try{for(let r=0;r<3;r++){if(f.st.includes('b3')){bHurt(f,3+(f.ag.b3||0),'Burn 3°, letale');f.ag.b3=(f.ag.b3||0)+1}}}finally{bHurt=real}
-    const src=bEndRound.toString();return {o:o.join(' '),tox:src.includes("2+(f.ag.tox||0)")&&!src.includes('2+2*'),b3:src.includes("3+(f.ag.b3||0)")}});
+    const src=bEndRound.toString()+psnTick.toString();return {o:o.join(' '),tox:src.includes("2+(f.ag.tox||0)")&&!src.includes('2+2*'),b3:src.includes("3+(f.ag.b3||0)")}});
   ok(ag.tox&&ag.b3,'ustione di 3° e avvelenamento grave: +1 danno a ogni round');
+  // effetti delle mosse con Chance Dice e abilità automatiche
+  const fx=await pg.evaluate(()=>{const R=Math.random,res={};const six=()=>{Math.random=()=>0.99},one=()=>{Math.random=()=>0};
+    const mk=(n,ab)=>{const keep=Math.random;Math.random=R;const mi=MON.findIndex(m=>m.n===n);const P=generate(mi,2,'bal');P.ab=ab||'';P.dmg=0;S.saved.unshift(P);Math.random=keep;return P};
+    const mvi=n=>MV.findIndex(m=>m.n===n);
+    const fight=(A,Bp)=>{const keep=Math.random;Math.random=R;bNew();bAdd('saved',A.id,'A');bAdd('saved',Bp.id,'B');ACT.binit();bOn().forEach(x=>x.d6=3);ACT.bstart();Math.random=keep;return [B().f.find(x=>x.i===A.id),B().f.find(x=>x.i===Bp.id)]};
+    const use=(fa,fb,mv,ds)=>{ui.stack=[{k:'act'}];ACT.bact({i:fa.id});ACT.amv({i:String(mvi(mv))});ui.act.tg=fb?[fb.id]:[];ui.act.acc=6;if(fb)ui.act.r[fb.id]={re:'',rs:0,ds:ds||2,adj:0,cm:null};const h=sAct();ACT.aapply();return h};
+    try{
+      let A=mk('Pikachu'),Bp=mk('Pidgeotto'),[fa,fb]=fight(A,Bp);
+      six();let h=use(fa,fb,'Thunderbolt');res.par=fb.st.includes('par');res.dice=h.includes('cdie six')&&h.includes('Riuscito');
+      fb.st=[];fa.acts=0;fa.used=[];one();use(fa,fb,'Thunderbolt');res.nopar=!fb.st.includes('par');
+      const C=mk('Pikachu');S.battle=null;[fa,fb]=fight(A,C);six();use(fa,fb,'Thunderbolt');res.imm=!fb.st.includes('par')&&B().log.some(l=>/immune per tipo/.test(l));
+      fa.acts=0;fa.used=[];use(fa,null,'Swords Dance');res.self=fa.mod[0]===2;
+      ui.act=null;S.battle=null;
+      A=mk('Gyarados','Intimidate');Bp=mk('Machop','');[fa,fb]=fight(A,Bp);res.intim=fb.mod[0]===-1;
+      ACT.bswp({i:fa.id});ACT.swdo();res.intimEnd=fb.mod[0]===0;S.battle=null;
+      A=mk('Pelipper','Drizzle');Bp=mk('Machop','');[fa,fb]=fight(A,Bp);res.rain=B().weather==='rain';S.battle=null;
+      A=mk('Machop','');Bp=mk('Gastly','Levitate');[fa,fb]=fight(A,Bp);ui.act={fid:fa.id,mv:mvi('Earthquake'),tg:[fb.id],acc:6,r:{},fx:{}};res.lev=bCalc().t[fb.id].final===0&&!!bCalc().t[fb.id].abim;ui.act=null;S.battle=null;
+      A=mk('Machop','');Bp=mk('Pikachu','Static');[fa,fb]=fight(A,Bp);six();use(fa,fb,'Tackle',3);res.static=fa.st.includes('par')&&B().log.some(l=>/Static/.test(l));S.battle=null;
+      A=mk('Ninjask','Speed Boost');Bp=mk('Machop','');[fa,fb]=fight(A,Bp);ACT.bround();res.spb=fa.mod[1]===1&&B().remind.items.join(' ').includes('Speed Boost');S.battle=null;
+      A=mk('Machop','Guts');[fa,fb]=fight(A,Bp);const s0=bEff(fa).at[0];fa.st.push('b1');res.guts=bEff(fa).at[0]===s0+2;S.battle=null;
+    }finally{Math.random=R;ui.act=null;S.battle=null;S.saved=S.saved.filter(P=>!['Pikachu','Pidgeotto','Gyarados','Machop','Pelipper','Gastly','Ninjask'].includes(MON[P.m].n)||P.nick)}
+    return res});
+  ok(fx.par&&fx.dice,'Chance Dice tirati da soli: con un 6 la Paralisi di Thunderbolt si applica');
+  ok(fx.nopar,'Chance Dice senza 6: nessun effetto');
+  ok(fx.imm,'immunità di tipo: un Elettro non viene paralizzato');
+  ok(fx.self,'effetto sicuro su sé: Swords Dance +2 Strength');
+  ok(fx.intim&&fx.intimEnd,'Intimidate all’entrata (−1 Strength) e fine dell’effetto quando esce');
+  ok(fx.rain,'Drizzle attiva la pioggia all’entrata');
+  ok(fx.lev,'Levitate: immune alle mosse Terra');
+  ok(fx.static,'Static: il contatto può paralizzare l’attaccante');
+  ok(fx.spb,'Speed Boost a fine round, con avviso');
+  ok(fx.guts,'Guts: +2 Strength con uno stato alterato');
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});
