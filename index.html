@@ -73,6 +73,10 @@ textarea{min-height:76px;resize:vertical}
 .tag{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12.5px;white-space:nowrap}
 .pip{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink);display:inline-block;background:linear-gradient(var(--pc) 0 46%,var(--ink) 46% 56%,#fff 56%);flex:none}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
+mark{background:#ffe066;color:#1a1a1a;border-radius:3px;padding:0 1px}
+.mtext{font-size:15px;line-height:1.55;overflow-wrap:anywhere}.mtext p{margin:0 0 .8em}
+.mpdf img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+.mbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mbar b{flex:1;text-align:center;min-width:120px}
 .seg button{border:1px solid var(--line);background:var(--sunk);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;min-height:34px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
@@ -309,7 +313,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.42</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.43</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -362,7 +366,7 @@ let svT=0;function saveSoon(){clearTimeout(svT);svT=setTimeout(save,400)}
 addEventListener('pagehide',()=>{if(svT)save()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&svT)save()});
 function save(quiet){clearTimeout(svT);svT=0;mem=S;if(S&&!quiet)S.modAt=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));if(save.err){save.err=0;try{render(true)}catch(_){}}}catch(e){if(!save.err){save.err=1;try{toast('Salvataggio non riuscito: spazio esaurito. Fai subito un backup!');render(true)}catch(_){}}}if(window.TAV)TAV.soon()}
 let S=load()||null;
-const ui={bt:{side:'A',src:'saved',q:'',rk:-1,open:null},act:null,ga:{a:-1,rk:-1,n:0},di:{q:'',c:''},dp:{q:'',c:''},gr:{fg:null,q:''},dx:{f:'s',q:''},mart:{to:null,q:{}},dmode:'edit',tv:'pg',tab:'genera',gen:{mode:'mon',n:1,batch:[],sel:0,q:'',mi:null,rk:null,style:'bal',f:{type:'',reg:'',stage:'',hab:'',rare:false,low:false},cur:null,target:'saved'},gi:{cat:'',max:'',n:3,rare:false,res:[]},db:{kind:'mon',q:'',type:'',cat:'',lim:50},gl:{q:'',d1:'',d2:''},stack:[],arm:null};
+const ui={bt:{side:'A',src:'saved',q:'',rk:-1,open:null},act:null,ga:{a:-1,rk:-1,n:0},di:{q:'',c:''},dp:{q:'',c:''},gr:{fg:null,q:''},dx:{f:'s',q:''},mart:{to:null,q:{}},dmode:'edit',tv:'pg',tab:'genera',gen:{mode:'mon',n:1,batch:[],sel:0,q:'',mi:null,rk:null,style:'bal',f:{type:'',reg:'',stage:'',hab:'',rare:false,low:false},cur:null,target:'saved'},gi:{cat:'',max:'',n:3,rare:false,res:[]},db:{kind:'mon',q:'',type:'',cat:'',lim:50},gl:{q:'',d1:'',d2:'',v:''},mn:{q:'',pg:0,mode:'txt',lim:40},stack:[],arm:null};
 
 /* ---------- regole di calcolo ---------- */
 function mvOf(ref){return typeof ref==='number'?MV[ref]:null}
@@ -1453,10 +1457,80 @@ const GL=[
 ];
 function tcH(){const g=ui.gl;return `<div class="row">${selectH('d1','gd:d1',g.d1,[['','Tipo difensore']].concat(TY.map(t=>[t,TYIT[t]])),'Calcola debolezze')}${selectH('d2','gd:d2',g.d2,[['','Secondo tipo']].concat(TY.map(t=>[t,TYIT[t]])),'Secondo tipo')}</div>${g.d1?defH([g.d1,g.d2]):'<p class="small muted">Scegli un tipo per vedere cosa lo colpisce di più.</p>'}`}
 function glList(){const k=key(ui.gl.q);const r=GL.filter(x=>!k||key(x[0]+x[2].replace(/<[^>]+>/g,' ')).includes(k));if(!r.length)return '<p class="muted">Nessuna regola trovata.</p>';
-  const row=x=>`<details class="gl"${k||x[0]==='Efficacia dei tipi'?' open':''}><summary><span>${x[0]}</span><small>${x[1]}</small></summary><div class="gb">${x[2]}</div></details>`;
+  const row=x=>{const m=/(\d{1,3})/.exec(x[1]||'');return `<details class="gl"${k||x[0]==='Efficacia dei tipi'?' open':''}><summary><span>${x[0]}</span><small>${x[1]}</small></summary><div class="gb">${x[2]}${m?`<p><button class="btn sm ghost" data-a="mnopen" data-i="${m[1]}">Leggi nel manuale da p. ${m[1]}</button></p>`:''}</div></details>`};
   const g=r.filter(x=>x[3]==='g'),o=r.filter(x=>x[3]!=='g');
   return (g.length?`<h3>Guide passo passo</h3>${g.map(row).join('')}`:'')+(g.length&&o.length?'<h3>Regole essenziali</h3>':'')+o.map(row).join('')}
-function vGl(){return `<h2>Regole</h2><div class="row"><div class="field"><label for="glq">Cerca nel glossario</label><input id="glq" type="search" data-i="glq" value="${esc(ui.gl.q)}" placeholder="Es. critico, cattura, veleno" autocomplete="off"></div></div><div id="gll" style="display:flex;flex-direction:column;gap:8px">${glList()}</div><p class="note">Riassunti scritti per il tavolo: per i casi limite vale il manuale alle pagine indicate.</p>`}
+const glTabs=()=>`<div class="seg" style="margin-bottom:10px"><button data-a="glv" data-i="" aria-pressed="${ui.gl.v!=='man'}">Regole dell’app</button><button data-a="glv" data-i="man" aria-pressed="${ui.gl.v==='man'}">Manuale completo</button></div>`;
+/* ---------- manuale: testo per tutti + pagine originali dal PDF salvato sul dispositivo ---------- */
+const MAN={d:null,n:null,pr:null,err:'',pdf:undefined,doc:null,np:0,tok:0,t:0,busy:false};
+const mn1=c=>c.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function mnorm(t){const a=mn1(t);if(a.length===t.length)return a;let o='';for(const c of t){const n=mn1(c);o+=n.length===c.length?n:c}return o}
+function manLoad(){if(MAN.d)return Promise.resolve(MAN.d);if(MAN.pr)return MAN.pr;MAN.err='';
+  MAN.pr=fetch('manuale.json').then(r=>{if(!r.ok)throw new Error('errore '+r.status);return r.json()}).then(o=>{MAN.d=o;MAN.n=o.p.map(mnorm);MAN.pr=null;manRefresh();return o})
+    .catch(e=>{MAN.pr=null;MAN.err=navigator.onLine===false?'sei offline: aprilo una volta con internet e poi resterà disponibile':e.message;manRefresh()});
+  if(MAN.pdf===undefined){MAN.pdf=null;IDB.get('__manuale').then(b=>{if(b){MAN.pdf=b;manRefresh()}}).catch(()=>{})}
+  return MAN.pr}
+const manShown=()=>ui.tab==='regole'&&ui.gl.v==='man';
+function manRefresh(){if(manShown()){const el=$('#mnl');if(el){el.innerHTML=manBody();manAfter()}else render(true)}}
+/* termini di gioco italiani → inglese del manuale */
+const MDIC={ustione:'burn',bruciatura:'burn',veleno:'poison',avvelenamento:'poison',avvelenato:'poison',paralisi:'paralysis',paralizzato:'paralysis',congelamento:'frozen',congelato:'frozen',sonno:'sleep',addormentato:'sleep',confusione:'confusion',confuso:'confusion',infatuazione:'infatuat',tentennamento:'flinch',
+  cattura:'catch',catturare:'catch',evoluzione:'evolution',evolvere:'evolve',mossa:'move',mosse:'moves',abilita:'abilit',allenatore:'trainer',allenatori:'trainers',rango:'rank',ranghi:'ranks',danno:'damage',danni:'damage',precisione:'accuracy',schivata:'evasion',schivare:'evasion',scontro:'clash',iniziativa:'initiative',
+  meteo:'weather',pioggia:'rain',sole:'sunny',neve:'snow',grandine:'hail',sabbia:'sandstorm','tempesta di sabbia':'sandstorm',tifone:'typhoon',vento:'wind',felicita:'happiness',amicizia:'happiness',lealta:'loyalty',disobbedienza:'disobedien',legame:'bond',legami:'bonds',
+  cura:'heal',cure:'heal',curare:'heal',pozione:'potion',oggetto:'item',oggetti:'items',natura:'nature',nature:'natures',critico:'critical',svenimento:'faint',esausto:'faint',letale:'lethal',dolore:'pain',azione:'action',azioni:'actions',reazione:'reaction',turno:'turn',round:'round',
+  forza:'strength',destrezza:'dexterity',vitalita:'vitality',speciale:'special',intuito:'insight',difesa:'defense',bersaglio:'target',bersagli:'targets',copertura:'cover',cambio:'switch',sostituzione:'switch',fuga:'flee',fuggire:'flee',allenamento:'training',addestramento:'training',
+  'punti allenamento':'training points',ricompensa:'reward',ricompense:'rewards',denaro:'money',palestra:'gym',medaglia:'badge',medaglie:'badges',lega:'league',campione:'champion',rivale:'rival',orda:'horde',leggendario:'legendary',leggendari:'legendary',megaevoluzione:'mega evolution',teracristal:'terastal',dinamax:'dynamax',
+  tipo:'type',tipi:'types',efficacia:'effective',immune:'immune',immunita:'immun',stato:'status',stati:'status',campo:'terrain',schermo:'screen',scudo:'shield',ricarica:'recharge',carica:'charge',contraccolpo:'recoil',trappola:'trap',bloccato:'block',suono:'sound',polvere:'powder',pensione:'day-care',uovo:'egg',uova:'egg'};
+function manTerms(q){q=mnorm(q.trim());if(!q)return [];const out=[];q=q.replace(/"([^"]+)"/g,(_,x)=>{out.push([x.trim()]);return ' '});
+  if(MDIC[q.trim()]&&!out.length)return [[q.trim(),MDIC[q.trim()]]];
+  q.split(/\s+/).filter(w=>w.length>=2).forEach(w=>out.push(MDIC[w]?[w,MDIC[w]]:[w]));return out.filter(g=>g[0])}
+function manFind(q){const T=manTerms(q);if(!T.length||!MAN.n)return {T,R:[]};const R=[];
+  MAN.n.forEach((t,i)=>{let h=0,first=-1;for(const g of T){let c=0,f=-1;for(const a of g){let j=t.indexOf(a);if(j>=0&&(f<0||j<f))f=j;while(j>=0){c++;j=t.indexOf(a,j+a.length)}}if(!c)return;h+=c;if(first<0)first=f}R.push({pg:i+1,h,first})});return {T,R}}
+function manHl(o,n,alts){const rg=[];alts.forEach(a=>{if(!a)return;let j=n.indexOf(a);while(j>=0){rg.push([j,j+a.length]);j=n.indexOf(a,j+a.length)}});rg.sort((x,y)=>x[0]-y[0]);
+  let h='',k=0;for(const [a,b] of rg){if(a<k)continue;h+=esc(o.slice(k,a))+'<mark>'+esc(o.slice(a,b))+'</mark>';k=b}return h+esc(o.slice(k))}
+function manSec(pg){const T=MAN.d.toc;let c='',s='';for(const x of T){if(x[2]>pg)break;if(x[0]===0){c=x[1];s=''}else s=x[1]}return {c,s}}
+function manSnip(r,alts){const o=MAN.d.p[r.pg-1],n=MAN.n[r.pg-1];let a=Math.max(0,r.first-70),b=Math.min(o.length,r.first+170);
+  if(a>0){const sp=o.indexOf(' ',a);if(sp>0&&sp<r.first)a=sp+1}if(b<o.length){const sp=o.lastIndexOf(' ',b);if(sp>r.first)b=sp}
+  return (a>0?'… ':'')+manHl(o.slice(a,b),n.slice(a,b),alts).replace(/\n+/g,' · ')+(b<o.length?' …':'')}
+function manPdfCard(){const b=MAN.pdf;return `<details class="gl"${ui.mn.pdfo?' open':''}><summary><span>Pagine originali con le immagini</span><small>${b?'PDF caricato':'facoltativo'}</small></summary><div class="gb">
+  ${b?`<p>Il PDF del manuale è salvato su questo dispositivo (${Math.round(b.size/1048576)} MB). Aprendo una pagina puoi passare da <b>Testo</b> a <b>Pagina originale</b>.</p>${MAN.np&&MAN.np!==MAN.d.p.length?`<p class="note">Questo PDF ha ${MAN.np} pagine invece di ${MAN.d.p.length}: forse è un’altra edizione e le pagine potrebbero non corrispondere al testo.</p>`:''}<button class="btn sm" data-a="mnpdfdel">${ui.arm==='mnpdf'?'Tocca ancora: togli il PDF':'Togli il PDF da questo dispositivo'}</button>`
+  :`<p>Il testo del manuale è già qui per tutti. Se hai il <b>PDF del Corebook 3.0</b> su questo dispositivo, caricalo una volta per vedere anche le pagine originali, con immagini e tabelle.</p><p class="small muted">Resta solo su questo dispositivo: non va su GitHub, nei backup né nella sincronizzazione. Va caricato su ogni dispositivo dove lo vuoi.</p>
+  ${MAN.busy?'<p class="small">Salvataggio del PDF…</p>':'<label class="btn">Carica il PDF del manuale<input type="file" accept=".pdf,application/pdf" data-c="mnfile" hidden></label>'}`}</div></details>`}
+function manBody(){const m=ui.mn;
+  if(!MAN.d)return MAN.err?`<p class="note">Manuale non caricato: ${esc(MAN.err)}.</p><button class="btn" data-a="mnretry">Riprova</button>`:'<p class="muted">Caricamento del manuale…</p>';
+  const N=MAN.d.p.length;
+  if(m.pg){const pg=Math.min(Math.max(1,m.pg),N),sec=manSec(pg),T=manTerms(m.q),alts=T.flat(),o=MAN.d.p[pg-1];
+    const nav=`<div class="mbar"><button class="btn sm" data-a="mnpg" data-i="${pg-1}" ${pg<=1?'disabled':''} aria-label="Pagina precedente">◀</button><b>Pagina ${pg} di ${N}</b><button class="btn sm" data-a="mnpg" data-i="${pg+1}" ${pg>=N?'disabled':''} aria-label="Pagina successiva">▶</button></div>`;
+    const body=m.mode==='pdf'&&MAN.pdf?'<div id="mpdf" class="mpdf"><p class="muted">Caricamento della pagina originale…</p></div>'
+      :o.trim()?`<div class="mtext"><p>${manHl(o,MAN.n[pg-1],alts).replace(/\n{2,}/g,'</p><p>').replace(/\n/g,'<br>')}</p></div>`
+      :`<p class="muted">Questa pagina contiene solo immagini.${MAN.pdf?' Passa a “Pagina originale” per vederla.':''}</p>`;
+    return `<div class="row"><button class="btn sm ghost" data-a="mnback">← ${m.q.trim()?'Risultati':'Indice'}</button><div class="field" style="max-width:130px"><label for="mngo">Vai a pagina</label><input id="mngo" type="number" inputmode="numeric" min="1" max="${N}" data-c="mngo" value="${pg}"></div></div>
+      <p class="small muted">${esc(sec.c)}${sec.s?' · '+esc(sec.s):''}</p>
+      ${MAN.pdf?`<div class="seg" style="margin-bottom:8px"><button data-a="mnmode" data-i="txt" aria-pressed="${m.mode!=='pdf'}">Testo</button><button data-a="mnmode" data-i="pdf" aria-pressed="${m.mode==='pdf'}">Pagina originale</button></div>`:''}
+      ${nav}${body}${nav}${m.mode==='pdf'&&MAN.pdf&&alts.length?'<p class="small muted">Le parole cercate sono evidenziate nella versione Testo.</p>':''}`}
+  if(m.q.trim()){const {T,R}=manFind(m.q);const tr=T.filter(g=>g.length>1).map(g=>g[0]+' → '+g[1]);
+    if(!T.length)return '<p class="muted">Scrivi almeno 2 lettere.</p>';
+    const alts=T.flat();
+    return `<p class="small muted">${R.length?`<b>${R.length}</b> ${R.length===1?'pagina':'pagine'}`:'Nessuna pagina'} con ${T.length>1?'tutte le parole cercate':'“'+esc(m.q.trim())+'”'}${tr.length?' · cerco anche: '+esc(tr.join(', ')):''}.</p>
+      ${R.length?`<div class="list">${R.slice(0,m.lim).map(r=>{const sc=manSec(r.pg);return `<button class="item" data-a="mnres" data-i="${r.pg}"><span class="grow"><span class="t">p. ${r.pg} · ${esc(sc.s||sc.c)}</span><br><span class="small muted">${manSnip(r,alts)}</span></span><span class="small muted">${r.h}×</span></button>`}).join('')}</div>${R.length>m.lim?`<button class="btn" data-a="mnmore">Mostra altre ${Math.min(40,R.length-m.lim)}</button>`:''}`
+      :'<p class="small muted">Il manuale è in inglese: prova con la parola inglese (es. burn, catch, evolution). I termini di gioco più comuni in italiano vengono tradotti da soli.</p>'}${manPdfCard()}`}
+  const ch=MAN.d.toc.filter(x=>x[0]===0);
+  return `<p class="small muted">Testo completo del Pokérole Corebook 3.0 (${N} pagine, in inglese). Cerca una parola o apri un capitolo. Puoi cercare anche in italiano i termini di gioco più comuni.</p>
+    ${ch.map((c,i)=>{const end=i+1<ch.length?ch[i+1][2]:N+1,sub=MAN.d.toc.filter(x=>x[0]===1&&x[2]>=c[2]&&x[2]<end);return `<details class="gl"><summary><span>${esc(c[1])}</span><small>p. ${c[2]}</small></summary><div class="gb"><div class="list"><button class="item" data-a="mnres" data-i="${c[2]}"><span class="grow t">Inizio del capitolo</span><span class="small muted">p. ${c[2]}</span></button>${sub.map(x=>`<button class="item" data-a="mnres" data-i="${x[2]}"><span class="grow">${esc(x[1])}</span><span class="small muted">p. ${x[2]}</span></button>`).join('')}</div></div></details>`}).join('')}
+    ${manPdfCard()}`}
+function manAfter(){if(!manShown()||!ui.mn.pg)return;if(ui.mn.mode==='pdf'&&MAN.pdf)manDraw();else if(ui.mn.jump){ui.mn.jump=false;const k=$('#mnl mark');if(k)k.scrollIntoView({block:'center'})}}
+async function manDoc(){if(MAN.doc)return MAN.doc;const lib=await import(new URL('vendor/pdfjs/pdf.min.mjs',location.href).href);
+  lib.GlobalWorkerOptions.workerSrc=new URL('vendor/pdfjs/pdf.worker.min.mjs',location.href).href;const b=MAN.pdf;
+  const head=new Uint8Array(await b.slice(0,Math.min(b.size,262144)).arrayBuffer());const tr=new lib.PDFDataRangeTransport(b.size,head);
+  tr.requestDataRange=(a,e)=>{b.slice(a,e).arrayBuffer().then(x=>tr.onDataRange(a,new Uint8Array(x)))};
+  MAN.doc=await lib.getDocument({range:tr,length:b.size,rangeChunkSize:262144,disableAutoFetch:true,disableStream:true,isEvalSupported:false}).promise;MAN.np=MAN.doc.numPages;return MAN.doc}
+async function manDraw(){const box=$('#mpdf');if(!box)return;const pg=ui.mn.pg,tok=++MAN.tok;
+  try{const doc=await manDoc();if(tok!==MAN.tok)return;if(pg>doc.numPages){box.innerHTML=`<p class="note">Il PDF caricato ha solo ${doc.numPages} pagine.</p>`;return}
+    const page=await doc.getPage(pg),v0=page.getViewport({scale:1}),w=Math.max(320,box.clientWidth||600),dpr=Math.min(2,window.devicePixelRatio||1),v=page.getViewport({scale:w/v0.width*dpr});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);await page.render({canvasContext:c.getContext('2d'),viewport:v}).promise;if(tok!==MAN.tok)return;
+    const u=c.toDataURL('image/jpeg',0.85);const b2=$('#mpdf');if(b2)b2.innerHTML=`<img src="${u}" alt="Pagina ${pg} del manuale" data-zoom>`}
+  catch(e){const b2=$('#mpdf');if(b2&&tok===MAN.tok)b2.innerHTML=`<p class="note">Pagina originale non disponibile (${esc(e.message||String(e))}). Il testo resta disponibile.</p>`}}
+function vMan(){manLoad();return `<h2>Regole</h2>${glTabs()}<div class="row"><div class="field"><label for="mq">Cerca nel manuale</label><input id="mq" type="search" data-i="mq" value="${esc(ui.mn.q)}" placeholder="Es. burn, catch, ustione, &quot;lethal damage&quot;" autocomplete="off"></div></div><div id="mnl" style="display:flex;flex-direction:column;gap:8px">${manBody()}</div>`}
+function vGl(){if(ui.gl.v==='man')return vMan();return `<h2>Regole</h2>${glTabs()}<div class="row"><div class="field"><label for="glq">Cerca nel glossario</label><input id="glq" type="search" data-i="glq" value="${esc(ui.gl.q)}" placeholder="Es. critico, cattura, veleno" autocomplete="off"></div></div><div id="gll" style="display:flex;flex-direction:column;gap:8px">${glList()}</div><p class="note">Riassunti scritti per il tavolo: per i casi limite vale il manuale alle pagine indicate.</p>`}
 
 
 /* ---------- assistente di battaglia ---------- */
@@ -2094,7 +2168,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.42',APPD='5 dicembre 2026';
+const APPV='1.43',APPD='10 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2147,7 +2221,7 @@ function render(keep){
   $('#sheet').innerHTML=sheetH(keep);
   const tc=$('#tc');if(tc)tc.innerHTML=tcH();
   if(keep){mn.scrollTop=mt;const s2=$('#sb');if(s2)s2.scrollTop=st}else mn.scrollTop=0;
-  hsync();
+  hsync();if(ui.tab==='regole')manAfter();
 }
 /* tasto Indietro di Android e del browser: chiude le schede aperte */
 let HD=0;
@@ -2495,6 +2569,15 @@ const ACT={
   dschx(){const e=curDent();if(!e)return;e.sched=null;save();render(true)},
   async dimp(){try{const c=ghCfg(),h={Accept:'application/vnd.github.raw+json'};if(c.tok)h.Authorization='Bearer '+c.tok;const r=await fetch('https://api.github.com/repos/'+ghRepo()+'/contents/diario.json',{headers:h,cache:'no-store'});if(!r.ok)throw new Error(ghErr(r.status));const o=await r.json();let n=0;(o.voci||[]).forEach(v=>{if(!S.diary.some(e=>e.id===v.id)){S.diary.push(Object.assign({pub:true},v));n++}});save();render(true);toast(n?n+' voci recuperate':'Nessuna voce nuova')}catch(e){toast('Non riesco a leggere il diario pubblicato: '+e.message)}},
   ghtest(){if(!ghCfg().tok){toast('Incolla prima la chiave');return}verifyKey(false)},
+  glv(d){ui.gl.v=d.i;render()},
+  mnopen(d){ui.tab='regole';ui.gl.v='man';ui.mn.pg=+d.i||1;ui.mn.q='';ui.stack=[];render()},
+  mnres(d){ui.mn.pg=+d.i||1;ui.mn.jump=!!ui.mn.q.trim();$('#main').scrollTop=0;manRefresh()},
+  mnpg(d){const n=+d.i;if(!MAN.d||n<1||n>MAN.d.p.length)return;ui.mn.pg=n;manRefresh();$('#main').scrollTop=0},
+  mnback(){ui.mn.pg=0;manRefresh();$('#main').scrollTop=0},
+  mnmode(d){ui.mn.mode=d.i;manRefresh()},
+  mnmore(){ui.mn.lim+=40;manRefresh()},
+  mnretry(){MAN.err='';manLoad();manRefresh()},
+  mnpdfdel(){if(ui.arm!=='mnpdf'){ui.arm='mnpdf';ui.mn.pdfo=true;manRefresh();return}ui.arm=null;IDB.del('__manuale');try{MAN.doc&&MAN.doc.destroy()}catch(e){}MAN.doc=null;MAN.pdf=null;MAN.np=0;ui.mn.mode='txt';toast('PDF tolto da questo dispositivo');manRefresh()},
   dkind(d){ui.db={kind:d.i,q:'',type:'',cat:'',lim:50};render()},
   dgo(d){ui.db={kind:d.i,q:ui.db.q,type:'',cat:'',lim:50};render()},
   dmore(){ui.db.lim+=50;$('#dbl').innerHTML=dbList()},
@@ -2523,6 +2606,7 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)retur
   else if(k==='bq'){ui.bt.q=t.value;$('#bsug').innerHTML=bSug()}
   else if(k==='gimax'){ui.gi.max=t.value}
   else if(k==='dq'){ui.db.q=t.value;ui.db.lim=50;$('#dbl').innerHTML=dbList()}
+  else if(k==='mq'){ui.mn.q=t.value;ui.mn.pg=0;ui.mn.lim=40;clearTimeout(MAN.t);MAN.t=setTimeout(manRefresh,180)}
   else if(k==='glq'){ui.gl.q=t.value;$('#gll').innerHTML=glList();const tc=$('#tc');if(tc)tc.innerHTML=tcH()}
   else if(k.startsWith('tf:')){const tr=curTrainer();if(tr){const f=k.slice(3);tr[f]=f==='cash'?(parseInt(t.value,10)||0):t.value;saveSoon()}}
   else if(k.startsWith('de:')){const e=curDent();if(e){e[k.slice(3)]=t.value;e.u=Date.now();saveSoon();if(k==='de:t'){const h=document.querySelector('.sheet header h2');if(h)h.textContent=t.value||'Nuova voce'}}}
@@ -2551,6 +2635,14 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)retur
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset.c;if(!k)return;const v=t.value;
   if(k.startsWith('gf:')){ui.gen.f[k.slice(3)]=v;render(true)}
   else if(k==='gtarget'){ui.gen.target=v}
+  else if(k==='mngo'){const n=parseInt(v,10);if(MAN.d&&n>=1&&n<=MAN.d.p.length){ui.mn.pg=n;manRefresh()}else toast('Pagina da 1 a '+(MAN.d?MAN.d.p.length:641))}
+  else if(k==='mnfile'){const f=t.files&&t.files[0];t.value='';if(!f)return;(async()=>{
+    try{const h=await f.slice(0,5).text();if(!h.startsWith('%PDF')){toast('Il file scelto non è un PDF');return}}catch(e){}
+    MAN.busy=true;ui.mn.pdfo=true;manRefresh();try{MAN.doc&&MAN.doc.destroy()}catch(e){}MAN.doc=null;MAN.np=0;
+    let kept=true;try{await IDB.put('__manuale',f);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}catch(e){kept=false}
+    MAN.pdf=f;MAN.busy=false;
+    try{await manDoc()}catch(e){MAN.pdf=null;if(kept)IDB.del('__manuale');toast('PDF non leggibile: '+(e.message||e));manRefresh();return}
+    toast(kept?'PDF del manuale salvato su questo dispositivo':'Il dispositivo non ha permesso di salvarlo: resta caricato finché non chiudi l’app');manRefresh()})()}
   else if(k==='impto'){ui.impto=v}
   else if(k==='dsch'){ui.dsch=v}
   else if(k==='swmv'&&ui.sw){ui.sw.mv=t.checked;render(true)}
