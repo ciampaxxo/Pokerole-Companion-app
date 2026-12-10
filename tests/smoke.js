@@ -461,6 +461,11 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   ok(fx.static,'Static: il contatto può paralizzare l’attaccante');
   ok(fx.spb,'Speed Boost a fine round, con avviso');
   ok(fx.guts,'Guts: +2 Strength con uno stato alterato');
+  // traguardi: si spuntano a mano anche quelli che l'app rileva da sola
+  const ac=await pg.evaluate(()=>{const t={id:'tt',pg:true,name:'Prova',rk:1,team:[],box:[],ach:{},badges:0,dex:{s:[],c:[]},at:[1,1,1,1,1],so:[1,1,1,1,1],sk:{}};S.trainers.push(t);ui.stack=[{k:'trainer',i:t.id}];render();
+    const h0=achH(t);ACT.tach({k:'evo'});ACT.tach({k:'b1'});ACT.tach({k:'max'});const h1=achH(t);ACT.tach({k:'b1'});const h2=achH(t);
+    S.trainers=S.trainers.filter(x=>x!==t);ui.stack=[];render();return {h0:h0.includes('0/3'),all:h1.includes('3/3')&&h1.includes('data-a="tup"')&&h1.includes('spuntato a mano'),undo:h2.includes('2/3')}});
+  ok(ac.h0&&ac.all&&ac.undo,'traguardi spuntabili a mano (anche quelli automatici) e si possono togliere');
   // salvataggio ritardato mentre si scrive
   const sv=await pg.evaluate(async()=>{const t=S.trainers[0];ui.stack=[{k:'trainer',i:t.id}];render();const el=document.getElementById('tno');el.value='prova note';el.dispatchEvent(new Event('input',{bubbles:true}));
     const before=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;await new Promise(r=>setTimeout(r,600));const after=JSON.parse(localStorage.getItem(SKEY)).trainers[0].notes;ui.stack=[];render();return {before,after}});

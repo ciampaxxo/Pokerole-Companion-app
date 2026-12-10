@@ -320,7 +320,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.46</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.47</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -960,9 +960,10 @@ const ACHS={1:[['lic','Ottenere la licenza da allenatore'],['first','Ricevere il
  5:[['top8','Arrivare tra i primi 8 al torneo della Lega'],['ace','Catturare un Pokémon di rango Ace',t=>(t.cmax||0)>=5],['s80','Vedere almeno 80 specie',t=>dexOf(t).s.size>=80]],
  6:[['vr','Superare la Via Vittoria'],['rival','Sconfiggere il rivale'],['s150','Trovare e studiare almeno 150 specie',t=>dexOf(t).s.size>=150]],
  7:[['e4','Sconfiggere tutti i Superquattro'],['champ','Sconfiggere il Campione']]};
-function achH(t){const r=t.rk+1;if(r>7)return '<div class="card"><h3>Traguardi</h3><p class="small muted">Ha raggiunto il rango più alto.</p></div>';const L=ACHS[r],ok=L.map(a=>a[2]?!!a[2](t):!!(t.ach&&t.ach[a[0]])),all=ok.every(Boolean);
-  return `<div class="card"><h3>Traguardi per diventare ${RK[r]}</h3>${L.map((a,k)=>a[2]?`<div class="ach"><b class="ck${ok[k]?' on':''}">${ok[k]?'✓':''}</b><span>${a[1]} <span class="small muted">(automatico)</span></span></div>`:`<div class="ach"><button data-a="tach" data-k="${a[0]}"><b class="ck${ok[k]?' on':''}">${ok[k]?'✓':''}</b><span>${a[1]}</span></button></div>`).join('')}
-  ${all?`<button class="btn pri" data-a="tup">Sali a ${RK[r]}</button>`:'<p class="small muted">Sono i traguardi suggeriti dal manuale: puoi sempre alzare il rango a mano dal menu Rango.</p>'}</div>`}
+function achH(t){const r=t.rk+1;if(r>7)return '<div class="card"><h3>Traguardi</h3><p class="small muted">Ha raggiunto il rango più alto.</p></div>';const L=ACHS[r],man=t.ach||{};
+  const au=L.map(a=>!!(a[2]&&a[2](t))),ok=L.map((a,k)=>au[k]||!!man[a[0]]),all=ok.every(Boolean),n=ok.filter(Boolean).length;
+  return `<div class="card"><h3>Traguardi per diventare ${RK[r]} <span class="small muted">${n}/${L.length}</span></h3>${L.map((a,k)=>`<div class="ach"><button data-a="tach" data-k="${a[0]}" aria-pressed="${ok[k]}"><b class="ck${ok[k]?' on':''}">${ok[k]?'✓':''}</b><span>${a[1]}${au[k]?' <span class="small muted">(rilevato dall’app)</span>':man[a[0]]?' <span class="small muted">(spuntato a mano)</span>':a[2]?' <span class="small muted">(si spunta da solo, o toccalo per segnarlo)</span>':''}</span></button></div>`).join('')}
+  ${all?`<button class="btn pri" data-a="tup">Sali a ${RK[r]}</button>`:'<p class="small muted">Tocca un traguardo per spuntarlo quando lo raggiungi. Sono quelli suggeriti dal manuale: il master può sempre alzare il rango a mano dal menu Rango.</p>'}</div>`}
 function sDex(t){const D=dexOf(t),q=key(ui.dx.q),f=ui.dx.f,nxt=SEEN.find((n,r)=>r>t.rk&&n>0)||0;
   let L;if(q)L=DEXN.filter(i=>key(MON[i].n+' '+MON[i].num).includes(q)).slice(0,40);else L=DEXN.filter(i=>f==='c'?D.c.has(MON[i].num):D.s.has(MON[i].num));
   return `<div class="card"><div class="row"><div class="grow"><b class="big">${D.s.size}</b> <span class="muted">viste</span> · <b class="big">${D.c.size}</b> <span class="muted">catturate</span></div></div>
@@ -2372,7 +2373,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.46',APPD='10 dicembre 2026';
+const APPV='1.47',APPD='10 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2626,7 +2627,7 @@ const ACT={
   govr(d){const c=growTop(),P=c.P,ref=/^\d+$/.test(d.i)?+d.i:d.i;if(P.ovr!=null){const j=P.mv.findIndex(r=>String(r)===String(P.ovr));if(j>=0){P.mv.splice(j,1)}}if(learnMove(c,ref,+d.n,'in Over-Rank'))P.ovr=ref,save()},
   gretr(){const c=growTop(),P=c.P,cost=RETR[P.rk];if((P.tp||0)<cost)return;P.tp-=cost;save();ui.stack.pop();const top=ui.stack[ui.stack.length-1];if(top&&top.k==='inst')top.edit=true;toast('Ri-allenamento: ridistribuisci i punti');render()},
   tbadge(d){const t=curTrainer();t.badges=clamp((t.badges||0)+(+d.d),0,16);save();render(true)},
-  tach(d){const t=curTrainer();t.ach=t.ach||{};t.ach[d.k]=!t.ach[d.k];save();render(true)},
+  tach(d){const t=curTrainer();t.ach=t.ach||{};const A=(ACHS[t.rk+1]||[]).find(x=>x[0]===d.k);if(A&&A[2]&&A[2](t)&&!t.ach[d.k]){toast('Questo traguardo l’app lo vede già raggiunto');return}t.ach[d.k]=!t.ach[d.k];save();render(true)},
   tup(){const t=curTrainer(),before=martTier();if(t.rk<7){t.rk++;save();toast((t.name||'Il giocatore')+' sale a '+RK[t.rk]+(martTier()>before?' · il Pokémart ha nuovi articoli!':''));render(true)}},
   theal(){if(ui.arm!=='theal'){ui.arm='theal';render(true);return}ui.arm=null;const t=curTrainer();healTrainer(t);save();toast('Squadra di '+(t.name||'')+' curata');render(true)},
   healall(){if(ui.arm!=='healall'){ui.arm='healall';render(true);return}ui.arm=null;pgs().forEach(healTrainer);save();toast('Tutte le squadre sono in forma');render(true)},
