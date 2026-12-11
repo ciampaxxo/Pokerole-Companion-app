@@ -493,13 +493,13 @@ const painOf=(now,max)=>now<=0?0:now<=1&&max>1?2:now<=Math.floor(max/2)?1:0;
 function hpRow(now,max,act,arg){return `<div class="hp"><b class="num">HP ${now}/${max}</b><div class="bar"><i class="${['','p1','p2'][painOf(now,max)]}" style="width:${max?100*now/max:0}%"></i></div>${stepper(act,arg||'','')}</div>`}
 function willRow(now,max,act,arg){return `<div class="hp"><b class="num">Will ${now}/${max}</b><div class="bar"><i style="width:${max?100*now/max:0}%;background:var(--add)"></i></div>${stepper(act,arg||'','')}</div>`}
 function stepper(act,arg,val){return `<span class="step"><button data-a="${act}" data-k="${esc(arg)}" data-d="-1" aria-label="Meno">−</button><b>${val}</b><button data-a="${act}" data-k="${esc(arg)}" data-d="1" aria-label="Più">+</button></span>`}
-function moveRow(ref,P,d,M,rk){
+function moveRow(ref,P,d,M,rk,x){x=x||{};
   const mv=mvOf(ref);
   if(!mv)return `<div class="mv"><div class="h">${rk!=null?rtag(rk):''}<span class="t">${esc(ref)}</span></div><div class="eff">Mossa non descritta nel Movedex del manuale.</div></div>`;
   let pools='';
   if(P){const a=accPool(mv,P,d),dm=dmgPool(mv,P,M);pools=`<div class="pool">Precisione ${a==null?esc(mv.a):a+' dadi <span class="muted">('+esc(mv.a)+')</span>'}${dm?' · Danno '+dm.n+' dadi'+(dm.stab?' con STAB':''):mv.c==='Support'?'':' · Danno '+esc(mv.d)}</div>`}
   else pools=`<div class="pool">Precisione ${esc(mv.a)} · Danno ${esc(mv.d)}</div>`;
-  return `<div class="mv"><div class="h">${rk!=null?`<i class="pip" title="${RK[rk]}" style="--pc:${RKCOL[rk]}"></i>`:''}<button class="n" data-a="open" data-k="move" data-i="${ref}">${esc(mv.n)}</button>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span></div>${pools}<div class="eff">${esc(mv.e)}</div></div>`;
+  return `<div class="mv"${x.dim?' style="opacity:.5"':''}><div class="h">${rk!=null?`<i class="pip" title="${RK[rk]}" style="--pc:${RKCOL[rk]}"></i>`:''}<button class="n" data-a="open" data-k="move" data-i="${ref}">${esc(mv.n)}</button>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span>${x.btn||''}</div>${pools}${x.line||''}<div class="eff">${esc(mv.e)}</div></div>`;
 }
 /* ---------- punti: base, punti guadagnati e budget del rango, uguali per allenatori e Pokémon ---------- */
 const LEG=(b,a)=>`<div class="legend"><span><i class="dot b"></i>${b}</span><span><i class="dot a"></i>${a}</span><span><i class="dot"></i>ancora possibile</span></div>`;
@@ -1654,14 +1654,12 @@ function vMyBattle(){const L=pgs(),s=pbS(),{t,P}=pbCur();
   ${bondLv(P)?`<div class="card">${bondCard(t,P,'pbbond',x.bu||{})}</div>`:''}
   <div class="card"><div class="row"><h3 class="grow">Mosse</h3><div class="field" style="max-width:150px"><label for="pbdef">Difesa del bersaglio</label><input id="pbdef" type="number" inputmode="numeric" data-i="pb:def" value="${esc(s.def)}" placeholder="se la sai"></div></div>
   <p class="small muted">Ogni mossa si usa una volta per round. ${def>0?'Il danno tiene conto della difesa '+def+'.':'Scrivi la Defense o Sp. Defense del bersaglio (se il master te la dice) per avere i dadi di danno esatti.'}</p>
-  ${P.mv.map(r=>{const mv=mvOf(r),used=x.used.some(u=>String(u)===String(r));if(!mv)return `<div class="mv"><div class="h"><span class="t">${esc(r)}</span></div></div>`;
-    const a=accPool(mv,Q,d),lm=mv.e.match(/Low Accuracy\s*(\d)/i),low=lm?+lm[1]:0,need=req+low+pain+cnf,hc=/High Critical/i.test(mv.e),dp=dmgPool(mv,Q,M);
-    const dice=dp?Math.max(1,dp.n-(def>0?def:0)):null;
-    return `<div class="mv"${used?' style="opacity:.5"':''}><div class="h"><button class="n" data-a="open" data-k="move" data-i="${r}">${esc(mv.n)}</button>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span><button class="btn sm${used?'':' pri'}" style="margin-left:auto" data-a="pbuse" data-i="${esc(r)}"${used||x.acts>=5||stop||hpNow<=0?' disabled':''}>${used?'Usata':'Usa'}</button></div>
-    ${x.cd&&String(x.cd.mv)===String(r)?`<div class="small"><b>Chance Dice:</b> ${esc(x.cd.t)} <span class="muted">(se la mossa va a segno; dillo al master)</span></div>`:mvFx(mv).some(g=>g.n)?`<div class="small muted">Ha effetti con Chance Dice: premendo Usa vengono tirati.</div>`:''}
-    <div class="pool">Precisione: <b>${a==null?esc(mv.a):a+' dadi'}</b>${a!=null?' <span class="muted">('+esc(mv.a)+')</span>':''} · servono <b>${need}</b> success${need===1?'o':'i'}${low?' (precisione bassa '+low+')':''}</div>
-    ${mv.c==='Support'?'':`<div class="pool">Danno: <b>${dice!=null?dice+' dadi':esc(mv.d)}</b>${dp?` <span class="muted">(${dp.n}${dp.stab?' con STAB':''}${def>0?' − difesa '+def:''})</span>`:''} · critico con ${need+(hc?2:3)} successi: +2 dadi</div>`}
-    <div class="eff">${esc(mv.e)}</div></div>`}).join('')}</div>
+  ${P.mv.map(r=>{const mv=mvOf(r),used=x.used.some(u=>String(u)===String(r)),rr=M.mv.find(y=>String(y[1])===String(r));if(!mv)return moveRow(r,Q,d,M,rr?rr[0]:null);
+    const lm=mv.e.match(/Low Accuracy\s*(\d)/i),low=lm?+lm[1]:0,need=req+low+pain+cnf,hc=/High Critical/i.test(mv.e),dp=dmgPool(mv,Q,M);
+    const dice=dp&&def>0?Math.max(1,dp.n-def):null;
+    const btn=`<button class="btn sm${used?'':' pri'}" style="margin-left:auto" data-a="pbuse" data-i="${esc(r)}"${used||x.acts>=5||stop||hpNow<=0?' disabled':''}>${used?'Usata':'Usa'}</button>`;
+    const line=`<div class="pool"><b>In lotta:</b> servono <b>${need}</b> success${need===1?'o':'i'}${low?' (precisione bassa '+low+')':''}${mv.c==='Support'?'':' · critico con '+(need+(hc?2:3))+': +2 dadi al danno'}${dice!=null?` · contro difesa ${def}: <b>${dice} dadi</b> di danno`:''}</div>${x.cd&&String(x.cd.mv)===String(r)?`<div class="small"><b>Chance Dice:</b> ${esc(x.cd.t)} <span class="muted">(se la mossa va a segno; dillo al master)</span></div>`:mvFx(mv).some(g=>g.n)?`<div class="small muted">Ha effetti con Chance Dice: premendo Usa vengono tirati.</div>`:''}`;
+    return moveRow(r,Q,d,M,rr?rr[0]:null,{btn,line,dim:used})}).join('')}</div>
   <button class="btn" data-a="pbreset">${ui.arm==='pbreset'?'Tocca ancora: azzera round e azioni':'Nuova lotta (azzera round e azioni)'}</button>
   <p class="small muted">Questa pagina è solo un aiuto: non è collegata alla lotta del master. HP e Will sono quelli della scheda del tuo Pokémon.</p>`;
   return h}
