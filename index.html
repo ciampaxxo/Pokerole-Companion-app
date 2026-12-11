@@ -140,6 +140,14 @@ table.t th{font:700 11px/1.2 var(--display);letter-spacing:.07em;text-transform:
 .hp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bar{flex:1;min-width:90px;height:10px;border-radius:99px;background:var(--sunk);border:1px solid var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--good)}
+.bar i.p1{background:#f0b429}
+.bar i.p2{background:#e5484d}
+.medals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 6px}
+.medal{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:2px solid transparent;border-radius:12px;padding:4px 2px;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.medal img{width:100%;max-width:64px;height:auto;aspect-ratio:1;image-rendering:auto}
+.medal span{font-size:12px;line-height:1.2;text-align:center}
+.medal:not(.on) span{opacity:.7}
+.medal.arm{border-color:#e5484d}
 /* sprite e decorazioni */
 body{background:var(--bg) radial-gradient(color-mix(in srgb,var(--ink) 7%,transparent) 1px,transparent 1.4px) 0 0/18px 18px}
 header.top{position:relative;background:linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--surface) 92%,var(--accent)))}
@@ -320,7 +328,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.47</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.48</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -481,6 +489,9 @@ const rtag=r=>`<span class="tag"><i class="pip" style="--pc:${RKCOL[r]}"></i>${R
 function dots(base,cur,max){let h='';const top=Math.max(max,cur);for(let i=1;i<=top;i++)h+=`<i class="dot ${i<=base?'b':i<=cur?'a':''}"></i>`;return `<span class="dots">${h}</span>`}
 function toast(t){const e=$('#toast');e.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>e.innerHTML='',1800)}
 function selectH(id,act,val,opts,lab){return `<div class="field"><label for="${id}">${lab}</label><select id="${id}" data-c="${act}">${opts.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(val)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`}
+const painOf=(now,max)=>now<=0?0:now<=1&&max>1?2:now<=Math.floor(max/2)?1:0;
+function hpRow(now,max,act,arg){return `<div class="hp"><b class="num">HP ${now}/${max}</b><div class="bar"><i class="${['','p1','p2'][painOf(now,max)]}" style="width:${max?100*now/max:0}%"></i></div>${stepper(act,arg||'','')}</div>`}
+function willRow(now,max,act,arg){return `<div class="hp"><b class="num">Will ${now}/${max}</b><div class="bar"><i style="width:${max?100*now/max:0}%;background:var(--add)"></i></div>${stepper(act,arg||'','')}</div>`}
 function stepper(act,arg,val){return `<span class="step"><button data-a="${act}" data-k="${esc(arg)}" data-d="-1" aria-label="Meno">−</button><b>${val}</b><button data-a="${act}" data-k="${esc(arg)}" data-d="1" aria-label="Più">+</button></span>`}
 function moveRow(ref,P,d,M,rk){
   const mv=mvOf(ref);
@@ -509,8 +520,8 @@ function instCard(P,o){
   const hpNow=Math.max(0,d.hp-(P.dmg||0)),wNow=Math.max(0,d.will-(P.wsp||0));
   let h=`<div class="card">${monHero(P.m)}<div class="row"><div class="grow"><h2>${esc(P.nick||M.n)}</h2><div class="small muted">${P.nick?esc(M.n)+' · ':''}${esc(M.num||'')} · Nature ${esc(P.nat)}</div></div>${rtag(P.rk)}</div>
   <div class="row">${M.ty.map(tchip).join('')}${P.ab?`<button class="btn sm" data-a="open" data-k="abil" data-i="${esc(P.ab)}">Ability: ${esc(P.ab)}</button>`:''}</div>`;
-  if(o.track)h+=`<div class="hp"><b class="num">HP ${hpNow}/${d.hp}</b><div class="bar"><i style="width:${d.hp?100*hpNow/d.hp:0}%"></i></div>${stepper('idmg',P.id,'')}</div>
-  <div class="hp"><b class="num">Will ${wNow}/${d.will}</b><div class="bar"><i style="width:${d.will?100*wNow/d.will:0}%;background:var(--add)"></i></div>${stepper('iwsp',P.id,'')}</div>${hpNow<=1&&d.hp>1?`<p class="note">Dolore: ${hpNow===0?'KO':'2 successi rimossi'}.</p>`:hpNow<=Math.floor(d.hp/2)?'<p class="note">Dolore: 1 successo rimosso dai tiri.</p>':''}`;
+  if(o.track)h+=`${hpRow(hpNow,d.hp,'idmg',P.id)}
+  ${willRow(wNow,d.will,'iwsp',P.id)}${hpNow<=1&&d.hp>1?`<p class="note">Dolore: ${hpNow===0?'KO':'2 successi rimossi'}.</p>`:hpNow<=Math.floor(d.hp/2)?'<p class="note">Dolore: 1 successo rimosso dai tiri.</p>':''}`;
   const bu=monBud(P);
   h+=`${ptsHead('Attributi',R.a-bu.ua,'punti')}${LEG('base della specie','punti del rango '+RK[P.rk])}${attrRows(ATTR,bu.base,P.at,bu.cap,o.edit?'iat':null,o.edit?PATTRD:null,'dal rango')}
   ${!o.edit&&R.a-bu.ua>0&&o.track?`<p class="note">Ha ancora ${R.a-bu.ua} punti attributo da assegnare: tocca <b>Modifica punti e mosse</b>.</p>`:''}
@@ -725,10 +736,10 @@ function sTrainer(t){prepShare(t);
   <div class="row">${selectH('ta','tsel:age',t.age,AGES.map((a,i)=>[i,a[1]]),'Età')}${selectH('tk','tsel:rk',t.rk,RK.map((r,i)=>[i,r]),'Rango')}${t.img?'':selectH('tsp','tspr',trSprKey(t),[['','Nessun ritratto']].concat(TRNAMES.map(n=>[n,n.replace(/_/g,' ').toLowerCase()])),'Ritratto')}</div>
   ${t.pg?`<div class="row">${selectH('tnat','tnat',t.nat||'',[['','Nessuna']].concat(NAT.map(n=>[n,n])),'Natura')}</div>${t.nat?`<p class="small muted">${esc(t.nat)}: ${esc(NATIT[t.nat])}.</p>`:''}`:''}<div class="row"><label class="btn grow">${t.img?'Cambia immagine':t.pg?'Carica un’immagine del personaggio':'Carica un’immagine (al posto del ritratto)'}<input type="file" accept="image/*" data-c="timg" hidden></label>${t.img?'<button class="btn" data-a="timgdel">Togli immagine</button>':''}</div>
   <div class="derived"><div><b>${d.hp}</b><span>HP</span></div><div><b>${d.will}</b><span>Will</span></div><div><b>${d.init}</b><span>Init +1d6</span></div><div><b>${R.t}</b><span>Bersagli max</span></div></div>
-  <div class="hp"><b class="num">HP ${hpNow}/${d.hp}</b><div class="bar"><i style="width:${100*hpNow/d.hp}%"></i></div>${stepper('tdmg','',"")}</div>
-  ${(()=>{const wNow=Math.max(0,d.will-(t.wsp||0));return `<div class="hp"><b class="num">Will ${wNow}/${d.will}</b><div class="bar"><i style="width:${d.will?100*wNow/d.will:0}%;background:var(--add)"></i></div>${stepper('twsp','',"")}</div>${wNow===0&&d.will?'<p class="note">Ha speso tutti i punti Will: sviene alla fine della scena (p. 28).</p>':''}`})()}
+  ${hpRow(hpNow,d.hp,'tdmg','')}
+  ${(()=>{const wNow=Math.max(0,d.will-(t.wsp||0));return `${willRow(wNow,d.will,'twsp','')}${wNow===0&&d.will?'<p class="note">Ha speso tutti i punti Will: sviene alla fine della scena (p. 28).</p>':''}`})()}
   <p class="small muted">Will: 1 punto per resistere al dolore, ritirare i dadi falliti del round o avere un successo sicuro. Si recuperano riposando qualche giorno, vincendo una lotta, completando un traguardo o allenandosi (+2 dopo una sessione riuscita).</p></div>
-  ${t.pg?(()=>{const D=dexOf(t);return `<div class="card"><div class="srow"><span>Medaglie</span>${stepper('tbadge','',t.badges||0)}</div>
+  ${t.pg?(()=>{const D=dexOf(t);return `<div class="card">${medalsH(t)}
   <div class="row"><button class="btn grow" data-a="open" data-k="dex" data-i="${t.id}">Pokédex · ${D.s.size} viste · ${D.c.size} prese</button><button class="btn grow" data-a="theal">${ui.arm==='theal'?'Tocca ancora: cura tutto':'Centro Pokémon'}</button></div></div>${achH(t)}`})():''}
   ${(()=>{const b=trBud(t),cap=[b.lim,b.lim,b.lim,b.lim],cs=[b.lim,b.lim,b.lim,b.lim,b.lim];return `<div class="card">
   ${ptsHead('Attributi',b.ta-b.ua,'punti')}<p class="small muted">Partono tutti da 1, massimo ${b.lim}. Punti: <b>${b.A[2]}</b> per l’età (${b.A[1]}) + <b>${b.R.a}</b> per il rango ${RK[t.rk]} = ${b.ta}.</p>${LEG('base','punti di età e rango')}${attrRows(TATTR,[1,1,1,1],t.at,cap,'tat',TATTRD,'da età e rango')}
@@ -960,6 +971,10 @@ const ACHS={1:[['lic','Ottenere la licenza da allenatore'],['first','Ricevere il
  5:[['top8','Arrivare tra i primi 8 al torneo della Lega'],['ace','Catturare un Pokémon di rango Ace',t=>(t.cmax||0)>=5],['s80','Vedere almeno 80 specie',t=>dexOf(t).s.size>=80]],
  6:[['vr','Superare la Via Vittoria'],['rival','Sconfiggere il rivale'],['s150','Trovare e studiare almeno 150 specie',t=>dexOf(t).s.size>=150]],
  7:[['e4','Sconfiggere tutti i Superquattro'],['champ','Sconfiggere il Campione']]};
+const BADGES=[['diga','Diga'],['miasma','Miasma'],['forno','Forno'],['brina','Brina'],['faglia','Faglia'],['traguardo','Traguardo'],['trifoglio','Trifoglio'],['scudo','Scudo']];
+function bdgOf(t){if(!t.bdg){t.bdg={};BADGES.slice(0,Math.min(8,t.badges||0)).forEach(b=>t.bdg[b[0]]=true)}return t.bdg}
+function medalsH(t){const B0=bdgOf(t),n=BADGES.filter(b=>B0[b[0]]).length;
+  return `<div class="row"><h3 class="grow">Medagliere</h3><span class="tag">${n}/8</span></div><div class="medals">${BADGES.map(([k,nm])=>{const on=!!B0[k],arm=ui.arm==='bdg:'+k;return `<button class="medal${on?' on':''}${arm?' arm':''}" data-a="tbdg" data-k="${k}" aria-pressed="${on}" aria-label="Medaglia ${nm}${on?', vinta':', non ancora vinta'}"><img src="img/medaglie/${k}${on?'':'-vuota'}.png" alt="" width="64" height="64"><span>${arm?'Togliere?':nm}</span></button>`}).join('')}</div><p class="small muted">Tocca la sagoma di una medaglia quando la vinci. Per toglierla toccala due volte.</p>`}
 function achH(t){const r=t.rk+1;if(r>7)return '<div class="card"><h3>Traguardi</h3><p class="small muted">Ha raggiunto il rango più alto.</p></div>';const L=ACHS[r],man=t.ach||{};
   const au=L.map(a=>!!(a[2]&&a[2](t))),ok=L.map((a,k)=>au[k]||!!man[a[0]]),all=ok.every(Boolean),n=ok.filter(Boolean).length;
   return `<div class="card"><h3>Traguardi per diventare ${RK[r]} <span class="small muted">${n}/${L.length}</span></h3>${L.map((a,k)=>`<div class="ach"><button data-a="tach" data-k="${a[0]}" aria-pressed="${ok[k]}"><b class="ck${ok[k]?' on':''}">${ok[k]?'✓':''}</b><span>${a[1]}${au[k]?' <span class="small muted">(rilevato dall’app)</span>':man[a[0]]?' <span class="small muted">(spuntato a mano)</span>':a[2]?' <span class="small muted">(si spunta da solo, o toccalo per segnarlo)</span>':''}</span></button></div>`).join('')}
@@ -1587,6 +1602,8 @@ function bName(f){const P=bP(f);if(!P)return '?';const n=P.nick||MON[P.m].n;cons
 function bAdd(o,i,side){const b=B();if(b.f.some(x=>x.o===o&&x.i===i))return;const P=findInst(i,o).P,wild=o==='battle'||o==='saved';
   b.f.push({id:uid(),side,o,i,d6:0,acts:0,used:[],st:((P&&P.st)||[]).slice(),mod:[0,0,0,0,0,0,0],bn:!wild&&b.f.some(x=>x.o===o&&x.side===side&&!x.bn)})}
 const bOn=()=>B().f.filter(f=>!f.bn);
+/* turno del round (1–5): la prima azione di tutti è il turno 1, la seconda il turno 2… */
+function bTurn(){const L=bOn().filter(f=>!f.late&&f.acts<5&&bDer(f).hpNow>0);return L.length?Math.min(5,Math.min(...L.map(f=>f.acts))+1):5}
 const bIni=f=>f.ini!=null?f.ini:bDer(f).init+f.d6;
 /* Overclock (solo master): potenzia attributi, difese o danno di un Pokémon in lotta */
 const OCOPT=[['at0','Strength'],['at1','Dexterity'],['at2','Vitality'],['at3','Special'],['at4','Insight'],['def','Defense'],['sdef','Sp. Defense'],['dmg','Danno']];
@@ -1603,29 +1620,33 @@ function bOrder(){return bOn().sort((x,y)=>{const a=bDer(x),c=bDer(y);return bIn
 function bSources(){return [['saved','Pokémon salvati']].concat(pgs().map(t=>[t.id,'Giocatore: '+(t.name||'Senza nome')+' ('+t.team.length+')']),S.trainers.filter(t=>!t.pg).map(t=>[t.id,(t.name||'Senza nome')+' ('+t.team.length+')']))}
 function bSug(){const q=ui.bt.q;if(!q)return '';const r=monMatches(q,6);return r.length?`<div class="list">${r.map(i=>`<button class="item" data-a="bwild" data-i="${i}">${monAv(i,'sm')}<span class="dexn">${esc(MON[i].num||'—')}</span><span class="t grow">${esc(MON[i].n)}</span>${rtag(MON[i].rk)}</button>`).join('')}</div>`:'<p class="small muted">Nessun Pokémon con questo nome.</p>'}
 /* ---------- «La mia lotta»: aiuto per i giocatori, sul loro telefono e non collegato alla lotta del master ---------- */
-const PBST=['par','cnf','slp','frz','b1','b2','b3','psn','tox','fln'];
+const PBST=['b1','b2','b3','par','psn','tox','frz','slp','cnf','fln','dis','lov'];
 function pbS(){S.pb=S.pb||{r:1,x:{},def:''};return S.pb}
 function pbX(P){const s=pbS();if(!s.x[P.id])s.x[P.id]={acts:0,used:[],h:[],st:(P.st||[]).filter(k=>PBST.includes(k))};return s.x[P.id]}
-function pbEff(P,x){const Q=Object.assign({},P,{at:P.at.slice()});if(x.st.includes('par'))Q.at[1]=Math.max(0,Q.at[1]-2);return Q}
+function pbEff(P,x){const m=x.mod||[],Q=Object.assign({},P,{at:P.at.map((v,k)=>Math.max(0,v+(m[k]||0)))});if(x.st.includes('par'))Q.at[1]=Math.max(0,Q.at[1]-2);return Q}
+function pbDer(P,Q,x){const d=derive(Q),d0=derive(P),m=x.mod||[];d.hp=d0.hp;d.will=d0.will;d.def+=m[5]||0;d.sdef+=m[6]||0;return d}
 function pbCur(){const L=pgs(),s=pbS(),t=L.find(y=>y.id===s.t)||L[0];if(!t)return {};s.t=t.id;const P=t.team.find(y=>y.id===s.p)||t.team[0];if(P)s.p=P.id;return {t,P}}
 function vMyBattle(){const L=pgs(),s=pbS(),{t,P}=pbCur();
   if(!t)return '<div class="card"><h2>La mia lotta</h2><p class="muted">Prima crea il tuo personaggio in <b>Allenatori → Giocatori</b> (o importa la scheda che ti manda il master): qui troverai i tuoi Pokémon pronti per la lotta.</p></div>';
   let h=L.length>1?`<div class="seg">${L.map(y=>`<button data-a="pbt" data-i="${y.id}" aria-pressed="${y===t}">${esc(y.name||'Senza nome')}</button>`).join('')}</div>`:'';
   if(!P)return h+'<div class="card"><p class="muted">Questo personaggio non ha Pokémon in squadra.</p></div>';
-  const x=pbX(P),M=MON[P.m],Q=pbEff(P,x),d=derive(Q),hpNow=Math.max(0,d.hp-(P.dmg||0)),wNow=Math.max(0,d.will-(P.wsp||0)),pain=hpNow<=0?0:hpNow<=1&&d.hp>1?2:hpNow<=Math.floor(d.hp/2)?1:0;
+  const x=pbX(P),M=MON[P.m],Q=pbEff(P,x),d=pbDer(P,Q,x),hpNow=Math.max(0,d.hp-(P.dmg||0)),wNow=Math.max(0,d.will-(P.wsp||0)),pain=hpNow<=0?0:hpNow<=1&&d.hp>1?2:hpNow<=Math.floor(d.hp/2)?1:0;
   const cnf=x.st.includes('cnf')?(P.rk<=2?1:P.rk<=5?2:3):0,req=x.acts+1,stop=x.st.some(k=>k==='slp'||k==='frz'),def=parseInt(s.def,10),R=RKPTS[P.rk];
   h+=`<div class="seg">${t.team.map(y=>`<button data-a="pbp" data-i="${y.id}" aria-pressed="${y===P}"><i class="pip" style="--pc:${RKCOL[y.rk]}"></i>${esc(y.nick||MON[y.m].n)}</button>`).join('')}</div>
   <div class="card"><div class="row">${monAv(P.m)}<div class="grow"><span class="t">${esc(P.nick||M.n)}</span><div class="small muted">${P.nick?esc(M.n)+' · ':''}${RK[P.rk]} · bersagli max ${R.t}</div></div>${M.ty.map(tchip).join('')}</div>
-  <div class="hp"><b class="num">HP ${hpNow}/${d.hp}</b><div class="bar"><i style="width:${d.hp?100*hpNow/d.hp:0}%"></i></div>${stepper('pbhp','',"")}</div>
-  <div class="hp"><b class="num">Will ${wNow}/${d.will}</b><div class="bar"><i style="width:${d.will?100*wNow/d.will:0}%;background:var(--add)"></i></div>${stepper('pbwl','',"")}</div>
+  ${hpRow(hpNow,d.hp,'pbhp','')}
+  ${willRow(wNow,d.will,'pbwl','')}
   ${disob(P,t)?`<p class="note">${disobTxt(disob(P,t),P)}</p>`:''}
   ${hpNow<=0?'<p class="note">È esausto: non può agire.</p>':pain?`<p class="note">Dolore: ${pain} success${pain===1?'o tolto':'i tolti'} da quasi tutti i tiri (non Vitality e Will).</p>`:''}
   <div class="derived"><div><b>${d.def}</b><span>Def</span></div><div><b>${d.sdef}</b><span>Sp. Def</span></div><div><b>${d.init}</b><span>Init +1d6</span></div></div></div>
+  <div class="card"><h3>Stati e bonus</h3><div class="seg">${PBST.map(k=>`<button data-a="pbst" data-k="${k}" aria-pressed="${x.st.includes(k)}">${(STATI.find(y=>y[0]===k)||[])[1]}</button>`).join('')}</div>
+  <div class="grid2">${MODL.map((m,k)=>{const v=(x.mod||[])[k]||0;return `<div class="srow"><span>${m} ${v>0?'+':''}${v}</span>${stepper('pbmod',String(k),'')}</div>`}).join('')}</div>
+  <p class="small muted">I bonus e i malus agli attributi contano già nei dadi qui sotto; Defense e Sp. Defense cambiano le tue difese. Restano fino a «Nuova lotta».</p>
+  ${x.st.includes('par')?'<p class="small muted">Paralisi: Dexterity −2, già tolta dai dadi qui sotto.</p>':''}${stop?'<p class="note">Addormentato o congelato: non può usare mosse.</p>':''}${x.st.includes('fln')?'<p class="note">Tentennamento: perde la prossima azione e non può reagire.</p>':''}${x.st.includes('dis')?'<p class="note">Disable: una mossa è bloccata.</p>':''}${x.st.includes('lov')?'<p class="note">In-Love: vedi manuale p. 87.</p>':''}</div>
   <div class="card"><div class="row"><span class="big grow">Round ${s.r}</span><button class="btn sm" data-a="pbnr">Nuovo round</button></div>
   <div class="row"><b class="grow">Azioni usate: ${x.acts}/5</b><button class="btn sm" data-a="pbgen"${x.acts>=5?' disabled':''}>+1 azione</button><button class="btn sm" data-a="pbund"${x.h.length?'':' disabled'}>↶ Annulla</button></div>
   <p class="small">${x.acts>=5?'Ha finito le azioni di questo round.':`Prossima azione: la <b>${req}ª</b>, servono <b>${req}</b> success${req===1?'o':'i'}${pain||cnf?` (+${pain+cnf} per ${[pain?'dolore':'',cnf?'confusione':''].filter(Boolean).join(' e ')})`:''}.`}</p>
-  <h3>Stati</h3><div class="seg">${PBST.map(k=>`<button data-a="pbst" data-k="${k}" aria-pressed="${x.st.includes(k)}">${(STATI.find(y=>y[0]===k)||[])[1]}</button>`).join('')}</div>
-  ${x.st.includes('par')?'<p class="small muted">Paralisi: Dexterity −2, già tolta dai dadi qui sotto.</p>':''}${stop?'<p class="note">Addormentato o congelato: non può usare mosse.</p>':''}${x.st.includes('fln')?'<p class="note">Tentennamento: perde la prossima azione e non può reagire.</p>':''}</div>
+</div>
   <div class="card"><h3>Reazioni</h3><p class="small muted">Contro una mossa che ti prende di mira devi pareggiare o superare i successi dell’attacco. Non seguono la tabella delle azioni multiple ma consumano un’azione anche se falliscono.</p>
   <div class="row"><div class="grow"><b>Schivata (Evasion)</b><div class="small">Tira <b>${d.eva}</b> dadi (Dexterity + Evasion)</div></div><button class="btn sm" data-a="pbev"${x.acts>=5||stop||x.st.includes('fln')?' disabled':''}>Schiva</button></div>
   <div style="margin-top:8px"><b>Contrasto (Clash)</b><div class="small">Tira <b>${d.clash}</b> dadi (Strength o Special + Clash) usando una tua mossa fisica o speciale non ancora usata. Se riesci, entrambi prendete 1 danno.</div>
@@ -1695,12 +1716,13 @@ function bCard(f,cur){
   const stl=f.st.map(k=>(STATI.find(x=>x[0]===k)||[])[1]);
   const oc=ocOn(f),ma=isMaster();
   let h=`<div class="card fc ${f.side}${cur?' cur':''}${ko?' ko':''}${oc?' oc':''}"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span> <span class="small muted">${esc(bOwner(f))} · iniz. ${bIni(f)}</span></div>${M.ty.map(tchip).join('')}</div>
-  <div class="hp"><b class="num">HP ${d.hpNow}/${d.hp}</b><div class="bar"><i style="width:${d.hp?100*d.hpNow/d.hp:0}%"></i></div>${stepper('bhp',f.id,'')}</div>
-  <div class="row small"><span class="tag">Will ${d.wNow}/${d.will}</span><span class="tag">Def ${d.def} · Sp.Def ${d.sdef}</span><span class="tag">Azioni ${f.acts}/5</span>${oc?`<span class="tag oc">⚡ Overclock: ${esc(ocTxt(f))}</span>`:''}${ko?'<span class="tag no">KO</span>':d.pain?`<span class="tag no">Dolore −${d.pain}</span>`:''}${stl.map(x=>`<span class="tag no">${x}</span>`).join('')}</div>
+  ${hpRow(d.hpNow,d.hp,'bhp',f.id)}
+  ${willRow(d.wNow,d.will,'bwn',f.id)}
+  <div class="row small"><span class="tag">Def ${d.def} · Sp.Def ${d.sdef}</span><span class="tag">Azioni ${f.acts}/5</span>${oc?`<span class="tag oc">⚡ Overclock: ${esc(ocTxt(f))}</span>`:''}${ko?'<span class="tag no">KO</span>':d.pain?`<span class="tag no">Dolore −${d.pain}</span>`:''}${stl.map(x=>`<span class="tag no">${x}</span>`).join('')}</div>
   <div class="row"><button class="btn pri sm grow" data-a="bact" data-i="${f.id}"${ko||f.acts>=5?' disabled':''}>Agisci (servono ${f.acts+1} successi)</button><button class="btn sm" data-a="bopen" data-i="${f.id}">${open?'Chiudi':'Stati e bonus'}</button>${ma?`<button class="btn sm oc${oc?' on':''}" data-a="bocp" data-i="${f.id}" aria-label="Overclock">⚡</button>`:''}<button class="btn sm" data-a="open" data-k="inst" data-i="${P.id}" data-o="${f.o}">Scheda</button></div>${B().phase==='on'?`<button class="btn sm" data-a="bswp" data-i="${f.id}">Cambia o ritira</button>`:''}${f.late?'<p class="small muted">Appena entrato: agisce dal prossimo round.</p>':''}${(()=>{const t=S.trainers.find(x=>x.id===f.o),n=disob(P,t);return n?`<p class="small" style="color:#a01d1d">${n===2?'Disobbedienza alta: non segue gli ordini.':'Disobbedienza bassa: a inizio round tira Lealtà ('+(P.loy||0)+' dadi), servono 3 successi.'}</p>`:''})()}${f.o==='battle'||f.o==='saved'?`<button class="btn sm" data-a="bcatch" data-i="${f.id}">Prova a catturarlo</button>`:''}`;
   if(open)h+=`<div class="seg">${STATI.map(x=>`<button data-a="bst" data-i="${f.id}" data-k="${x[0]}" aria-pressed="${f.st.includes(x[0])}">${x[1]}</button>`).join('')}</div>
   <div class="grid2">${MODL.map((m,k)=>`<div class="srow"><span>${m} ${f.mod[k]>0?'+':''}${f.mod[k]||0}</span>${stepper('bmod',f.id+':'+k,'')}</div>`).join('')}</div>
-  <div class="row"><span class="small grow">Will speso</span>${stepper('bwl',f.id,'')}<button class="btn sm" data-a="bfree" data-i="${f.id}">+1 azione generica</button></div>`;
+  <div class="row"><button class="btn sm" data-a="bfree" data-i="${f.id}">+1 azione generica</button></div>`;
   if(ma&&ui.bt.oc===f.id){const b=(f.oc&&f.oc.b)||{},any=Object.values(b).some(v=>v>0);
     h+=`<div class="ocp"><div class="row"><b class="grow">⚡ Overclock</b><span class="small muted">solo master</span></div><p class="small muted">Scegli cosa potenziare e di quanto. I bonus contano nei tiri solo con l’overclock attivo; sullo schermo dei giocatori compare l’aura viola.</p>
     <div class="grid2">${OCOPT.map(o=>`<div class="srow"><span>${o[1]} <b>${b[o[0]]?'+'+b[o[0]]:'—'}</b>${o[0]==='dmg'?'<br><span class="small muted">dadi in più al danno</span>':''}</span>${stepper('bocv',f.id+':'+o[0],'')}</div>`).join('')}</div>
@@ -1709,7 +1731,7 @@ function bCard(f,cur){
 }
 function bFight(){
   const b=B(),ord=bOrder(),cur=ord[b.ptr%Math.max(1,ord.length)];
-  return `<div class="card"><div class="row"><span class="big grow">Round ${b.round}</span>${selectH('bwe','bwe',b.weather,METEO,'Meteo')}</div>
+  return `<div class="card"><div class="row"><span class="big grow">Round ${b.round} <span class="tag">Turno ${bTurn()} di 5</span></span>${selectH('bwe','bwe',b.weather,METEO,'Meteo')}</div>
   <div class="row"><button class="btn grow" data-a="bnext">Passa il turno</button><button class="btn" data-a="bundo" aria-label="Annulla l’ultima azione"${UNDO.length?'':' disabled'}>↶ Annulla</button><button class="btn pri grow" data-a="bround">Fine round</button></div>
   ${cur?`<p class="small">Tocca a <b>${esc(bName(cur))}</b>. Chi ha ancora azioni può agire di nuovo dopo il giro.</p>`:''}</div>
   ${ord.map(f=>bCard(f,f===cur)).join('')}
@@ -1718,6 +1740,16 @@ function bFight(){
   <button class="btn pri" data-a="brew">Fine lotta e ricompense</button>
   <div class="row"><button class="btn grow" data-a="bheal">Cura tutti</button><button class="btn danger grow" data-a="bend">${ui.arm==='bend'?'Tocca ancora: chiudi senza ricompense':'Chiudi senza ricompense'}</button></div>`;
 }
+/* azioni in successione (Double/Triple/Successive Actions) e reazioni con mosse (p. 58, 82) */
+const mvSucc=mv=>!mv?0:/Successive Actions?/i.test(mv.e)?5:/Triple Action/i.test(mv.e)?3:/Double Action/i.test(mv.e)?2:0;
+const rxNum=mv=>mv?+(((mv.e||'').match(/Reaction\s*(\d)/i)||[])[1]||0):0;
+const isLate=mv=>!!mv&&/Late Reaction/i.test(mv.e);
+const isShield=mv=>!!mv&&/Shield Move/i.test(mv.e);
+function shPen(T){const r=B().round;return T.shR===r-1?2*(T.shC||1):0}
+function actDone(){const a=ui.act,q=(a&&a.lq)||[];ui.act=null;
+  if(a&&a.hold&&ui.ahold&&ui.ahold.length){ui.act=ui.ahold.pop();if(q.length)ui.act.lq=(ui.act.lq||[]).concat(q);return}
+  while(q.length){const n=q.shift(),T=bF(n.fid),A=bF(n.tgt);if(T&&bDer(T).hpNow>0&&T.acts<5){ui.act={fid:n.fid,mv:n.mv,tg:A&&bDer(A).hpNow>0?[n.tgt]:[],acc:0,r:{},fx:{},tk:n.tk,rn:rxNum(mvOf(n.mv)),rx:true,late:true,lq:q,n:1,k:1};T.rx=n.tk;return}}
+  ui.stack.pop()}
 function bCalc(){
   const a=ui.act,f=bF(a.fid),P=bEff(f),M=MON[P.m],d=bDer(f),mv=mvOf(a.mv),w=B().weather,req=f.acts+1;
   const o={req,mv,pain:d.pain,low:0,hc:false,acc:null,net:0,hit:false,crit:false,t:{}};
@@ -1726,13 +1758,18 @@ function bCalc(){
   o.social=mv.a.split(/[+\/]/).some(t=>SOC.includes(t.replace(/[.*]/g,'').trim()));if(/Vitality|Will/.test(mv.a))o.pain=0;o.dpain=d.pain;abAccMod(f,mv,o);
   o.cnf=cnfN(f);o.acc=accPool(mv,P,d);if(o.acc!=null)o.acc+=o.abAcc;o.net=a.acc-o.pain-o.low-o.cnf;o.hit=o.net>=req;o.crit=o.hit&&o.net>=req+(abN(f)==='Super Luck'?(o.hc?1:2):(o.hc?2:3));o.ab=abAtk(f,mv,o,P,d);
   const dp=dmgPool(mv,P,M);o.support=mv.c==='Support';const min1=S.opt.min1!==false,fl=(v,imm)=>imm?0:min1?Math.max(1,v):Math.max(0,v);
-  o.canEva=!o.social&&!/Never (Miss|Fail)/i.test(mv.e);o.canCla=!o.support&&!o.social&&!!dp;
+  o.canEva=!o.social&&!/Never (Miss|Fail)/i.test(mv.e);o.canShield=!/Ignores? (any |the effects of any )?[^.]*Shield Moves?|Ignore Shield/i.test(mv.e);o.canCla=!o.support&&!o.social&&!!dp;
   a.tg.forEach(id=>{const T=bF(id),TM=MON[bP(T).m],td=bDer(T),r=a.r[id]||(a.r[id]={re:'',rs:0,ds:0,adj:0,cm:null}),x={td};
     const TQ=bEff(T);x.stuck=T.st.some(k=>k==='fln'||k==='slp'||k==='frz')||T.acts>=5||td.hpNow<=0;
     x.cmoves=TQ.mv.filter(m=>{const c=mvOf(m);return c&&c.c!=='Support'&&!T.used.some(u=>String(u)===String(m))});
     const cmv=mvOf(r.cm);x.cmv=cmv;
     if(cmv){const sp=/Special/.test(cmv.c)&&(!/Physical/.test(cmv.c)||/Special/.test(cmv.d));x.cpool=TQ.at[sp?3:0]+(TQ.sk.Clash||0)+(TQ.rk===6?2:0)}else x.cpool=null;
-    x.rpool=r.re==='eva'?td.eva:r.re==='cla'?x.cpool:0;x.rnet=r.rs-td.pain-cnfN(T);x.rok=!!r.re&&(r.re!=='cla'||!!cmv)&&x.rnet>=o.net&&o.hit;
+    x.rpool=r.re==='eva'?td.eva:r.re==='cla'?x.cpool:0;x.rnet=r.rs-td.pain-cnfN(T);x.rok=(r.re==='eva'||(r.re==='cla'&&!!cmv))&&x.rnet>=o.net&&o.hit;
+    x.rxok=!x.stuck&&T.rx!==a.tk;x.rlim=a.rn||0;
+    x.rmoves=TQ.mv.filter(m=>{const c=mvOf(m);return c&&rxNum(c)&&rxNum(c)>x.rlim&&!T.used.some(u=>String(u)===String(m))&&!(isShield(c)&&T.shR===B().round)});
+    x.rxm=r.re==='rx'?mvOf(r.cm):null;x.shd=null;x.sok=false;
+    if(x.rxm&&isShield(x.rxm)){const e=x.rxm.e,lm=e.match(/Low Accuracy\s*(\d)/i);x.shd={n:x.rxm.n,red:+((e.match(/Reduce (\d) Damage/i)||[])[1]||0),neg:/Negate the Added Effects/i.test(e),end:x.rxm.n==='Endure',pen:shPen(T)};
+      x.spool=accPool(x.rxm,TQ,td);x.sneed=T.acts+1+(lm?+lm[1]:0)+x.shd.pen;x.sok=o.canShield&&o.hit&&(r.rs-td.pain-cnfN(T))>=x.sneed}
     const eff=mv.t in CH?defMul(TM.ty)[mv.t]:0;x.eff=eff;
     if(cmv){const e2=cmv.t in CH?defMul(M.ty)[cmv.t]:0;x.cd=[fl(1+(eff==='i'?0:eff),eff==='i'),fl(1+(e2==='i'?0:e2),e2==='i')]}
     if(!o.support){
@@ -1746,7 +1783,7 @@ function bCalc(){
       else if(w==='typh'&&mv.t==='Fire'){dm=0;note.push('il tifone annulla le mosse Fuoco')}
       else{const sc=Math.max(0,r.ds-o.dpain);dm=Math.max(1,sc);if(eff>0&&sc>=1&&w==='wind'&&TM.ty.includes('Flying'))note.push('venti forti: il tipo Volante non subisce il bonus del superefficace');else if(eff>0&&sc>=1){dm+=eff;note.push('superefficace +'+eff)}if(eff<0){dm+=eff;note.push('poco efficace '+eff)}
         if(w==='sun'&&mv.t==='Water'){dm--;note.push('sole −1')}if(w==='rain'&&mv.t==='Fire'){dm--;note.push('pioggia −1')}{const ad=abDefDmg(T,f,mv,eff,td);if(ad[0]){dm+=ad[0];note.push(...ad[1])}}if(min1&&dm<1){dm=1;note.push('minimo 1')}dm=Math.max(0,dm)}
-      x.base=dm;x.note=note;x.final=Math.max(0,dm+(r.adj||0));
+      x.base=dm;x.note=note;x.final=Math.max(0,dm+(r.adj||0));if(x.sok&&x.shd.red){x.final=Math.max(0,dm-x.shd.red+(r.adj||0));x.note.push(x.shd.n+' −'+x.shd.red)}
     }
     o.t[id]=x});
   return o;
@@ -1914,25 +1951,30 @@ function abRound(w){bOn().forEach(f=>{const P=bP(f);if(!P||bDer(f).hpNow<=0)retu
 function sAct(){
   const a=ui.act,f=bF(a.fid);if(!f)return '';const P=bEff(f),M=MON[P.m],d=bDer(f),b=B();
   const warn=[];if(f.st.includes('slp'))warn.push('Sleep: non può agire. A inizio turno tira Insight ('+P.at[4]+' dadi), servono 5 successi per svegliarsi.');if(f.st.includes('frz'))warn.push('Frozen Solid: non può agire finché il ghiaccio (5 HP, difese 2) non si rompe.');if(f.st.includes('fln'))warn.push('Flinch: perde questa azione. Togli lo stato dopo.');if(f.st.includes('cnf'))warn.push('Confusion: a inizio round tira Insight ('+P.at[4]+' dadi), con 2+ successi agisce normalmente. Se l’azione fallisce subisce 1 danno.');if(f.st.includes('par'))warn.push('Paralysis: Dexterity −2 già applicato ai dadi.');if(f.st.includes('lov'))warn.push('In-Love: vedi manuale p. 87.');if(f.st.includes('dis'))warn.push('Disable: una mossa è bloccata.');
-  let h=`<div class="card"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span><div class="small muted">Azione ${f.acts+1} del round · servono <b>${f.acts+1}</b> successi${d.pain?' · dolore −'+d.pain:''}${cnfN(f)?' · confusione −'+cnfN(f):''}</div></div>${M.ty.map(tchip).join('')}</div>${warn.map(x=>`<p class="note">${x}</p>`).join('')}
-  <h3>Mossa</h3><div class="seg">${P.mv.map(r=>{const mv=mvOf(r),used=f.used.some(u=>String(u)===String(r));return `<button data-a="amv" data-i="${esc(r)}" aria-pressed="${String(a.mv)===String(r)}"${used||!mv?' disabled style="opacity:.45"':''}>${esc(mvName(r))}${used?' (usata)':''}</button>`}).join('')}</div></div>`;
+  let h=`<div class="card"><div class="row">${monAv(bP(f).m)}<div class="grow"><span class="t">${esc(bName(f))}</span><div class="small muted">${a.n>1?'Colpo '+(a.k||1)+' di '+a.n+' · ':''}Azione ${f.acts+1} del round · servono <b>${f.acts+1}</b> successi${d.pain?' · dolore −'+d.pain:''}${cnfN(f)?' · confusione −'+cnfN(f):''}</div></div>${M.ty.map(tchip).join('')}</div>${warn.map(x=>`<p class="note">${x}</p>`).join('')}${a.rx?`<p class="note">${a.late?'Reazione ritardata (si risolve dopo l’azione)':'Reazione (si risolve prima dell’azione)'} di ${esc(bName(f))}${a.tg[0]&&bF(a.tg[0])?' contro '+esc(bName(bF(a.tg[0]))):''}: consuma una delle sue azioni del round.</p>`:''}
+  <h3>Mossa</h3><div class="seg">${(a.rx?[a.mv]:P.mv).map(r=>{const mv=mvOf(r),used=String(a.mv)!==String(r)&&f.used.some(u=>String(u)===String(r));return `<button data-a="amv" data-i="${esc(r)}" aria-pressed="${String(a.mv)===String(r)}"${used||!mv?' disabled style="opacity:.45"':''}>${esc(mvName(r))}${used?' (usata)':''}</button>`}).join('')}</div></div>`;
   const mv=mvOf(a.mv);if(!mv)return h+'<p class="small muted">Scegli una mossa. Ogni mossa si usa una volta per round.</p>';
   const o=bCalc(),foes=bOn().filter(x=>x!==f),maxT=RKPTS[P.rk].t;fxPrep(f,mv);const fxG=mvFx(mv);
   h+=`<div class="card"><div class="row"><span class="t grow">${esc(mv.n)}</span>${tchip(mv.t)}<span class="small muted">${esc(mv.c)}${mv.p!=='-'?' · Power '+esc(mv.p):''}</span></div><p class="eff">${esc(mv.e)}</p>${fxG.length?`<p class="small muted">Effetti che l’app tira e applica da sola: ${esc(fxG.map(g=>g.e.map(fxLbl).join(', ')+(g.self?' (su sé)':'')+(g.n?' · '+(g.n+fxSg(f))+' Chance Dice':'')).join(' · '))}</p>`:''}${abN(f)==='Sheer Force'&&fxG.some(g=>g.n)&&mv.c!=='Support'?`<div class="seg"><button data-a="asf" aria-pressed="${!!a.sf}">Sheer Force: ignora gli effetti, +2 dadi al danno</button></div>`:''}${abN(f)?`<p class="small muted">Abilità: ${esc(abStatTxt(f))}${o.abAl&&o.abAl.length?' · '+esc(o.abAl.join(', ')):''}</p>`:''}
+  ${(()=>{const sn=mvSucc(mv),mx=Math.min(sn,5-f.acts);if(!sn)return '';if((a.k||1)>1)return `<p class="small"><b>Azioni in successione:</b> colpo ${a.k} di ${a.n}, sullo stesso bersaglio. <button class="btn sm" data-a="asstop">Ferma la serie qui</button></p>`;
+    return `<p class="small"><b>Azioni in successione</b> (${sn===5?'fino a 5':sn===3?'Triple Action':'Double Action'}): quante volte la usa in questo turno? Ogni colpo è un’azione: tiri separati, con i successi richiesti che salgono (1°, 2°, 3°…), tutti sullo stesso bersaglio.</p><div class="seg">${Array.from({length:Math.max(1,mx)},(_,k)=>`<button data-a="asn" data-i="${k+1}" aria-pressed="${(a.n||1)===k+1}">${k+1}</button>`).join('')}</div>`})()}
   <h3>Bersagli <span class="small">(max ${maxT} per il rango)</span></h3><div class="seg">${foes.map(x=>`<button data-a="atg" data-i="${x.id}" aria-pressed="${a.tg.includes(x.id)}" style="border-left:4px solid var(--s${x.side.toLowerCase()})">${esc(bName(x))}</button>`).join('')}</div></div>
   <div class="card"><h3>1 · Precisione</h3><p>Tira <b class="big">${o.acc==null?esc(mv.a):o.acc+' dadi'}</b> <span class="small muted">${o.acc==null?'':'('+esc(mv.a)+')'}</span></p>
   <div class="srow"><span>Successi ottenuti</span>${stepper('aacc','',a.acc)}</div>${d.pain&&!o.pain?'<p class="small muted">Tiro con Vitality o Will: il dolore non si applica.</p>':''}
   <div class="res"><span>${a.acc} successi${o.pain?' − '+o.pain+' dolore':''}${o.low?' − '+o.low+' Low Accuracy':''}${o.cnf?' − '+o.cnf+' confusione':''} = <b>${o.net}</b> su ${o.req} richiesti</span><span class="${o.hit?'ok':'no'}">${o.hit?(o.crit?'Colpo critico: +2 dadi al danno':'A segno'):'Mancato'}</span></div></div>`;
   if(o.hit)a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];
     h+=`<div class="card fc ${T.side}"><h3>${esc(bName(T))}</h3>
-    <div class="seg"><button data-a="are" data-i="${id}" data-k="" aria-pressed="${!r.re}">Nessuna reazione</button><button data-a="are" data-i="${id}" data-k="eva" aria-pressed="${r.re==='eva'}"${x.stuck||!o.canEva?' disabled style="opacity:.45"':''}>Evasion (${x.td.eva} dadi)</button><button data-a="are" data-i="${id}" data-k="cla" aria-pressed="${r.re==='cla'}"${x.stuck||!o.canCla||!x.cmoves.length?' disabled style="opacity:.45"':''}>Clash</button></div>
+    <div class="seg"><button data-a="are" data-i="${id}" data-k="" aria-pressed="${!r.re}"${r.re==='rx'&&r.done?' disabled style="opacity:.45"':''}>Nessuna reazione</button><button data-a="are" data-i="${id}" data-k="eva" aria-pressed="${r.re==='eva'}"${!x.rxok||!o.canEva||x.rlim>=6?' disabled style="opacity:.45"':''}>Evasion (${x.td.eva} dadi)</button><button data-a="are" data-i="${id}" data-k="cla" aria-pressed="${r.re==='cla'}"${!x.rxok||!o.canCla||!x.cmoves.length||x.rlim>=6?' disabled style="opacity:.45"':''}>Clash</button>${x.rmoves.map(m=>{const c=mvOf(m),sh=isShield(c),on=r.re==='rx'&&String(r.cm)===String(m);return `<button data-a="arx" data-i="${id}" data-k="${esc(m)}" aria-pressed="${on}"${(!x.rxok&&!on)||(sh&&!o.canShield)||(r.re==='rx'&&r.done&&!on)?' disabled style="opacity:.45"':''}>${esc(mvName(m))} <span class="small">(${sh?'Shield':isLate(c)?'Reaz. ritardata '+rxNum(c):'Reazione '+rxNum(c)})</span></button>`}).join('')}</div>
+    ${!x.stuck&&T.rx===a.tk&&!r.re?'<p class="small muted">Ha già reagito in questo turno: una sola reazione per turno (p. 58).</p>':''}${x.rlim?`<p class="small muted">Si risponde a una Reazione ${x.rlim} solo con una reazione di numero più alto${x.rlim>=6?'':' (Evasion e Clash contano come Reazione 6)'}.</p>`:''}
     ${x.stuck?'<p class="small muted">Non può reagire (azioni finite, Flinch, Sleep, Frozen o KO).</p>':!o.canEva?'<p class="small muted">Questa mossa non si può schivare né contrastare con Clash.</p>':!o.canCla?'<p class="small muted">Clash non possibile contro mosse Support o a danno fisso.</p>':''}
     ${r.re==='cla'?`<p class="small">Mossa usata per il Clash (conta come usata nel round):</p><div class="seg">${x.cmoves.map(m=>`<button data-a="acm" data-i="${id}" data-k="${esc(m)}" aria-pressed="${String(r.cm)===String(m)}">${esc(mvName(m))}</button>`).join('')}</div>`:''}
-    ${r.re&&(r.re==='eva'||x.cmv)?`<p>Tira <b class="big">${x.rpool} dadi</b> <span class="small muted">${r.re==='eva'?'Dexterity + Evasion':(/Special/.test(x.cmv.c)&&!/Physical/.test(x.cmv.c)?'Special':'Strength')+' + Clash'}</span></p><div class="srow"><span>Successi della reazione (ne servono ${Math.max(0,o.net)+x.td.pain+cnfN(bF(id))})</span>${stepper('ars',id,r.rs)}</div><div class="res"><span class="${x.rok?'ok':'no'}">${x.rok?(r.re==='eva'?'Schivato: nessun danno né effetti':'Clash riuscito: '+x.cd[0]+' dann'+(x.cd[0]===1?'o':'i')+' a '+esc(bName(T))+', '+x.cd[1]+' a '+esc(bName(f))+'. Nessun effetto aggiuntivo.'):'Reazione fallita'}</span></div>`:''}
+    ${x.rxm&&x.shd?`<p>${esc(x.rxm.n)}: tira <b class="big">${x.spool==null?esc(x.rxm.a):x.spool+' dadi'}</b> <span class="small muted">(${esc(x.rxm.a)})</span></p><p class="small muted">Shield Move: è un’azione, quindi servono <b>${x.sneed}</b> successi${x.shd.pen?' (usata anche nel round prima: precisione bassa '+x.shd.pen+')':''}. Una sola Shield Move per round.</p><div class="srow"><span>Successi della Shield Move</span>${stepper('ars',id,r.rs)}</div><div class="res"><span class="${x.sok?'ok':'no'}">${x.sok?'Protetto: '+[x.shd.red?'danno −'+x.shd.red:'',x.shd.neg?'niente effetti aggiuntivi':'',x.shd.end?'se andrebbe KO resta a 1 HP':''].filter(Boolean).join(', '):'Shield Move fallita'}</span></div>`:''}
+    ${x.rxm&&!x.shd?(isLate(x.rxm)?`<p class="small">Reazione ritardata: ${esc(x.rxm.n)} si risolve <b>dopo</b> questo attacco. Si apre da sola quando premi «Applica e registra».</p>`:r.done?`<p class="small"><span class="ok">Reazione risolta</span>${bDer(f).hpNow<=0?' · '+esc(bName(f))+' è KO e non completa la mossa':''}.</p>`:`<p class="small">Reazione ${rxNum(x.rxm)}: ${esc(x.rxm.n)} si risolve <b>prima</b> di questo attacco.</p><button class="btn" data-a="arxgo" data-i="${id}">Risolvi ora la reazione di ${esc(bName(T))}</button>`):''}
+    ${r.re==='eva'||(r.re==='cla'&&x.cmv)?`<p>Tira <b class="big">${x.rpool} dadi</b> <span class="small muted">${r.re==='eva'?'Dexterity + Evasion':(/Special/.test(x.cmv.c)&&!/Physical/.test(x.cmv.c)?'Special':'Strength')+' + Clash'}</span></p><div class="srow"><span>Successi della reazione (ne servono ${Math.max(0,o.net)+x.td.pain+cnfN(bF(id))})</span>${stepper('ars',id,r.rs)}</div><div class="res"><span class="${x.rok?'ok':'no'}">${x.rok?(r.re==='eva'?'Schivato: nessun danno né effetti':'Clash riuscito: '+x.cd[0]+' dann'+(x.cd[0]===1?'o':'i')+' a '+esc(bName(T))+', '+x.cd[1]+' a '+esc(bName(f))+'. Nessun effetto aggiuntivo.'):'Reazione fallita'}</span></div>`:''}
     ${x.rok||o.support?'':`<p>2 · Danno: tira <b class="big">${x.dice==null?esc(mv.d):x.dice+' dadi'}</b></p><p class="small muted">${x.dice==null?'Danno speciale: calcola a mano e usa i tasti qui sotto.':'Pool '+esc(mv.d)+(x.stab?' +1 STAB':'')+(o.crit?' +2 critico':'')+(x.wd?' +'+x.wd+' meteo':'')+(x.oc?' +'+x.oc+' overclock':'')+(o.ab.l.length?' '+o.ab.l.join(' '):'')+' − '+x.defv+' '+x.defl}</p>
     <div class="srow"><span>Successi del danno</span>${stepper('ads',id,r.ds)}</div>
     <div class="res"><div class="srow"><span>Danno finale${x.note.length?' <span class="small muted">('+x.note.join(', ')+')</span>':''}</span><span class="step"><button data-a="aadj" data-k="${id}" data-d="-1" aria-label="Meno">−</button><b class="big">${x.final}</b><button data-a="aadj" data-k="${id}" data-d="1" aria-label="Più">+</button></span></div></div>`}
-    ${!x.rok&&!x.abim&&x.eff!=='i'?fxRows(f,mv,id,T):''}</div>`});
+    ${!x.rok&&!x.abim&&x.eff!=='i'&&!(x.sok&&x.shd.neg)?fxRows(f,mv,id,T):''}</div>`});
   if(o.hit&&fxG.some(g=>g.self))h+=`<div class="card">${fxRows(f,mv,'self',null)}</div>`;
   h+=`<div class="row"><button class="btn pri grow" data-a="aapply">${o.hit?'Applica e registra':'Registra l’azione mancata'}</button></div><p class="small muted">L’azione viene contata comunque. I Chance Dice si tirano da soli quando apri la mossa: se tirate i dadi veri, correggi con Riuscito/Fallito. Gli effetti riconosciuti e le abilità si applicano premendo il tasto; il resto del testo della mossa resta a te (“Stati e bonus”).</p>`;
   return h;
@@ -2010,7 +2052,7 @@ const AUD={p:null,ctx:null,cache:{},idx:null,mu:null,muName:'',muCat:'',vol:.8,m
     return 'other'},
   tracks(cat){return this.index().bgm.filter(x=>this.cat(x)===cat||(cat==='v-any'&&this.cat(x).startsWith('v-'))).sort()},
   async music(name,o){o=o||{};if(!name){this.stopMusic();return}if(this.muName===name&&this.mu&&!this.mu.paused)return;const b=await this.get('bgm:'+name);if(!b)return;
-    const old=this.mu,a=new Audio(URL.createObjectURL(b));a.loop=!/^v-/.test(this.cat(name))&&!o.once;a.volume=0;this.mu=a;this.muName=name;try{await a.play()}catch(e){return}
+    const old=this.mu,a=new Audio(URL.createObjectURL(b));a.loop=!/^v-/.test(this.cat(name))&&!o.once&&this.lp!=='next';a.onended=()=>{if(this.mu===a&&this.onEnd&&!/^v-/.test(this.cat(name))&&!o.once)this.onEnd(name)};a.volume=0;this.mu=a;this.muName=name;try{await a.play()}catch(e){return}
     const fade=(el,from,to,ms,done)=>{const t0=performance.now();const st=()=>{const k=Math.min(1,(performance.now()-t0)/ms);el.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k<1)requestAnimationFrame(st);else if(done)done()};st()};
     fade(a,0,this.mvol,900);if(old)fade(old,old.volume,0,700,()=>{old.pause();URL.revokeObjectURL(old.src)})},
   stopMusic(){const a=this.mu;if(!a)return;const t0=performance.now(),v=a.volume;const st=()=>{const k=Math.min(1,(performance.now()-t0)/700);a.volume=v*(1-k);if(k<1)requestAnimationFrame(st);else{a.pause();URL.revokeObjectURL(a.src)}};st();this.mu=null;this.muName=''},
@@ -2078,7 +2120,7 @@ const TAV={bc:null,code:null,sub:null,peers:{},last:'',t:null,fb:false,fbT:0,fbL
   chan(){if(!this.bc&&window.BroadcastChannel){this.bc=new BroadcastChannel('master-pokerole-tavolo');this.bc.onmessage=e=>{if(e.data==='hello')this.send(true)}}return this.bc},
   snap(){const b=S.battle;if(!b||b.phase==='setup')return {idle:1,setup:!!b,rw:!b&&S.lastRw&&!S.lastRw.hid?S.lastRw:null,ar:(S.opt&&S.opt.arena)||'stadio',au:S.opt.audioOut||'off',mu:MUS.state()};const ord=b.phase==='on'?bOrder():bOn(),cur=b.phase==='on'?ord[b.ptr%Math.max(1,ord.length)]:null,hp=!!(S.opt&&S.opt.tavHp);
     const alive=b.phase==='on'?ord.filter(f=>bDer(f).hpNow>0):[];
-    return {tn:cur?alive.indexOf(cur)+1:0,tt:alive.length,au:S.opt.audioOut||'off',mu:MUS.state(),wt:b.weather?b.wt||0:0,ef:(b.ef||[]).map(e=>({n:e.n,r:e.r,w:e.f&&bF(e.f)?bName(bF(e.f)):''})),ar:(S.opt&&S.opt.arena)||'stadio',fx:(b.fxl||[]).slice(-6),r:b.round,w:b.weather,ph:b.phase,cur:cur?cur.id:null,f:ord.map(f=>{const P=bP(f);if(!P)return null;const d=bDer(f),own=f.side==='A'||hp;const tr=S.trainers.find(t=>t.id===f.o);
+    return {tn:b.phase==='on'&&alive.length?bTurn():0,tt:5,au:S.opt.audioOut||'off',mu:MUS.state(),wt:b.weather?b.wt||0:0,ef:(b.ef||[]).map(e=>({n:e.n,r:e.r,w:e.f&&bF(e.f)?bName(bF(e.f)):''})),ar:(S.opt&&S.opt.arena)||'stadio',fx:(b.fxl||[]).slice(-6),r:b.round,w:b.weather,ph:b.phase,cur:cur?cur.id:null,f:ord.map(f=>{const P=bP(f);if(!P)return null;const d=bDer(f),own=f.side==='A'||hp;const tr=S.trainers.find(t=>t.id===f.o);
       return {id:f.id,s:f.side,m:P.m,n:bName(f),wl:f.o==='battle'||f.o==='saved'?1:0,o:tr?tr.name||'':'',h:d.hpNow,H:d.hp,x:own?1:0,oc:ocOn(f)?1:0,st:f.st.map(k=>(STATI.find(y=>y[0]===k)||[])[1]).filter(Boolean)}}).filter(Boolean),log:b.log.slice(0,3)}},
   soon(){clearTimeout(this.t);this.t=setTimeout(()=>this.send(),120)},
   send(force){const st=JSON.stringify(this.snap());if(!force&&st===this.last)return;this.last=st;const bc=this.chan();if(bc)bc.postMessage(st);
@@ -2098,8 +2140,9 @@ const TAV={bc:null,code:null,sub:null,peers:{},last:'',t:null,fb:false,fbT:0,fbL
   link(){return appUrl()+'#tavolo='+(S.tav&&S.tav.code||'')},
   peersOpen(){return Object.values(this.peers).filter(p=>p.dc&&p.dc.readyState==='open').length}};
 window.TAV=TAV;
-const MUS={n:0,t:'',state(){return {n:this.n,t:this.t,v:S.opt.mvol!=null?S.opt.mvol:.55}},
-  play(t){this.t=t||'';this.n++;if(t&&S.battle){const c=AUD.cat(t);if(['wild','legend','trainer','gym','team','champ'].includes(c))S.battle.mcat=c}const out=S.opt.audioOut||'off';if(out==='qui'){AUD.unlock();AUD.setMVol(this.state().v);if(t)AUD.music(t);else AUD.stopMusic()}else AUD.stopMusic();TAV.send(true);render(true)},
+const nextTrack=n=>{const L=AUD.tracks(AUD.cat(n));return L.length?L[(L.indexOf(n)+1)%L.length]:''};
+const MUS={n:0,t:'',state(){return {n:this.n,t:this.t,v:S.opt.mvol!=null?S.opt.mvol:.55,lp:S.opt.mloop||'rep'}},
+  play(t){this.t=t||'';this.n++;if(t&&S.battle){const c=AUD.cat(t);if(['wild','legend','trainer','gym','team','champ'].includes(c))S.battle.mcat=c}const out=S.opt.audioOut||'off';AUD.lp=S.opt.mloop||'rep';AUD.onEnd=n=>{const x=nextTrack(n);if(x)MUS.play(x)};if(out==='qui'){AUD.unlock();AUD.setMVol(this.state().v);if(t)AUD.music(t);else AUD.stopMusic()}else AUD.stopMusic();TAV.send(true);render(true)},
   cat(c){const L=AUD.tracks(c);if(!L.length){toast('Nessun brano importato in questa categoria');return}let t=pick(L);if(L.length>1)while(t===this.t)t=pick(L);this.play(t)},
   auto(c){if(S.opt.musAuto===false||!AUD.has())return;const L=AUD.tracks(c);if(L.length)this.play(pick(L))}};
 /* categoria della vittoria: segue la musica di lotta in corso (anche se scelta a mano), altrimenti l’avversario */
@@ -2117,7 +2160,8 @@ function musH(){const has=AUD.has(),out=S.opt.audioOut||'off';
   ${(()=>{const cats=MCATS.filter(c=>AUD.tracks(c[0]).length),c=ui.muc&&AUD.tracks(ui.muc).length?ui.muc:(MUS.t&&AUD.tracks(AUD.cat(MUS.t)).length?AUD.cat(MUS.t):(cats[0]||['trainer'])[0]),L=AUD.tracks(c),nm=x=>x.replace(/\.(ogg|wav|mp3)$/i,'');
     return `<div class="row">${selectH('muc','mucat',c,cats,'Categoria')}</div>
   <div class="row">${selectH('mtr','mtrack',L.includes(MUS.t)?MUS.t:'',[['','— Scegli un brano ('+L.length+') —']].concat(L.map(x=>[x,nm(x)])),'Brano')}</div>
-  <div class="row"><button class="btn" data-a="mstep" data-d="-1" aria-label="Brano precedente"${L.length<2?' disabled':''}>◀</button><button class="btn grow" data-a="mplay">${MUS.t?'A caso':'Suona'}</button><button class="btn" data-a="mstep" data-d="1" aria-label="Brano successivo"${L.length<2?' disabled':''}>▶</button><button class="btn" data-a="mstop">Ferma</button></div>`})()}</div>`}
+  <div class="row"><button class="btn" data-a="mstep" data-d="-1" aria-label="Brano precedente"${L.length<2?' disabled':''}>◀</button><button class="btn grow" data-a="mplay">${MUS.t?'A caso':'Suona'}</button><button class="btn" data-a="mstep" data-d="1" aria-label="Brano successivo"${L.length<2?' disabled':''}>▶</button><button class="btn" data-a="mstop">Ferma</button></div>
+  <div class="row"><span class="small grow">A fine brano</span><div class="seg"><button data-a="mloop" data-i="rep" aria-pressed="${(S.opt.mloop||'rep')==='rep'}">Ripeti il brano</button><button data-a="mloop" data-i="next" aria-pressed="${S.opt.mloop==='next'}">Passa al successivo</button></div></div>`})()}</div>`}
 function sAudio(){const i=AUD.index(),out=S.opt.audioOut||'off';
   return `<div class="card"><h3>Da dove esce l’audio</h3><div class="seg"><button data-a="aout" data-i="qui" aria-pressed="${out==='qui'}">Da questo dispositivo</button><button data-a="aout" data-i="schermo" aria-pressed="${out==='schermo'}">Dallo schermo dei giocatori</button><button data-a="aout" data-i="off" aria-pressed="${out==='off'}">Spento</button></div>
   <p class="small muted">Con “schermo dei giocatori” suonano effetti e musica sul dispositivo dello schermo: anche lì vanno importati i file. Su iPhone alcuni file .ogg potrebbero non suonare.</p>
@@ -2302,7 +2346,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     if(window.BroadcastChannel){const bc=new BroadcastChannel('master-pokerole-tavolo');bc.onmessage=e=>{if(e.data!=='hello')this.set(e.data,'stesso dispositivo')};bc.postMessage('hello')}
     if(code)this.connect();this.lock();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')this.lock()});addEventListener('resize',()=>{if(!this.busy)this.paint()})},
   async lock(){try{if(navigator.wakeLock)this.wl=await navigator.wakeLock.request('screen')}catch(e){}},
-  music(s){const m=s.mu;if(s.au!=='schermo'){if(AUD.mu)AUD.stopMusic();this.muN=null;return}if(!m||!AUD.ready())return;AUD.setMVol(m.v);if(m.n!==this.muN){this.muN=m.n;if(m.t)AUD.music(m.t);else AUD.stopMusic()}},
+  music(s){const m=s.mu;if(s.au!=='schermo'){if(AUD.mu)AUD.stopMusic();this.muN=null;return}if(!m||!AUD.ready())return;AUD.setMVol(m.v);AUD.lp=m.lp||'rep';AUD.onEnd=n=>{const x=nextTrack(n);if(x)AUD.music(x)};if(AUD.mu&&!/^v-/.test(AUD.cat(AUD.muName||'')))AUD.mu.loop=AUD.lp!=='next';if(m.n!==this.muN){this.muN=m.n;if(m.t)AUD.music(m.t);else AUD.stopMusic()}},
   set(raw,via){let s;try{s=JSON.parse(raw)}catch(e){return}this.via=via;this.music(s);const L=(s.fx||[]);
     if(this.seen==null){this.seen=L.length?L[L.length-1].n:0;this.st=s;this.paint();return}
     L.filter(x=>x.n>this.seen).forEach(x=>{this.q.push(x);this.seen=x.n});this.pend=s;if(!this.busy)this.run()},
@@ -2358,9 +2402,9 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
       const place=(L,near)=>L.map((f,i)=>{const n=L.length,two=n>3,row=two?(i%2?1:0):0,sp=port?(near?92:84):(near?56:52),x=port?(near?4:8)+(i+.5)*(sp/n):near?(n===1?28:5+(i+.5)*(sp/n)):(n===1?70:44+(i+.5)*(sp/n)),y=(near?94:58)-row*(near?(port?7:9):(port?5:7)),slot=Math.max(70,W*sp/100/n*(two?2:1)-8);
         const key=SP.i[f.m],back=near&&SP.b&&SP.b[key],src=key?W64+(back?SP.b[key]:SP.s[key]):'',dm=SP.d[(back?'b:':'')+key]||[40,40];
         const z=k0*(near?3.4:2.5)*(n>4?.7:n>3?.76:n>2?.9:1),hh=Math.round(dm[1]*z),ww=Math.round(dm[0]*z);
-        const p=f.H?Math.max(0,f.h/f.H):0,pp=this.hpPrev[f.id]!=null?this.hpPrev[f.id]:p,col=v=>v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d';this.hpPrev[f.id]=p;
+        const p=f.H?Math.max(0,f.h/f.H):0,pp=this.hpPrev[f.id]!=null?this.hpPrev[f.id]:p,cc=f.h<=1&&f.H>1||f.h<=0?'#e5484d':f.h<=Math.floor(f.H/2)?'#f0b429':'#3fbf6a';this.hpPrev[f.id]=p;
         return `<div class="mon ${f.s}${f.id===s.cur?' cur':''}${f.h<=0?' ko':''}${f.oc?' oc':''}" data-id="${f.id}" style="left:${x}%;top:${y}%;z-index:${row?1:2}"><i class="pf" style="width:${Math.max(ww*1.5,70*k0*2)}px"></i>${f.oc?`<i class="oca" style="width:${Math.round(ww*1.45)}px;height:${Math.round(hh*1.2)}px"></i>`:''}
-          <div class="plate" style="max-width:${Math.min(slot,320)}px;min-width:${Math.min(slot,port?96:150)}px"><b>${esc(f.n)}</b>${f.o?`<small>${esc(f.o)}</small>`:''}<div class="hpb"><i data-p="${p}" style="width:${100*pp}%;background:${col(pp)}"></i></div>${f.x?`<em>PS ${f.h}/${f.H}</em>`:''}${f.st.length?`<div class="sts">${f.st.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>
+          <div class="plate" style="max-width:${Math.min(slot,320)}px;min-width:${Math.min(slot,port?96:150)}px"><b>${esc(f.n)}</b>${f.o?`<small>${esc(f.o)}</small>`:''}<div class="hpb"><i data-p="${p}" data-c="${cc}" style="width:${100*pp}%;background:${cc}"></i></div>${f.x?`<em>PS ${f.h}/${f.H}</em>`:''}${f.st.length?`<div class="sts">${f.st.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>
           ${src?`<img class="spr${near?' back':''}" src="${src}" alt="" style="height:${hh}px;width:${ww}px">`:''}</div>`}).join('');
       mons=place(B,false)+place(A,true);
       const Wn=(METEO.find(x=>x[0]===wx)||['',''])[1];
@@ -2370,10 +2414,10 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
       tx=this.busy&&this.msg?this.msg:s.ph==='init'?'Si tira l’iniziativa…':cur?`Tocca a ${cur.n}! Che cosa farà?`:(s.log&&s.log[0]||'')}
     r.innerHTML=`<div id="tav"><div id="arena" class="ar-${ar}">${arenaSVG(ar)}<div class="wx wx-${wx}"></div>${s&&!s.idle?'':rwp||`<div class="idle"><span class="ball" style="width:72px;height:72px;border-width:5px"></span></div>`}<div class="mons">${mons}</div><div id="fxl"></div>${hud}</div>
       <div class="tbox"><span>${esc(tx)}</span></div><button class="x" onclick="location.hash='';location.reload()">Esci</button>${this.audH(s)}</div>`;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=v>.5?'#3fbf6a':v>.2?'#f0b429':'#e5484d'})))}};
+    requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.47',APPD='10 dicembre 2026';
+const APPV='1.48',APPD='11 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2534,8 +2578,8 @@ const ACT={
   lmode(d){ui.lmode=d.i;render()},
   pbt(d){const s=pbS();s.t=d.i;s.p=null;save();render(true)},
   pbp(d){pbS().p=d.i;save();render(true)},
-  pbhp(d){const {P}=pbCur();if(!P)return;const x=pbX(P),dd=derive(pbEff(P,x));P.dmg=clamp((P.dmg||0)-(+d.d),0,dd.hp);save();render(true)},
-  pbwl(d){const {P}=pbCur();if(!P)return;const x=pbX(P),dd=derive(pbEff(P,x));P.wsp=clamp((P.wsp||0)-(+d.d),0,dd.will);save();render(true)},
+  pbhp(d){const {P}=pbCur();if(!P)return;const x=pbX(P),dd=derive(P);P.dmg=clamp((P.dmg||0)-(+d.d),0,dd.hp);save();render(true)},
+  pbwl(d){const {P}=pbCur();if(!P)return;const x=pbX(P),dd=derive(P);P.wsp=clamp((P.wsp||0)-(+d.d),0,dd.will);save();render(true)},
   pbnr(){const s=pbS();s.r++;Object.values(s.x).forEach(x=>{x.acts=0;x.used=[];x.h=[];x.st=x.st.filter(k=>k!=='fln')});save();toast('Round '+s.r+': azioni e mosse di nuovo disponibili');render(true)},
   pbuse(d){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return toast('Ha già fatto 5 azioni');if(x.used.some(u=>String(u)===d.i))return toast('Ogni mossa si usa una volta per round');
     x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;x.used.push(/^\d+$/.test(d.i)?+d.i:d.i);
@@ -2546,6 +2590,7 @@ const ACT={
   pbcl(d){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return;x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;x.used.push(/^\d+$/.test(d.i)?+d.i:d.i);save();toast('Clash con '+mvName(/^\d+$/.test(d.i)?+d.i:d.i));render(true)},
   pbgen(){const {P}=pbCur();if(!P)return;const x=pbX(P);if(x.acts>=5)return;x.h.push({acts:x.acts,used:x.used.slice()});x.acts++;save();render(true)},
   pbund(){const {P}=pbCur();if(!P)return;const x=pbX(P),o=x.h.pop();if(o){x.acts=o.acts;x.used=o.used}save();render(true)},
+  pbmod(d){const {P}=pbCur();if(!P)return;const x=pbX(P);x.mod=x.mod||[0,0,0,0,0,0,0];x.mod[+d.k]=clamp((x.mod[+d.k]||0)+(+d.d),-6,6);save();render(true)},
   pbst(d){const {P}=pbCur();if(!P)return;const x=pbX(P),j=x.st.indexOf(d.k);if(j>=0)x.st.splice(j,1);else{if(/^b\d/.test(d.k))x.st=x.st.filter(k=>!/^b\d/.test(k));x.st.push(d.k)}save();render(true)},
   pbreset(){if(ui.arm!=='pbreset'){ui.arm='pbreset';render(true);return}ui.arm=null;const s=pbS();s.r=1;s.x={};save();render(true)},
   ibsel(d){const P=findMonAny(d.i);if(!P)return;const Q=P.arr[P.i];Q.bond=Q.bond||{};Q.bond[d.k]=Q.bond[d.k]===+d.n?null:+d.n;save();render(true)},
@@ -2555,6 +2600,7 @@ const ACT={
   bround(){bEndRound();save();render()},
   bwe_(){},
   bhp(d){const f=bF(d.k);bHurt(f,-(+d.d),'manuale');save();render(true)},
+  bwn(d){const f=bF(d.k),P=bP(f);P.wsp=clamp((P.wsp||0)-(+d.d),0,derive(P).will);save();render(true)},
   bwl(d){const f=bF(d.k),P=bP(f);P.wsp=clamp((P.wsp||0)+(+d.d),0,derive(P).will);save();render(true)},
   bopen(d){ui.bt.open=ui.bt.open===d.i?null:d.i;render(true)},
   bst(d){const f=bF(d.i),j=f.st.indexOf(d.k);if(f.ag)delete f.ag[d.k];if(j>=0)f.st.splice(j,1);else{const ty=MON[bP(f).m].ty,im={b1:['Fire'],b2:['Fire'],b3:['Fire'],par:['Electric'],psn:['Poison','Steel'],tox:['Poison','Steel'],frz:['Ice']}[d.k];if(im&&ty.some(t=>im.includes(t)))toast('Attenzione: per tipo sarebbe immune a questo stato');const w=B().weather;if((d.k==='frz'&&['sun','des'].includes(w))||(/^b[23]$/.test(d.k)&&w==='rain')||(/^b\d$/.test(d.k)&&w==='typh'))toast('Attenzione: con questo meteo lo stato non si può infliggere (se era già presente resta)');if(/^b\d/.test(d.k))f.st=f.st.filter(k=>!/^b\d/.test(k));f.st.push(d.k)}save();render(true)},
@@ -2566,23 +2612,32 @@ const ACT={
   afx(d){const r=ui.act&&ui.act.fx[d.k];if(r){r.ok=d.d==='1';r.man=true}render(true)},
   afxr(){ui.act.fx={};render(true)},
   asf(){ui.act.sf=!ui.act.sf;render(true)},
-  bact(d){ui.act={fid:d.i,mv:null,tg:[],acc:0,r:{},fx:{}};ui.stack.push({k:'act'});render()},
-  amv(d){const a=ui.act;a.mv=/^\d+$/.test(d.i)?+d.i:d.i;a.acc=0;a.r={};a.fx={};a.sf=false;if(!a.tg.length){const f=bF(a.fid),foes=bOn().filter(x=>x.side!==f.side&&bDer(x).hpNow>0);if(foes.length===1)a.tg=[foes[0].id]}render(true)},
-  atg(d){const a=ui.act,j=a.tg.indexOf(d.i);if(j>=0)a.tg.splice(j,1);else a.tg.push(d.i);render(true)},
+  bact(d){const F=bF(d.i);ui.act={fid:d.i,mv:null,tg:[],acc:0,r:{},fx:{},n:1,k:1,tk:B().round+':'+d.i+':'+(F?F.acts:0)};ui.ahold=[];ui.stack.push({k:'act'});render()},
+  amv(d){const a=ui.act;if(a.rx||(a.k||1)>1)return;a.mv=/^\d+$/.test(d.i)?+d.i:d.i;a.acc=0;a.r={};a.fx={};a.sf=false;a.n=1;a.k=1;if(!a.tg.length){const f=bF(a.fid),foes=bOn().filter(x=>x.side!==f.side&&bDer(x).hpNow>0);if(foes.length===1)a.tg=[foes[0].id]}render(true)},
+  atg(d){const a=ui.act;if((a.k||1)>1)return toast('Le azioni in successione vanno tutte sullo stesso bersaglio');const j=a.tg.indexOf(d.i);if(j>=0)a.tg.splice(j,1);else a.tg.push(d.i);render(true)},
   aacc(d){ui.act.acc=clamp(ui.act.acc+(+d.d),0,30);render(true)},
-  are(d){const r=ui.act.r[d.i];r.re=d.k;r.rs=0;r.cm=null;render(true)},
+  are(d){const r=ui.act.r[d.i];if(r.re==='rx'&&r.done)return;r.re=d.k;r.rs=0;r.cm=null;render(true)},
+  arx(d){const r=ui.act.r[d.i];if(r.done)return;r.re='rx';r.cm=/^\d+$/.test(d.k)?+d.k:d.k;r.rs=0;render(true)},
+  arxgo(d){const a=ui.act,r=a.r[d.i],T=bF(d.i);if(!r||r.re!=='rx'||!T||r.done)return;r.done=true;(ui.ahold=ui.ahold||[]).push(a);T.rx=a.tk;ui.act={fid:d.i,mv:r.cm,tg:[a.fid],acc:0,r:{},fx:{},tk:a.tk,rn:rxNum(mvOf(r.cm)),rx:true,hold:true,n:1,k:1};render()},
+  asn(d){ui.act.n=+d.i;render(true)},
+  asstop(){actDone();abToast();save();render()},
   acm(d){ui.act.r[d.i].cm=/^\d+$/.test(d.k)?+d.k:d.k;render(true)},
   ars(d){const r=ui.act.r[d.k];r.rs=clamp(r.rs+(+d.d),0,30);render(true)},
   ads(d){const r=ui.act.r[d.k];r.ds=clamp(r.ds+(+d.d),0,40);r.adj=0;render(true)},
   aadj(d){const r=ui.act.r[d.k];r.adj=(r.adj||0)+(+d.d);render(true)},
-  aapply(){const a=ui.act,f=bF(a.fid),o=bCalc(),mv=o.mv;AN.length=0;fxPrep(f,mv);
+  aapply(){const a=ui.act,f=bF(a.fid),o=bCalc(),mv=o.mv;AN.length=0;
+    if(o.hit){const pend=a.tg.find(id=>{const r=a.r[id],c=r&&r.re==='rx'&&mvOf(r.cm);return c&&!isShield(c)&&!isLate(c)&&!r.done});if(pend)return toast('Prima risolvi la reazione di '+bName(bF(pend))+' (o scegli «Nessuna reazione»)')}
+    if(bDer(f).hpNow<=0){bLog(bName(f)+' va KO e non completa '+mv.n);f.acts++;if(!f.used.some(u=>String(u)===String(a.mv)))f.used.push(a.mv);actDone();save();render();return}
+    fxPrep(f,mv);
     if(!o.hit){bLog(bName(f)+' usa '+mv.n+' e manca')}
     else{if(!a.tg.length)bLog(bName(f)+' usa '+mv.n+(o.crit?' (critico)':''));
-      a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];if(r.re&&T.acts<5){T.acts++;if(r.re==='cla'&&r.cm!=null)T.used.push(r.cm)}
+      a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];if(r.re){T.rx=a.tk;const rm=r.re==='rx'?mvOf(r.cm):null,sh=isShield(rm);
+          if(r.re!=='rx'||sh){if(T.acts<5)T.acts++;if((r.re==='cla'||sh)&&r.cm!=null)T.used.push(r.cm)}
+          if(sh){const rd=B().round;T.shC=T.shR===rd-1?(T.shC||1)+1:1;T.shR=rd;bLog(bName(T)+' usa '+rm.n+(x.sok?'':' ma non riesce'))}}
         if(x.rok&&r.re==='eva')bLog(bName(f)+' usa '+mv.n+': '+bName(T)+' schiva');
         else if(x.rok&&r.re==='cla'){bLog(bName(f)+' usa '+mv.n+': Clash con '+bName(T)+' ('+x.cmv.n+')');bHurt(T,x.cd[0],'Clash');bHurt(f,x.cd[1],'Clash')}
-        else if(o.support){bLog(bName(f)+' usa '+mv.n+' su '+bName(T));if(!x.abim)fxApply(f,T,id,mv)}
-        else{bLog(bName(f)+' usa '+mv.n+' su '+bName(T)+(o.crit?' (critico)':''));const was=bDer(T).hpNow;if(x.abim)abAbsorb(T,x.abim);else{bHurt(T,x.final,mv.n);if(x.eff!=='i'&&bDer(T).hpNow>0)fxApply(f,T,id,mv);abHit(f,T,mv,x,o,was)}}})
+        else if(o.support){bLog(bName(f)+' usa '+mv.n+' su '+bName(T));if(!x.abim&&!(x.sok&&x.shd.neg))fxApply(f,T,id,mv)}
+        else{bLog(bName(f)+' usa '+mv.n+' su '+bName(T)+(o.crit?' (critico)':''));const was=bDer(T).hpNow;if(x.abim)abAbsorb(T,x.abim);else{let fin=x.final;if(x.sok&&x.shd.end&&was>0&&was-fin<=0){fin=was-1;bLog(bName(T)+' resiste con Endure e resta a 1 HP')}bHurt(T,fin,mv.n);if(x.eff!=='i'&&bDer(T).hpNow>0&&!(x.sok&&x.shd.neg))fxApply(f,T,id,mv);abHit(f,T,mv,x,o,was)}}})
       fxApply(f,null,'self',mv)}
     {const FX={a:f.id,mv:{n:mv.n,t:mv.t,c:mv.c},miss:!o.hit,crit:!!o.crit,tg:[]};
       if(o.hit)a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];if(!T||!x)return;
@@ -2592,7 +2647,11 @@ const ACT={
         if(wm){b.weather=wm;b.wt=nr;bLog('Meteo: '+(METEO.find(x=>x[0]===wm)||[])[1]+' per '+nr+' round')}
         else if(dm){(b.ef=b.ef||[]).push({n:mv.n,r:nr,f:o.support&&a.tg.length===1?a.tg[0]:f.id});bLog(mv.n+': effetto per '+nr+' round')}}
       else if(a.tg.length)FX.tg.push({id:a.tg[0],k:'miss'});bFx(FX)}
-    f.acts++;f.used.push(a.mv);ui.act=null;ui.stack.pop();abToast();save();render()},
+    f.acts++;if(!f.used.some(u=>String(u)===String(a.mv)))f.used.push(a.mv);
+    const late=o.hit?a.tg.filter(id=>{const r=a.r[id],c=r&&r.re==='rx'&&mvOf(r.cm),T=bF(id);return c&&isLate(c)&&T&&bDer(T).hpNow>0&&T.acts<5}).map(id=>({fid:id,mv:a.r[id].cm,tgt:a.fid,tk:a.tk})):[];
+    a.lq=(a.lq||[]).concat(late);
+    if((a.n||1)>1&&(a.k||1)<a.n&&f.acts<5&&bDer(f).hpNow>0&&a.tg.some(id=>bF(id)&&bDer(bF(id)).hpNow>0)){a.k=(a.k||1)+1;a.acc=0;a.r={};a.fx={};abToast();save();render();return}
+    actDone();abToast();save();render()},
   tview(d){ui.tv=d.i;render()},
   tavwin(){const w=window.open(appUrl()+'#tavolo','mpr-tavolo','popup,width=1100,height=700');if(!w)toast('Il browser ha bloccato la finestra: consenti i popup');setTimeout(()=>TAV.send(true),1500)},
   tavshare(){const u=TAV.link(),text='Schermo della lotta di Master Pokérole';if(navigator.share){navigator.share({title:text,text,url:u}).catch(()=>{})}else copy(u,'Link copiato')},
@@ -2606,6 +2665,7 @@ const ACT={
   mstep(d){AUD.unlock();const c=ui.muc&&AUD.tracks(ui.muc).length?ui.muc:(MUS.t?AUD.cat(MUS.t):'trainer'),L=AUD.tracks(c);if(!L.length)return toast('Nessun brano in questa categoria');
     const i=L.indexOf(MUS.t),n=i<0?(+d.d>0?0:L.length-1):(i+(+d.d)+L.length)%L.length;ui.muc=c;MUS.play(L[n])},
   mstop(){MUS.play('')},
+  mloop(d){S.opt.mloop=d.i;AUD.lp=d.i;if(AUD.mu&&!/^v-/.test(AUD.cat(AUD.muName||'')))AUD.mu.loop=d.i!=='next';save();TAV.send(true);render(true)},
   aout(d){S.opt.audioOut=d.i;save();if(d.i==='qui'){AUD.unlock();if(MUS.t)AUD.music(MUS.t)}else AUD.stopMusic();TAV.send(true);render(true)},
   audclr(){if(ui.arm!=='audclr'){ui.arm='audclr';render(true);return}ui.arm=null;AUD.clear().then(()=>{AUD.idx={se:[],anim:[],cry:[],bgm:[]};AUD.saveIdx();AUD.cache={};toast('Audio cancellato da questo dispositivo');render(true)})},
   npcnew(){ui.npc=newNpc();render(true)},
@@ -2626,6 +2686,7 @@ const ACT={
   gtm(d){const c=growTop();if((c.P.tp||0)<5)return;learnMove(c,+d.i,5,'con MT/DT')},
   govr(d){const c=growTop(),P=c.P,ref=/^\d+$/.test(d.i)?+d.i:d.i;if(P.ovr!=null){const j=P.mv.findIndex(r=>String(r)===String(P.ovr));if(j>=0){P.mv.splice(j,1)}}if(learnMove(c,ref,+d.n,'in Over-Rank'))P.ovr=ref,save()},
   gretr(){const c=growTop(),P=c.P,cost=RETR[P.rk];if((P.tp||0)<cost)return;P.tp-=cost;save();ui.stack.pop();const top=ui.stack[ui.stack.length-1];if(top&&top.k==='inst')top.edit=true;toast('Ri-allenamento: ridistribuisci i punti');render()},
+  tbdg(d){const t=curTrainer(),B0=bdgOf(t),k=d.k;if(B0[k]){if(ui.arm!=='bdg:'+k){ui.arm='bdg:'+k;render(true);return}ui.arm=null;delete B0[k]}else{ui.arm=null;B0[k]=true;toast('Medaglia '+(BADGES.find(b=>b[0]===k)||[,''])[1]+' vinta!')}t.badges=BADGES.filter(b=>B0[b[0]]).length;save();render(true)},
   tbadge(d){const t=curTrainer();t.badges=clamp((t.badges||0)+(+d.d),0,16);save();render(true)},
   tach(d){const t=curTrainer();t.ach=t.ach||{};const A=(ACHS[t.rk+1]||[]).find(x=>x[0]===d.k);if(A&&A[2]&&A[2](t)&&!t.ach[d.k]){toast('Questo traguardo l’app lo vede già raggiunto');return}t.ach[d.k]=!t.ach[d.k];save();render(true)},
   tup(){const t=curTrainer(),before=martTier();if(t.rk<7){t.rk++;save();toast((t.name||'Il giocatore')+' sale a '+RK[t.rk]+(martTier()>before?' · il Pokémart ha nuovi articoli!':''));render(true)}},
