@@ -345,7 +345,7 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
     render();const need2=document.getElementById('main').innerHTML.includes('servono <b>2</b> successi');
     ACT.pbev();const ev=x.acts===2;ACT.pbund();const und=x.acts===1;
     // difesa del bersaglio: i dadi di danno scendono
-    const dp=dmgPool(mvOf(dmgMv),P,MON[P.m]).n;S.pb.def='2';render();const dmgTxt=document.getElementById('main').innerHTML.includes('Danno: <b>'+Math.max(1,dp-2)+' dadi</b>');
+    const dp=dmgPool(mvOf(dmgMv),P,MON[P.m]).n;S.pb.def='2';render();const dmgTxt=document.getElementById('main').innerHTML.includes('contro difesa 2: <b>'+Math.max(1,dp-2)+' dadi</b>');
     // dolore e paralisi
     P.dmg=Math.ceil(derive(P).hp/2);ACT.pbst({k:'par'});render();const h2=document.getElementById('main').innerHTML;const pain=h2.includes('Dolore: 1 successo')&&h2.includes('Paralisi');
     ACT.pbnr();const nr=x.acts===0&&!x.used.length&&S.pb.r===2;
