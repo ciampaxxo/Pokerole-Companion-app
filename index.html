@@ -328,7 +328,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.48</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.49</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -633,7 +633,10 @@ function archPool(A,R){
   let f=c.filter(x=>fit(x)>0);if(!f.length){const lo=Math.min(...c.map(x=>MON[x[0]].rk));f=c.filter(x=>MON[x[0]].rk===lo);return f.map(x=>[x[0],x[1]])}
   return f.map(x=>[x[0],x[1]*fit(x)]);
 }
-function genTrainer(ai,rk,nn){
+/* livello della squadra: quanti Pokémon hanno il rango dell’allenatore (gli altri un rango sotto) */
+const LVLS=[['','Auto'],['b','Basso'],['m','Medio'],['a','Alto']];
+function lvRank(lv,k,n,rk){if(!lv)return null;const hi=lv==='b'?1:lv==='m'?Math.ceil(n/2):n;return k>=n-hi?rk:Math.max(0,rk-1)}
+function genTrainer(ai,rk,nn,lv){
   if(ai<0)ai=rint(ARCH.length);const A=ARCH[ai],fem=Math.random()<.5,R=RKPTS[rk];
   const t=newTrainer();t.rk=rk;t.age=pick(A[4]);t.role=fem?A[1]:A[0];t.spr=(ARCHSPR[ai]||['',''])[fem?1:0];
   t.name=A[10]===2||/^Gemell/.test(A[0])?(fem?pick(NF)+' e '+pick(NF):pick(NM)+' e '+pick(NM)):(fem?pick(NF):pick(NM));
@@ -645,7 +648,7 @@ function genTrainer(ai,rk,nn){
   for(let k=0;k<n&&pool.length;k++){
     let p=pool.filter(x=>!used.has(MON[x[0]].num||x[0]));if(!p.length)p=pool;
     const x=wpick(p,y=>y[1]);used.add(MON[x[0]].num||x[0]);
-    const pr=k===n-1?rk:Math.max(0,rk-(Math.random()<.3?1:0));
+    const lr=lvRank(lv,k,n,rk),pr=lr!=null?lr:k===n-1?rk:Math.max(0,rk-(Math.random()<.3?1:0));
     t.team.push(generate(x[0],Math.min(pr,rk),pick(['bal','bal','phy','spe','def','spd'])));
   }
   t.team.sort((a,b)=>a.rk-b.rk);
@@ -656,13 +659,13 @@ function genTrainer(ai,rk,nn){
 // Personaggi fissi di Insubria: [nome, ruolo, rango, età, squadra (asso per ultimo), note, skill preferite]
 
 const archOk=i=>isMaster()||!/Avarice/.test(ARCH[i][0]+ARCH[i][1]);
-function genFixed(fi,nn){
+function genFixed(fi,nn,lv){
   const F=FIXED[fi],rk=F[2],R=RKPTS[rk],t=newTrainer();t.name=F[0];t.role=F[1];t.rk=rk;t.age=F[3];t.spr=FIXSPR[F[0].replace(/ \(rivincita\)$/,'')]||'';
   let pts=AGES[t.age][2]+R.a;while(pts>0){const o=[0,1,2,3].filter(i=>t.at[i]<5);if(!o.length)break;t.at[wpick(o,i=>i===3?2:1)]++;pts--}
   pts=AGES[t.age][3]+R.s;while(pts>0){const o=[0,1,2,3,4].filter(i=>t.so[i]<5);if(!o.length)break;t.so[pick(o)]++;pts--}
   pts=R.k;while(pts>0){const o=TSK.filter(k=>t.sk[k]<R.l);if(!o.length)break;t.sk[wpick(o,k=>F[6].includes(k)?4:k==='Throw'||k==='Alert'?1.5:.4)]++;pts--}
   const miss=[],L=nn>0&&nn<F[4].length?F[4].slice(-nn):F[4];L.forEach((n,k)=>{let i=MON.findIndex(m=>m.n===n);if(i<0)i=MON.findIndex(m=>m.n.startsWith(n+' (')||m.n.startsWith(n));if(i<0){miss.push(n);return}
-    const last=k===L.length-1||n==='Kingambit';const pr=n==='Darkrai'?Math.max(rk,MON[i].rk):last?rk:Math.max(0,rk-(k<L.length/2?1:0));t.team.push(generate(i,pr,'bal'))});
+    const last=k===L.length-1||n==='Kingambit',lr=lvRank(lv,k,L.length,rk);const pr=n==='Darkrai'?Math.max(rk,MON[i].rk):lr!=null?lr:last?rk:Math.max(0,rk-(k<L.length/2?1:0));t.team.push(generate(i,pr,'bal'))});
   t.notes=F[5]+(miss.length?' Non presenti nel manuale: '+miss.join(', ')+'.':'');
   return t;
 }
@@ -681,7 +684,8 @@ function vTrainers(){
   }
   const ga=ui.ga;
   let h=seg+`<div class="card"><h2>Allenatore casuale</h2><div class="row">${selectH('gaa','ga:a',ga.a,[[-1,'Archetipo a sorpresa']].concat(ARCH.map((A,i)=>[i,A[0]===A[1]?A[0]:A[0]+' / '+A[1]]).filter(o=>archOk(o[0])),isMaster()?FIXED.map((F,i)=>[100+i,'★ '+F[0]+' · '+F[1].split(',')[0].split(' (')[0]]):[]),'Archetipo')}${selectH('gar','ga:rk',ga.rk,[[-1,'Automatico']].concat(RK.map((r,i)=>[i,r])),'Rango')}</div>
-  <div class="field"><label>Pokémon in squadra</label><div class="seg"><button data-a="gan" data-i="0" aria-pressed="${!ga.n}">Auto</button>${[1,2,3,4,5,6].map(n=>`<button data-a="gan" data-i="${n}" aria-pressed="${ga.n===n}">${n}</button>`).join('')}</div></div><button class="btn pri" data-a="tgenarch">Genera allenatore e squadra</button>${isMaster()?'<p class="small muted">Le voci con ★ sono capipalestra, luogotenenti e CEO di Insubria: squadra fissa e rango già deciso. Con un numero scelto tengono i Pokémon più forti, asso compreso.</p>':''}</div>
+  <div class="field"><label>Pokémon in squadra</label><div class="seg"><button data-a="gan" data-i="0" aria-pressed="${!ga.n}">Auto</button>${[1,2,3,4,5,6].map(n=>`<button data-a="gan" data-i="${n}" aria-pressed="${ga.n===n}">${n}</button>`).join('')}</div></div>
+  <div class="field"><label>Livello della squadra</label><div class="seg">${LVLS.map(([k,l])=>`<button data-a="galv" data-i="${k}" aria-pressed="${(ga.lv||'')===k}">${l}</button>`).join('')}</div><p class="small muted">${{'':'Auto: l’asso ha il rango dell’allenatore, gli altri a volte uno sotto.',b:'Basso: un solo Pokémon (l’asso) ha il rango dell’allenatore, gli altri uno sotto.',m:'Medio: metà squadra (arrotondata per eccesso) ha il rango dell’allenatore, gli altri uno sotto.',a:'Alto: tutta la squadra ha il rango dell’allenatore.'}[ga.lv||'']}</p></div><button class="btn pri" data-a="tgenarch">Genera allenatore e squadra</button>${isMaster()?'<p class="small muted">Le voci con ★ sono capipalestra, luogotenenti e CEO di Insubria: squadra fissa e rango già deciso. Con un numero scelto tengono i Pokémon più forti, asso compreso.</p>':''}</div>
   <div class="row"><h2 class="grow">Catalogo allenatori</h2><button class="btn sm" data-a="tnew">Nuovo vuoto</button></div>`;
   const NPC=S.trainers.filter(t=>!t.pg);
   if(!NPC.length)h+='<div class="card"><p class="muted">Nessun allenatore. Creane uno per tenere scheda e squadra a portata di mano.</p></div>';
@@ -2415,7 +2419,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.48',APPD='11 dicembre 2026';
+const APPV='1.49',APPD='13 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2505,7 +2509,8 @@ const ACT={
   gsave(){const g=ui.gen;if(!g.cur)return;const P=JSON.parse(JSON.stringify(g.cur));P.id=uid();if(g.target==='saved')S.saved.unshift(P);else{const t=S.trainers.find(x=>x.id===g.target);if(!t){S.saved.unshift(P)}else if(addToTrainer(t,P)==='box'){save();toast('Squadra piena: messo nel box');render(true);return}}save();toast('Salvato');render(true)},
   gcopy(){if(ui.gen.cur)copy(instText(ui.gen.cur),'Scheda copiata')},
   gan(d){ui.ga.n=+d.i;render(true)},
-  tgenarch(){let a=+ui.ga.a,rk=+ui.ga.rk,t;const nn=ui.ga.n||0;if((a>=100&&!isMaster())||(a>=0&&a<100&&!archOk(a)))a=-1;if(a>=100)t=genFixed(a-100,nn);else{if(a<0){const ok=ARCH.map((A,i)=>i).filter(archOk);a=pick(ok)}if(rk<0)rk=Math.min(5,pick([1,2,2,3])+(ARCH[a][9]||0));t=genTrainer(a,rk,nn)}S.trainers.unshift(t);save();ui.stack.push({k:'trainer',i:t.id});render();toast(t.role+' '+t.name+' con '+t.team.length+' Pokémon')},
+  galv(d){ui.ga.lv=d.i;render(true)},
+  tgenarch(){let a=+ui.ga.a,rk=+ui.ga.rk,t;const nn=ui.ga.n||0;if((a>=100&&!isMaster())||(a>=0&&a<100&&!archOk(a)))a=-1;if(a>=100)t=genFixed(a-100,nn,ui.ga.lv||'');else{if(a<0){const ok=ARCH.map((A,i)=>i).filter(archOk);a=pick(ok)}if(rk<0)rk=Math.min(5,pick([1,2,2,3])+(ARCH[a][9]||0));t=genTrainer(a,rk,nn,ui.ga.lv||'')}S.trainers.unshift(t);save();ui.stack.push({k:'trainer',i:t.id});render();toast(t.role+' '+t.name+' con '+t.team.length+' Pokémon')},
   tnew(){const t=newTrainer();S.trainers.unshift(t);save();ui.stack.push({k:'trainer',i:t.id});render()},
   tgen(){const t=curTrainer();if(!t)return;ui.gen.target=t.id;ui.gen.rk=t.rk;ui.stack=[];ui.tab='genera';render();toast('Il prossimo salvataggio va nella squadra di '+(t.name||'questo allenatore'))},
   tat(d){const t=curTrainer(),b=trBud(t),i=+d.k,dd=+d.d;if(dd>0){if(t.at[i]>=b.lim)return toast('Massimo '+b.lim);if(b.ua>=b.ta)return toast('Punti attributo finiti: ne riceve altri salendo di rango con i traguardi')}else if(t.at[i]<=1)return toast('Parte da 1');t.at[i]+=dd;save();render(true)},
