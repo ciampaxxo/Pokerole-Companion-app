@@ -336,7 +336,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.52</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.53</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1720,10 +1720,110 @@ function vMyBattle(){const L=pgs(),s=pbS(),{t,P}=pbCur();
   <button class="btn" data-a="pbreset">${ui.arm==='pbreset'?'Tocca ancora: azzera round e azioni':'Nuova lotta (azzera round e azioni)'}</button>
   <p class="small muted">Questa pagina è solo un aiuto: non è collegata alla lotta del master. HP e Will sono quelli della scheda del tuo Pokémon.</p>`;
   return h}
+/* ---------- cattura rapida: incontro automatico con un selvatico, giocabile dai giocatori ---------- */
+const d6n=n=>{const r=[];for(let i=0;i<Math.max(0,n);i++)r.push(1+Math.floor(Math.random()*6));return r};
+const nSucc=r=>r.filter(v=>v>=4).length;
+const dstr=r=>r.length?r.map(v=>v>=4?'<b>'+v+'</b>':v).join(' '):'—';
+const qcS=()=>S.qc||(S.qc={ph:'set',t:null,p:null,q:'',mi:null,rk:-1,ball:'poke',spec:6});
+function qcT(){const q=qcS();return S.trainers.find(x=>x.id===q.t&&x.pg)||pgs()[0]||null}
+function qcMine(){const t=qcT(),q=qcS();if(!t)return null;return t.team.find(x=>x.id===q.p)||null}
+const qcHp=P=>{const d=derive(P);return {hp:d.hp,now:Math.max(0,d.hp-(P.dmg||0)),d}};
+const qcPain=P=>{const h=qcHp(P);return h.now<=0?0:h.now<=1&&h.hp>1?2:h.now<=Math.floor(h.hp/2)?1:0};
+function qcLog(t,nw){const q=qcS();q.log=q.log||[];if(nw||!Array.isArray(q.log[0]))q.log.unshift([]);q.log[0].push(t);if(q.log.length>15)q.log.length=15}
+/* un attacco: precisione, critico, danno con difesa, STAB ed efficacia (regole p. 57-61) */
+function qcHit(A,T,ref){const mv=mvOf(ref),MA=MON[A.m],MT=MON[T.m],nm=A.nick||MA.n,tn=T.nick||MT.n;
+  if(!mv)return nm+' usa '+esc(String(ref))+': mossa non descritta, nessun effetto.';
+  const dA=derive(A),dT=derive(T),pain=qcPain(A),acc=accPool(mv,A,dA);
+  const lm=(mv.e||'').match(/Low Accuracy\s*(\d)/i),need=1+(lm?+lm[1]:0)+pain;
+  let line=`${esc(nm)} usa <b>${esc(mv.n)}</b>`;
+  if(mv.c==='Support'){return line+': mossa di supporto (effetti da applicare a voce).'}
+  if(acc==null){return line+': la precisione non si calcola da sola, nessun danno automatico.'}
+  const ra=d6n(acc),sa=nSucc(ra);line+=` · precisione ${acc} dadi [${dstr(ra)}]: ${sa}/${need}`;
+  if(sa<need)return line+' → <i>mancato</i>.';
+  const crit=sa>=need+3,eff=mv.t in CH?defMul(MT.ty)[mv.t]:0;
+  if(eff==='i')return line+` → ${esc(tn)} è immune.`;
+  const dp=dmgPool(mv,A,MA);if(!dp)return line+' → a segno (danno da calcolare a voce).';
+  const phys=/Physical/.test(mv.c)&&!/^Special/.test(mv.c)?(/Special/.test(mv.c)?/Strength/.test(mv.d):true):false;
+  const dv=phys?dT.def:dT.sdef,dice=Math.max(1,dp.n+(crit?2:0)-dv),rd=d6n(dice),sd=nSucc(rd);
+  let dm=Math.max(1,Math.max(0,sd-pain));if(eff>0&&sd>=1)dm+=eff;if(eff<0)dm+=eff;dm=Math.max(0,dm);
+  const before=qcHp(T).now;T.dmg=Math.min(derive(T).hp,(T.dmg||0)+dm);const after=qcHp(T).now;
+  return line+`${crit?' · <b>critico</b>':''} · danno ${dice} dadi [${dstr(rd)}] → <b>${dm} ${dm===1?'danno':'danni'}</b>${eff>0?' (superefficace)':eff<0?' (poco efficace)':''} · ${esc(tn)} ${after}/${derive(T).hp} HP${after<=0&&before>0?' · <b>esausto</b>':''}`}
+function qcWildMove(W){const L=W.mv.filter(r=>{const m=mvOf(r);return m&&m.c!=='Support'&&accPool(m,W,derive(W))!=null&&dmgPool(m,W,MON[W.m])});return L.length?L[Math.floor(Math.random()*L.length)]:null}
+function qcFlee(){const q=qcS(),W=q.w;if(!W)return 0;const h=qcHp(W);if(h.now<=0)return 0;let p=30;if(q.brk)p+=20;if(h.now<=1&&h.hp>1)p-=20;else if(h.now<=Math.floor(h.hp/2))p-=10;return Math.max(5,Math.min(90,p))}
+function qcCatchX(){const q=qcS(),W=q.w,h=qcHp(W),ko=h.now<=0,req=CATCHREQ[W.rk];let hpB=0;if(!ko){if(h.now<=1&&h.hp>1)hpB=2;else if(h.now<=Math.floor(h.hp/2))hpB=1}
+  const ball=BALLS.find(b=>b[0]===q.ball)||BALLS[0],dice=ball[0]==='spec'?q.spec:ball[2];return {req,ko,hpB,ball,dice}}
+/* il turno del selvatico */
+function qcWildTurn(){const q=qcS(),W=q.w,P=qcMine();if(!W||qcHp(W).now<=0||!P||qcHp(P).now<=0)return;const r=qcWildMove(W);
+  if(!r){qcLog(esc(W.nick||MON[W.m].n)+' ti osserva.');return}qcLog('🐾 '+qcHit(W,P,r));
+  if(qcHp(P).now<=0){qcLog('<b>'+esc(P.nick||MON[P.m].n)+' è esausto.</b>'+(qcT().team.some(x=>qcHp(x).now>0)?' Scegli un altro Pokémon.':''))}}
+/* un round: ordine di iniziativa, poi le due azioni */
+function qcRound(act){const q=qcS(),W=q.w,P=qcMine();if(q.ph!=='fight'||!W||!P)return;if(qcHp(P).now<=0)return toast('Il tuo Pokémon è esausto: scegline un altro');
+  q.r=(q.r||0)+1;const ip=derive(P).init+d6n(1)[0],iw=derive(W).init+d6n(1)[0],wildFirst=qcHp(W).now>0&&iw>ip;
+  qcLog(`<span class="muted">Round ${q.r} · iniziativa: tu ${ip}, selvatico ${iw}${wildFirst?' → attacca prima il selvatico':''}</span>`,true);
+  if(wildFirst){qcWildTurn();if(qcHp(P).now<=0&&act.k!=='ball'&&act.k!=='run'){qcEnd0();return}}
+  if(act.k==='mv'){qcLog('⚔️ '+qcHit(P,W,act.r));if(qcHp(W).now<=0)qcLog('<b>Il selvatico è esausto:</b> puoi catturarlo, ma senza bonus e partirà con Amicizia e Lealtà a 0.')}
+  else if(act.k==='ball'){if(qcThrow())return}
+  else if(act.k==='run'){qcLog('🏃 Scappi dall’incontro.');qcDone('run');return}
+  if(!wildFirst)qcWildTurn();qcEnd0()}
+function qcEnd0(){const t=qcT();if(t&&!t.team.some(x=>qcHp(x).now>0)){qcLog('Tutti i tuoi Pokémon sono esausti: il selvatico se ne va.');qcDone('lost')}save()}
+/* lancio della Ball: Dexterity + Throw, il selvatico può schivare, poi il sigillo; se fallisce può fuggire */
+function qcThrow(){const q=qcS(),W=q.w,t=qcT(),x=qcCatchX(),wn=esc(W.nick||MON[W.m].n);
+  const tp=t.at[1]+(t.sk.Throw||0),rt=d6n(tp),st=nSucc(rt);let line=`🔴 Lanci una ${x.ball[1]} · Dexterity + Throw ${tp} dadi [${dstr(rt)}]: ${st}`;
+  let fail=null;q.brk=false;
+  if(st<1){fail='la Ball manca il bersaglio'}
+  else if(!x.ko&&x.ball[0]!=='master'){const re=d6n(derive(W).eva),se=nSucc(re);line+=` · ${wn} prova a schivare ${derive(W).eva} dadi [${dstr(re)}]: ${se}`;if(se>=st)fail=wn+' schiva la Ball'}
+  if(!fail){if(x.ball[0]==='master'){qcLog(line+' · la Master Ball cattura sempre.');qcCaught(x);return true}
+    const rs=d6n(x.dice),ss=nSucc(rs),tot=ss+x.hpB;line+=` · sigillo ${x.dice} dadi [${dstr(rs)}]: ${ss}${x.hpB?' +'+x.hpB+' (indebolito)':''} = <b>${tot}/${x.req}</b>`;
+    if(tot>=x.req){qcLog(line+' → <b>catturato!</b>');qcCaught(x);return true}
+    if(tot<=x.req-3){q.brk=true;fail=wn+' si libera e rompe la Ball'}else fail=wn+' esce dalla Ball'}
+  qcLog(line+' → '+fail+'.');
+  const fp=qcFlee(),fr=Math.floor(Math.random()*100);if(fp&&fr<fp){qcLog(`💨 Probabilità di fuga ${fp}%: <b>${wn} fugge!</b>`);qcDone('flee');return true}
+  if(fp)qcLog(`<span class="muted">Probabilità di fuga ${fp}%: resta a combattere.</span>`);return false}
+function qcCaught(x){const q=qcS(),W=q.w,t=qcT();const P=JSON.parse(JSON.stringify(W));P.id=uid();P.dmg=W.dmg||0;P.hap=x.ko?0:2;P.loy=x.ko?0:1;P.ball=x.ball[0];P.tp=0;delete P.boss;if(q.nick&&q.nick.trim())P.nick=q.nick.trim();
+  const wh=addToTrainer(t,P);dexAdd(t,MON[P.m].num,'c');t.cmax=Math.max(t.cmax||0,P.rk);q.cid=P.id;q.where=wh;qcDone('catch')}
+function qcDone(res){const q=qcS();q.ph='done';q.res=res;save();
+  const t=qcT(),W=q.w,nm=W?(MON[W.m].n+' ('+RK[W.rk]+')'):'';const msg={catch:'🎉 **'+(t.name||'Un giocatore')+'** ha catturato **'+nm+'**'+(q.where==='box'?' (nel box)':'')+' con una '+((BALLS.find(b=>b[0]===q.ball)||BALLS[0])[1]),flee:'💨 **'+nm+'** è fuggito da **'+(t.name||'un giocatore')+'** dopo una cattura fallita',run:'🏃 **'+(t.name||'Un giocatore')+'** è scappato da **'+nm+'**',lost:'😵 I Pokémon di **'+(t.name||'un giocatore')+'** sono stati sconfitti da **'+nm+'**'}[res];
+  if(msg&&dcOn()&&!isMaster())dcPost({username:(t.name||'Giocatore')+' · Cattura rapida',content:msg+' (round '+(q.r||0)+')',allowed_mentions:{parse:[]}}).then(ok=>{if(ok)toast('Esito mandato al master su Discord')})}
+function qcSug(){const q=qcS(),r=q.q&&q.q.length>=2?monMatches(q.q,6):[];return r.length?`<div class="list">${r.map(i=>`<button class="item" data-a="qcmon" data-i="${i}"${q.mi===i?' aria-pressed="true"':''}>${monAv(i,'sm')}<span class="t grow">${esc(MON[i].n)}</span>${rtag(MON[i].rk)}</button>`).join('')}</div>`:q.q&&q.q.length>=2?'<p class="small muted">Nessun Pokémon con questo nome.</p>':''}
+function qcBar(P,lab){const h=qcHp(P);return `<div class="card"><div class="row">${monAv(P.m)}<div class="grow"><span class="t">${esc(P.nick||MON[P.m].n)}</span><div class="small muted">${lab} · ${RK[P.rk]}</div></div>${MON[P.m].ty.map(tchip).join('')}</div><div class="hp"><b class="num">HP ${h.now}/${h.hp}</b><div class="bar"><i class="${['','p1','p2'][painOf(h.now,h.hp)]}" style="width:${h.hp?100*h.now/h.hp:0}%"></i></div></div></div>`}
+function sQc(){const q=qcS(),L=pgs();
+  if(!L.length)return '<div class="card"><p class="muted">Serve un personaggio giocante: crealo in <b>Allenatori → Giocatori</b>.</p></div>';
+  const t=qcT();if(!q.t)q.t=t.id;
+  if(q.ph==='set'){const ok=t.team.filter(x=>qcHp(x).now>0);if(!ok.some(x=>x.id===q.p))q.p=ok.length?ok[0].id:null;
+    return `<div class="card"><p class="small">Il master ti dice quale Pokémon selvatico incontri: cercalo qui, scegli il rango che ti ha detto e gioca l’incontro. L’app tira tutti i dadi.</p>
+    ${L.length>1?`<div class="field"><label>Allenatore</label><div class="seg">${L.map(y=>`<button data-a="qct" data-i="${y.id}" aria-pressed="${y===t}">${esc(y.name||'Senza nome')}</button>`).join('')}</div></div>`:''}
+    <div class="field"><label>Il tuo Pokémon</label>${ok.length?`<div class="seg">${ok.map(y=>`<button data-a="qcp" data-i="${y.id}" aria-pressed="${y.id===q.p}"><i class="pip" style="--pc:${RKCOL[y.rk]}"></i>${esc(y.nick||MON[y.m].n)} · ${qcHp(y).now}/${qcHp(y).hp}</button>`).join('')}</div>`:'<p class="note">Nessun Pokémon in grado di lottare: curali prima.</p>'}</div>
+    <div class="field"><label for="qcq">Pokémon selvatico</label><input id="qcq" type="search" data-i="qcq" value="${esc(q.q||'')}" placeholder="Scrivi il nome che ti ha detto il master" autocomplete="off"></div><div id="qcsug">${qcSug()}</div>
+    ${q.mi!=null?`<p>Selvatico: <b>${esc(MON[q.mi].n)}</b></p>`:''}
+    <div class="field"><label>Rango del selvatico</label><div class="seg"><button data-a="qcrk" data-i="-1" aria-pressed="${q.rk<0}">Suggerito</button>${RK.map((r,i)=>`<button data-a="qcrk" data-i="${i}" aria-pressed="${q.rk===i}"><i class="pip" style="--pc:${RKCOL[i]}"></i>${r}</button>`).join('')}</div></div>
+    <button class="btn pri" data-a="qcgo"${q.mi==null||!q.p?' disabled':''}>Inizia l’incontro</button></div>`}
+  const W=q.w,P=qcMine();
+  let h=qcBar(W,'Selvatico');
+  if(q.ph==='done'){const msg={catch:`🎉 <b>${esc(MON[W.m].n)}</b> è stato catturato! È ${q.where==='box'?'nel box':'nella squadra'} di ${esc(t.name||'')}.`,flee:`💨 ${esc(MON[W.m].n)} è fuggito.`,run:'🏃 Sei scappato dall’incontro.',lost:'😵 I tuoi Pokémon sono esausti: il selvatico se n’è andato.'}[q.res];
+    h+=`<div class="card"><h3>${msg}</h3><div class="row">${q.res==='catch'?`<button class="btn grow" data-a="open" data-k="inst" data-i="${q.cid}" data-o="${t.id}">Apri la scheda</button>`:''}<button class="btn pri grow" data-a="qcnew">Nuovo incontro</button></div></div>`}
+  else{
+    if(P)h+=qcBar(P,'Il tuo Pokémon');
+    const alive=t.team.filter(x=>qcHp(x).now>0);
+    if(!P||qcHp(P).now<=0){h+=`<div class="card"><h3>Scegli un altro Pokémon</h3><div class="seg">${alive.map(y=>`<button data-a="qcp" data-i="${y.id}">${esc(y.nick||MON[y.m].n)} · ${qcHp(y).now}/${qcHp(y).hp}</button>`).join('')}</div></div>`}
+    else{const dP=derive(P),pain=qcPain(P);
+      h+=`<div class="card"><h3>Attacca</h3><p class="small muted">Ogni round: iniziativa, poi la tua azione e quella del selvatico. Indebolirlo dà successi bonus alla cattura.${pain?' Dolore: −'+pain+' successi.':''}</p><div class="list">${P.mv.map(r=>{const m=mvOf(r);if(!m)return '';const a=accPool(m,P,dP),dp=dmgPool(m,P,MON[P.m]);const can=m.c!=='Support'&&a!=null&&dp;
+        return `<button class="item" data-a="qcmv" data-i="${esc(r)}"${can?'':' style="opacity:.6"'}><span class="grow"><span class="t">${esc(m.n)}</span><br><span class="small muted">${can?`Precisione ${a} dadi · Danno ${dp.n} dadi${dp.stab?' con STAB':''}`:'Senza danno automatico'}</span></span>${tchip(m.t)}</button>`}).join('')}</div></div>`;
+      const x=qcCatchX(),fp=qcFlee(),tp=t.at[1]+(t.sk.Throw||0);
+      h+=`<div class="card"><h3>Lancia una Ball</h3><div class="seg">${BALLS.map(b=>`<button data-a="qcball" data-i="${b[0]}" aria-pressed="${q.ball===b[0]}">${b[1]}${b[2]?' · '+(b[0]==='spec'?q.spec:b[2])+'d':''}</button>`).join('')}</div>
+      ${q.ball==='spec'?`<div class="srow"><span>Dadi della Ball speciale</span>${stepper('qcspec','',q.spec)}</div>`:''}
+      <div class="kv"><span>Lancio <b>${tp} dadi</b></span><span>Sigillo <b>${x.ball[0]==='master'?'sicuro':x.dice+' dadi'}</b></span><span>Servono <b>${x.req}</b></span>${x.hpB?`<span>Indebolito <b>+${x.hpB}</b></span>`:''}<span>Fuga se fallisce <b>${fp}%</b></span></div>
+      ${x.ko?'<p class="small muted">È esausto: nessun bonus e non può fuggire né schivare.</p>':''}
+      <div class="field"><label for="qcn">Soprannome se lo catturi (facoltativo)</label><input id="qcn" type="text" data-i="qcn" value="${esc(q.nick||'')}" placeholder="${esc(MON[W.m].n)}"></div>
+      <div class="row"><button class="btn pri grow" data-a="qcthrow">Lancia la ${esc(x.ball[1])}</button><button class="btn" data-a="qcrun">Scappa</button></div></div>`}
+  }
+  h+=`<div class="card"><h3>Registro</h3>${(q.log||[]).map(g=>`<div style="border-top:1px solid rgba(128,128,128,.25);padding:4px 0">${(Array.isArray(g)?g:[g]).map(l=>`<p class="small" style="margin:4px 0">${l}</p>`).join('')}</div>`).join('')||'<p class="small muted">Ancora nulla.</p>'}</div>`;
+  if(q.ph!=='done')h+=`<button class="btn" data-a="qcquit">${ui.arm==='qcquit'?'Tocca ancora: chiudi l’incontro senza esito':'Chiudi l’incontro'}</button>`;
+  return h}
 function vBattle(){
   const lseg=isMaster()?'':`<div class="seg"><button data-a="lmode" data-i="my" aria-pressed="${ui.lmode!=='full'}">La mia lotta</button><button data-a="lmode" data-i="full" aria-pressed="${ui.lmode==='full'}">Assistente completo</button></div>`;
-  if(lseg&&ui.lmode!=='full')return lseg+vMyBattle();
-  return lseg+vBattle0()}
+  const qcb=`<button class="btn pri" data-a="qcopen" style="width:100%;margin-bottom:8px">⚡ Cattura rapida${S.qc&&S.qc.ph==='fight'?' (incontro in corso)':''}</button>`;
+  if(lseg&&ui.lmode!=='full')return lseg+qcb+vMyBattle();
+  return lseg+qcb+vBattle0()}
 function vBattle0(){
   const b=B();if(b){b.f=b.f.filter(f=>bP(f))}
   const tavH=`<div class="card"><div class="row"><h3 class="grow">Schermo per i giocatori</h3>${S.tav&&S.tav.code?'<span class="vis on">Attivo</span>':''}</div><div class="row"><button class="btn grow" data-a="open" data-k="tav">${S.tav&&S.tav.code?'Gestisci':'Attiva'}</button><button class="btn grow" data-a="tavjoin">Usa come schermo per i giocatori</button></div></div>`;
@@ -2472,7 +2572,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.52',APPD='13 dicembre 2026';
+const APPV='1.53',APPD='13 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2488,6 +2588,7 @@ function sheetH(keep){
   const top=ui.stack[ui.stack.length-1];if(!top)return '';
   let title='',body='';
   if(top.k==='mon'){title=MON[+top.i].n;body=sMon(+top.i)}
+  else if(top.k==='qc'){title='Cattura rapida';body=sQc()}
   else if(top.k==='move'){const m=/^\d+$/.test(String(top.i))?MV[+top.i]:null;title=m?m.n:top.i;body=sMove(top.i)}
   else if(top.k==='abil'){title=top.i;body=sAbil(top.i)}
   else if(top.k==='item'){title=(IT[+top.i]||{}).n||'Oggetto';body=sItem(top.i)}
@@ -2639,6 +2740,20 @@ const ACT={
     ui.sw=null;ui.stack.pop();save();render()},
   rwhide(){if(S.lastRw){S.lastRw.hid=!S.lastRw.hid;save();render(true)}},
   lmode(d){ui.lmode=d.i;render()},
+  qcopen(){ui.arm=null;ui.stack.push({k:'qc'});render()},
+  qct(d){const q=qcS();q.t=d.i;q.p=null;render(true)},
+  qcp(d){const q=qcS();q.p=d.i;if(q.ph==='fight'){const P=qcMine();qcLog('🔁 Mandi in campo '+esc(P.nick||MON[P.m].n)+'.')}save();render(true)},
+  qcmon(d){const q=qcS();q.mi=+d.i;q.q=MON[q.mi].n;render(true)},
+  qcrk(d){qcS().rk=+d.i;render(true)},
+  qcgo(){const q=qcS(),t=qcT();if(q.mi==null||!qcMine())return;const rk=q.rk<0?MON[q.mi].rk:q.rk;q.w=generate(q.mi,rk,'bal');q.w.dmg=0;q.ph='fight';q.r=0;q.log=[];q.res=null;q.brk=false;q.nick='';
+    dexAdd(t,MON[q.mi].num,'s');qcLog(`Appare un <b>${esc(MON[q.mi].n)}</b> selvatico di rango ${RK[rk]}!`);save();render(true)},
+  qcmv(d){const r=/^\d+$/.test(d.i)?+d.i:d.i;qcRound({k:'mv',r});save();render(true)},
+  qcthrow(){qcRound({k:'ball'});save();render(true)},
+  qcrun(){qcRound({k:'run'});save();render(true)},
+  qcball(d){qcS().ball=d.i;render(true)},
+  qcspec(d){const q=qcS();q.spec=clamp(q.spec+(+d.d),1,9);render(true)},
+  qcnew(){const q=qcS();q.ph='set';q.w=null;q.mi=null;q.q='';q.log=[];q.res=null;save();render(true)},
+  qcquit(){if(ui.arm!=='qcquit'){ui.arm='qcquit';render(true);return}ui.arm=null;ACT.qcnew()},
   pbt(d){const s=pbS();s.t=d.i;s.p=null;save();render(true)},
   pbp(d){pbS().p=d.i;save();render(true)},
   pbhp(d){const {P}=pbCur();if(!P)return;const x=pbX(P),dd=derive(P);P.dmg=clamp((P.dmg||0)-(+d.d),0,dd.hp);save();render(true)},
@@ -2953,6 +3068,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)return;
   if(k==='gq'){ui.gen.q=t.value;$('#sug').innerHTML=sugH()}
   else if(k==='bq'){ui.bt.q=t.value;$('#bsug').innerHTML=bSug()}
+  else if(k==='qcq'){const q=qcS();q.q=t.value;q.mi=null;const el=$('#qcsug');if(el)el.innerHTML=qcSug()}
+  else if(k==='qcn'){qcS().nick=t.value}
   else if(k==='bmq'){ui.bmq=t.value;const c=curInst(),el=$('#bmr');if(el&&c&&c.P)el.innerHTML=bossMvRes(c.P)}
   else if(k==='gimax'){ui.gi.max=t.value}
   else if(k==='dq'){ui.db.q=t.value;ui.db.lim=50;$('#dbl').innerHTML=dbList()}
