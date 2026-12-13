@@ -323,12 +323,13 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:no-preference){.hero .spr{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}}
 @media (prefers-reduced-motion:no-preference){.sheet.anim{animation:up .16s ease-out}@keyframes up{from{transform:translateY(14px);opacity:.6}to{transform:none;opacity:1}}}
+.mvp{position:fixed;left:8px;right:8px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;max-height:60vh;overflow:auto;z-index:900;box-shadow:0 10px 40px rgba(0,0,0,.35);border:2px solid var(--acc,#d9343f)}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.50</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.51</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -385,6 +386,15 @@ const ui={bt:{side:'A',src:'saved',q:'',rk:-1,open:null},act:null,ga:{a:-1,rk:-1
 
 /* ---------- regole di calcolo ---------- */
 function mvOf(ref){return typeof ref==='number'?MV[ref]:null}
+/* anteprima di una mossa prima di sceglierla (crescita, modifica, creazione guidata) */
+function mvPrevH(ctx){const p=ui.mvp;if(!p||p.c!==ctx)return '';const ref=/^\d+$/.test(p.i)?+p.i:p.i,m=mvOf(ref);
+  const gt=ctx==='grow'&&growTop(),poor=gt&&gt.P&&(gt.P.tp||0)<+p.n;
+  const lab=p.lk||poor?'':p.on?(ctx==='grow'?'':'Togli la mossa'):(ctx==='grow'?'Impara'+(+p.n?' · '+p.n+' punti':' (gratis)'):'Scegli la mossa');
+  return `<div class="card mvp" role="dialog" aria-label="Anteprima della mossa"><div class="row"><h3 class="grow" style="margin:0">${esc(m?m.n:String(ref))}</h3>${m?tchip(m.t):''}<button class="btn sm" data-a="mvpx" aria-label="Chiudi">✕</button></div>
+  ${m?`<div class="kv"><span>Categoria <b>${esc(m.c)}</b></span><span>Power <b>${esc(m.p)}</b></span></div><p class="small"><b>Precisione:</b> ${esc(m.a)}</p><p class="small"><b>Danno:</b> ${esc(m.d)}</p><p class="small"><b>Effetto:</b> ${esc(m.e||'—')}</p>`:'<p class="small muted">Questa mossa non ha una voce nel Movedex del manuale.</p>'}
+  ${poor?`<p class="note">Servono <b>${p.n}</b> punti per impararla: ne ha ${gt.P.tp||0}.</p>`:''}${p.lk?`<p class="note">🔒 Si sblocca al rango <b>${esc(p.lk)}</b>: per ora puoi solo leggerla.</p>`:''}
+  <div class="row">${lab?`<button class="btn pri grow" data-a="mvpok">${lab}</button>`:''}<button class="btn${lab?'':' grow'}" data-a="mvpx">${lab?'Annulla':'Chiudi'}</button></div></div>`}
+
 function mvName(ref){return typeof ref==='number'?MV[ref].n:ref}
 function tokVal(tok,P,d){
   let t=tok.replace(/[.*]/g,'').replace(/^D\s+|\s+D$/g,'').trim();t=FIX[t.toLowerCase()]||t;
@@ -550,16 +560,17 @@ function instCard(P,o){
     ${ladderH(P.rk,P.rk0)}
     ${(()=>{const kn=r=>P.mv.some(y=>String(y)===String(r)),ok=M.mv.filter(x=>x[0]<=P.rk),lk=M.mv.filter(x=>x[0]>P.rk),lim=P.at[4]+3,bad=P.mv.filter(r=>{const x=M.mv.find(y=>String(y[1])===String(r));return x&&x[0]>P.rk});
       return `${ptsHead('Mosse',Math.min(lim,ok.length)-P.mv.filter(r=>!bad.includes(r)).length,'mosse')}<p class="small muted">Può conoscere <b>Insight + 3 = ${lim}</b> mosse, scelte fra quelle che la specie impara fino al suo rango (${RK[P.rk]}).</p>
-      <div class="seg">${ok.map(x=>`<button data-a="imv" data-i="${esc(x[1])}" aria-pressed="${kn(x[1])}"><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))}</button>`).join('')}</div>
+      <p class="small muted">Tocca una mossa per leggere cosa fa prima di sceglierla.</p><div class="seg">${ok.map(x=>`<button data-a="mvpick" data-c="edit" data-i="${esc(x[1])}"${kn(x[1])?' data-on="1"':''} aria-pressed="${kn(x[1])}"><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))}</button>`).join('')}</div>
       ${bad.length?`<p class="note">${bad.map(r=>esc(mvName(r))).join(', ')}: ${bad.length===1?'è una mossa':'sono mosse'} di un rango superiore a quello del Pokémon. Toccala per toglierla.</p><div class="seg">${bad.map(r=>`<button data-a="imv" data-i="${esc(r)}" aria-pressed="true" class="locked">🔒 ${esc(mvName(r))}</button>`).join('')}</div>`:''}
       ${(()=>{const ex=P.mv.filter(r=>!M.mv.some(y=>String(y[1])===String(r)));return ex.length?`<h3>Altre mosse conosciute</h3><p class="small muted">Imparate con MT/DT, dalla pre-evoluzione o da un maestro. Tocca per toglierle.</p><div class="seg">${ex.map(r=>`<button data-a="imv" data-i="${esc(r)}" aria-pressed="true">${esc(mvName(r))}</button>`).join('')}</div>`:''})()}
-      ${lk.length?`<h3>Si sbloccano salendo di rango</h3><div class="seg">${lk.filter(x=>!kn(x[1])).map(x=>`<button data-a="imv" data-i="${esc(x[1])}" class="locked" aria-disabled="true">🔒 <i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))} · ${RK[x[0]]}</button>`).join('')}</div>`:''}`})()}`;
+      ${lk.length?`<h3>Si sbloccano salendo di rango</h3><div class="seg">${lk.filter(x=>!kn(x[1])).map(x=>`<button data-a="mvpick" data-c="edit" data-lk="${RK[x[0]]}" data-i="${esc(x[1])}" class="locked">🔒 <i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))} · ${RK[x[0]]}</button>`).join('')}</div>`:''}`})()}`;
   }else{
     h+=`${o.track?ladderH(P.rk,P.rk0):''}<div class="kv">${SOC.map((a,i)=>`<span>${a} <b>${P.so[i]}</b></span>`).join('')}</div>
     <div class="kv">${Object.keys(P.sk).filter(k=>P.sk[k]).map(k=>`<span>${k} <b>${P.sk[k]}</b></span>`).join('')||'<span>Nessuna skill</span>'}</div>
     <h3>Mosse <span class="small">(${P.mv.length} di ${P.at[4]+3} possibili)</span></h3><div>${P.mv.map(r=>{const x=M.mv.find(y=>String(y[1])===String(r));return moveRow(r,P,d,M,x?x[0]:null)}).join('')||'<p class="muted small">Nessuna mossa a questo rango.</p>'}</div>`;
   }
   if(P.left)h+=`<p class="note">${P.left} punti attributo non assegnati: la specie è già ai limiti.</p>`;
+  if(o.edit)h+=mvPrevH('edit');
   return h+'</div>';
 }
 
@@ -822,10 +833,10 @@ function sMpw(){const m=ui.mw;let h=`<div class="pwsteps">${MWSTEPS.map((x,i)=>`
     h+=`<div class="card"><div class="row"><h3 class="grow">Skill</h3>${pwLeft(b.k-b.uk,'punti')}</div><p class="small muted">${b.k} punti dal rango ${RK[m.rk]}, al massimo ${b.l} per skill. Evasion e Clash servono a difendersi, Alert si somma all’iniziativa; guarda anche le skill che chiedono le mosse che vuoi.</p>
     ${PSKG.map(([g,L])=>`<h3>${g}</h3><div class="grid2">${L.map(k=>`<div class="srow"><span>${k}</span>${stepper('mwsk',k,m.sk[k])}</div>`).join('')}</div>`).join('')}</div>`;
   }else if(m.s===3){const b=mwBud(m),pool=mwPool(m),sel=new Set(m.mv.map(String));
-    h+=`<div class="card"><div class="row"><h3 class="grow">Mosse</h3>${pwLeft(Math.min(b.nmv,pool.length)-m.mv.length,'mosse')}</div><p class="small muted">Può conoscere Insight + 3 = ${b.nmv} mosse, scelte tra quelle che la specie impara fino al rango ${RK[m.rk]}.</p>
+    h+=`<div class="card"><div class="row"><h3 class="grow">Mosse</h3>${pwLeft(Math.min(b.nmv,pool.length)-m.mv.length,'mosse')}</div><p class="small muted">Può conoscere Insight + 3 = ${b.nmv} mosse, scelte tra quelle che la specie impara fino al rango ${RK[m.rk]}. Tocca una mossa per leggere cosa fa prima di sceglierla.</p>
     <button class="btn sm" data-a="mwauto">Scegli in automatico</button>
-    <div class="list" style="margin-top:8px">${pool.map(x=>{const mv=mvOf(x[1]),r=String(x[1]),on=sel.has(r);return `<button class="item" data-a="mwmv" data-i="${esc(r)}" aria-pressed="${on}"${on?' style="background:rgba(217,52,63,.10)"':''}><span class="grow"><span class="t">${on?'✓ ':''}${esc(mv?mv.n:x[1])}</span><br><span class="small muted">${mv?esc(mv.c)+(mv.p!=='-'?' · Power '+esc(mv.p):'')+' · '+esc(mv.a):''} · da ${RK[x[0]]}</span></span>${mv?tchip(mv.t):''}</button>`}).join('')}</div>
-    ${(()=>{const lk=MON[m.mi].mv.filter(x=>x[0]>m.rk);return lk.length?`<h3>Si sbloccano salendo di rango</h3><p class="small muted">Non si possono scegliere ora: le impara quando sale al rango indicato.</p><div class="list">${lk.map(x=>{const mv=mvOf(x[1]);return `<div class="item locked"><span class="grow"><span class="t">🔒 ${esc(mv?mv.n:x[1])}</span><br><span class="small muted">${mv?esc(mv.c)+(mv.p!=='-'?' · Power '+esc(mv.p):''):''} · al rango <b>${RK[x[0]]}</b></span></span>${mv?tchip(mv.t):''}</div>`}).join('')}</div>`:''})()}</div>`;
+    <div class="list" style="margin-top:8px">${pool.map(x=>{const mv=mvOf(x[1]),r=String(x[1]),on=sel.has(r);return `<button class="item" data-a="mvpick" data-c="wiz" data-i="${esc(r)}"${on?' data-on="1"':''} aria-pressed="${on}"${on?' style="background:rgba(217,52,63,.10)"':''}><span class="grow"><span class="t">${on?'✓ ':''}${esc(mv?mv.n:x[1])}</span><br><span class="small muted">${mv?esc(mv.c)+(mv.p!=='-'?' · Power '+esc(mv.p):'')+' · '+esc(mv.a):''} · da ${RK[x[0]]}</span></span>${mv?tchip(mv.t):''}</button>`}).join('')}</div>
+    ${(()=>{const lk=MON[m.mi].mv.filter(x=>x[0]>m.rk);return lk.length?`<h3>Si sbloccano salendo di rango</h3><p class="small muted">Non si possono scegliere ora: le impara quando sale al rango indicato. Toccale per leggere cosa fanno.</p><div class="list">${lk.map(x=>{const mv=mvOf(x[1]);return `<button class="item locked" data-a="mvpick" data-c="wiz" data-lk="${RK[x[0]]}" data-i="${esc(x[1])}"><span class="grow"><span class="t">🔒 ${esc(mv?mv.n:x[1])}</span><br><span class="small muted">${mv?esc(mv.c)+(mv.p!=='-'?' · Power '+esc(mv.p):''):''} · al rango <b>${RK[x[0]]}</b></span></span>${mv?tchip(mv.t):''}</button>`}).join('')}</div>`:''})()}</div>${mvPrevH('wiz')}`;
   }else{const b=mwBud(m),P=mwMon(m),warn=[];
     if(b.a-b.ua>0)warn.push([1,`${b.a-b.ua} punti attributo`]);if(b.s-b.us>0)warn.push([1,`${b.s-b.us} punti social`]);if(b.k-b.uk>0)warn.push([2,`${b.k-b.uk} punti skill`]);const free=Math.min(b.nmv,mwPool(m).length)-m.mv.length;if(free>0)warn.push([3,free+' mosse']);
     if(!m.nat)P.nat='(a caso)';h+=instCard(P,{});
@@ -971,20 +982,20 @@ function sGrow(top){const g=findInst(top.i,top.o),P=g.P,t=g.t;if(!P||!t)return '
   const known=r=>P.mv.some(x=>String(x)===String(r)),full=P.mv.length>=lim;
   const learn=M.mv.filter(x=>x[0]<=P.rk&&!known(x[1])).sort((a,b)=>b[0]-a[0]);
   const costOf=x=>full?MVCOST[st][x[0]===P.rk?0:1]:0;
-  h+=`<div class="card"><h3>Impara una mossa <span class="small">(${P.mv.length}/${lim})</span></h3>${full?`<p class="small">Ha già il massimo di mosse: scegli quale dimenticare.</p><div class="seg">${P.mv.map(r=>`<button data-a="gfg" data-i="${esc(r)}" aria-pressed="${String(G.fg)===String(r)}">${esc(mvName(r))}</button>`).join('')}</div>`:'<p class="small muted">Sotto il limite di mosse: le mosse del suo rango o inferiori sono gratis.</p>'}
-  ${learn.length?`<div class="seg">${learn.map(x=>{const c=costOf(x);return `<button data-a="glearn" data-i="${esc(x[1])}" data-n="${c}"${tp<c?' disabled style="opacity:.45"':''}><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))} · ${c}</button>`}).join('')}</div>`:'<p class="small muted">Conosce già tutte le mosse del suo rango.</p>'}
+  h+=`<div class="card"><h3>Impara una mossa <span class="small">(${P.mv.length}/${lim})</span></h3>${full?`<p class="small">Ha già il massimo di mosse: scegli quale dimenticare.</p><div class="seg">${P.mv.map(r=>`<button data-a="gfg" data-i="${esc(r)}" aria-pressed="${String(G.fg)===String(r)}">${esc(mvName(r))}</button>`).join('')}</div>`:'<p class="small muted">Sotto il limite di mosse: le mosse del suo rango o inferiori sono gratis.</p>'}<p class="small muted">Tocca una mossa per leggere cosa fa prima di impararla.</p>
+  ${learn.length?`<div class="seg">${learn.map(x=>{const c=costOf(x);return `<button data-a="mvpick" data-c="grow" data-i="${esc(x[1])}" data-n="${c}"${tp<c?' style="opacity:.45"':''}><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))} · ${c}</button>`}).join('')}</div>`:'<p class="small muted">Conosce già tutte le mosse del suo rango.</p>'}
   <p class="small muted">Costo quando è al limite: mossa del rango attuale ${MVCOST[st][0]}, di rango inferiore ${MVCOST[st][1]}.</p>
-  ${(()=>{const pm=preMoves(P),c=st===1?5:10;return pm.length?`<h3>Mosse della pre-evoluzione · ${c} punti</h3><p class="small muted">Mosse che solo la forma precedente poteva imparare (fino al suo rango).</p><div class="seg">${pm.map(x=>`<button data-a="gpre" data-i="${esc(x[1])}" data-n="${c}"${tp<c?' disabled style="opacity:.45"':''}><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))}</button>`).join('')}</div>`:''})()}
+  ${(()=>{const pm=preMoves(P),c=st===1?5:10;return pm.length?`<h3>Mosse della pre-evoluzione · ${c} punti</h3><p class="small muted">Mosse che solo la forma precedente poteva imparare (fino al suo rango).</p><div class="seg">${pm.map(x=>`<button data-a="mvpick" data-c="grow" data-x="gpre" data-i="${esc(x[1])}" data-n="${c}"${tp<c?' style="opacity:.45"':''}><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))}</button>`).join('')}</div>`:''})()}
   <h3>Con MT o DT · 5 punti</h3><div class="field"><input type="search" data-i="gtmq" value="${esc(G.q)}" placeholder="Cerca una mossa qualsiasi" autocomplete="off"></div><div id="gtml">${tmList(P)}</div></div>`;
   // over-rank
   const bond=(P.hap||0)+(P.loy||0),ovr=M.mv.filter(x=>x[0]>P.rk&&!known(x[1]));
   h+=`<div class="card"><h3>Over-Rank</h3><p class="small">Impara una mossa di rango superiore. Serve Amicizia + Lealtà almeno 7 (ora ${bond}). Costo ${OVRC[st]} punti per ogni rango sopra il suo. Solo una alla volta: la precedente viene dimenticata.</p>
-  ${bond<7?'':ovr.length?`<div class="seg">${ovr.map(x=>{const c=OVRC[st]*(x[0]-P.rk);return `<button data-a="govr" data-i="${esc(x[1])}" data-n="${c}"${tp<c?' disabled style="opacity:.45"':''}><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))} · ${c}</button>`}).join('')}</div>`:'<p class="small muted">Nessuna mossa di rango superiore.</p>'}${P.ovr!=null?`<p class="small muted">Mossa in Over-Rank: ${esc(mvName(P.ovr))}</p>`:''}</div>`;
+  ${bond<7?'':ovr.length?`<div class="seg">${ovr.map(x=>{const c=OVRC[st]*(x[0]-P.rk);return `<button data-a="mvpick" data-c="grow" data-x="govr" data-i="${esc(x[1])}" data-n="${c}"${tp<c?' style="opacity:.45"':''}><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))} · ${c}</button>`}).join('')}</div>`:'<p class="small muted">Nessuna mossa di rango superiore.</p>'}${P.ovr!=null?`<p class="small muted">Mossa in Over-Rank: ${esc(mvName(P.ovr))}</p>`:''}</div>`;
   // ri-allenamento
   h+=`<div class="card"><h3>Ri-allenamento · ${RETR[P.rk]} punti</h3><p class="small">Ridistribuisci attributi, social e skill del suo rango. Le mosse restano.</p><button class="btn" data-a="gretr"${tp<RETR[P.rk]?' disabled':''}>Ri-allena</button></div>`;
-  return h}
+  return h+mvPrevH('grow')}
 function tmList(P){const q=key(ui.gr.q);if(q.length<2)return '';const r=[];for(let i=0;i<MV.length&&r.length<8;i++)if(key(MV[i].n).includes(q)&&!P.mv.some(x=>String(x)===String(i)))r.push(i);
-  return r.length?`<div class="seg">${r.map(i=>`<button data-a="gtm" data-i="${i}"${(P.tp||0)<5?' disabled style="opacity:.45"':''}>${esc(MV[i].n)} ${tchip(MV[i].t)}</button>`).join('')}</div>`:'<p class="small muted">Nessuna mossa trovata.</p>'}
+  return r.length?`<div class="seg">${r.map(i=>`<button data-a="mvpick" data-c="grow" data-x="gtm" data-n="5" data-i="${i}"${(P.tp||0)<5?' style="opacity:.45"':''}>${esc(MV[i].n)} ${tchip(MV[i].t)}</button>`).join('')}</div>`:'<p class="small muted">Nessuna mossa trovata.</p>'}
 function growTop(){const t=ui.stack[ui.stack.length-1];return t&&t.k==='grow'?findInst(t.i,t.o):null}
 function learnMove(c,ref,cost,why){const P=c.P,lim=P.at[4]+3;if(P.mv.length>=lim){if(ui.gr.fg==null){toast('Prima scegli la mossa da dimenticare');return false}const j=P.mv.findIndex(r=>String(r)===String(ui.gr.fg));if(j>=0)P.mv.splice(j,1);if(String(P.ovr)===String(ui.gr.fg))P.ovr=null;ui.gr.fg=null}
   P.mv.push(ref);P.tp=(P.tp||0)-cost;save();toast((P.nick||MON[P.m].n)+' impara '+mvName(ref)+(cost?' (−'+cost+' punti)':'')+(why?' '+why:''));render(true);return true}
@@ -2444,7 +2455,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.50',APPD='13 dicembre 2026';
+const APPV='1.51',APPD='13 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2513,8 +2524,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 const ACT={
   tab(d){ui.tab=d.t;try{history.replaceState(null,'','#'+d.t)}catch(e){}render()},
-  open(d){ui.arm=null;if(d.k==='grow')ui.gr={fg:null,q:''};if(d.k==='dex')ui.dx={f:'s',q:''};if(d.k==='tav')TAV.host();ui.stack.push({k:d.k,i:d.i,o:d.o});render()},
-  back(){ui.arm=null;const t=ui.stack.pop();if(t&&t.k==='act')ui.act=null;render()},
+  open(d){ui.arm=null;ui.mvp=null;if(d.k==='grow')ui.gr={fg:null,q:''};if(d.k==='dex')ui.dx={f:'s',q:''};if(d.k==='tav')TAV.host();ui.stack.push({k:d.k,i:d.i,o:d.o});render()},
+  back(){ui.arm=null;ui.mvp=null;const t=ui.stack.pop();if(t&&t.k==='act')ui.act=null;render()},
   closeall(){ui.arm=null;ui.act=null;ui.stack=[];render()},
   gpick(d){doGen(+d.i)}, grand(){doGen(randomMon(),true)}, gagain(){doGen(ui.gen.mi)},
   grk(d){ui.gen.rk=d.i===''?null:+d.i;if(ui.gen.mi!=null&&ui.gen.cur)doGen(ui.gen.mi);else render(true)},
@@ -2716,6 +2727,9 @@ const ACT={
     dexAdd(t,M.num,'c');P.m=ni;P.at=P.at.map((v,i)=>clamp(Math.max(v,N.st[i][0]),1,N.st[i][1]+(P.rk===7?2:0)));if(!N.ab.includes(P.ab))P.ab=N.ab[0]||'';P.tp=(P.tp||0)-cost;t.evo=true;dexAdd(t,N.num,'c');
     save();toast(old+' si è evoluto in '+N.n+'!');render(true)},
   gfg(d){ui.gr.fg=/^\d+$/.test(d.i)?+d.i:d.i;render(true)},
+  mvpick(d){ui.mvp={c:d.c,x:d.x||'',i:d.i,n:d.n||0,lk:d.lk||'',on:!!d.on};render(true)},
+  mvpx(){ui.mvp=null;render(true)},
+  mvpok(){const p=ui.mvp;if(!p)return;ui.mvp=null;if(p.c==='grow'){const g=growTop();if(g&&g.P&&(g.P.tp||0)<+p.n){ui.mvp=p;toast('Servono '+p.n+' punti');return}ACT[p.x||'glearn']({i:p.i,n:p.n})}else if(p.c==='edit')ACT.imv({i:p.i});else if(p.c==='wiz')ACT.mwmv({i:p.i});else render(true)},
   glearn(d){const c=growTop();learnMove(c,/^\d+$/.test(d.i)?+d.i:d.i,+d.n)},
   gpre(d){const c=growTop();learnMove(c,/^\d+$/.test(d.i)?+d.i:d.i,+d.n,'dalla pre-evoluzione')},
   gtm(d){const c=growTop();if((c.P.tp||0)<5)return;learnMove(c,+d.i,5,'con MT/DT')},

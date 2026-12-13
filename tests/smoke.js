@@ -229,7 +229,7 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   const mvx=await pg.evaluate(()=>{const mi=MON.findIndex(m=>m.n==='Eevee'),M=MON[mi],P=generate(mi,1,'bal');S.saved.unshift(P);ui.stack=[{k:'inst',i:P.id,o:'saved',edit:true}];render();
     const hi=M.mv.find(x=>x[0]>P.rk),html=document.getElementById('sheet').innerHTML;const n0=P.mv.length;
     P.mv=P.mv.slice(0,1);ACT.imv({i:String(hi[1])});const added=P.mv.some(r=>String(r)===String(hi[1]));
-    const btn=document.querySelector('#sheet [data-a=imv].locked');
+    const btn=document.querySelector('#sheet [data-a=mvpick].locked');
     // mossa di rango superiore già presente (scheda vecchia): si può togliere
     P.mv.push(hi[1]);render();const warn=document.getElementById('sheet').innerHTML.includes('rango superiore');ACT.imv({i:String(hi[1])});const removed=!P.mv.some(r=>String(r)===String(hi[1]));
     // limite Insight + 3
@@ -242,6 +242,17 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   const wz=await pg.evaluate(()=>{ui.mw=mwNew('saved');mwSetMon(ui.mw,MON.findIndex(m=>m.n==='Eevee'));ui.mw.rk=0;ui.mw.s=3;ui.stack=[{k:'mpw'}];render();
     const h=document.getElementById('sheet').innerHTML,hi=MON[ui.mw.mi].mv.find(x=>x[0]>0);ACT.mwmv({i:String(hi[1])});const r={listed:/Si sbloccano salendo di rango/.test(h)&&!!document.querySelector('#sheet .item.locked'),added:ui.mw.mv.some(x=>String(x)===String(hi[1]))};ui.mw=null;ui.stack=[];render();return r});
   ok(wz.listed&&!wz.added,'creazione guidata: mosse future visibili ma non selezionabili');
+  const mp=await pg.evaluate(()=>{const mi=MON.findIndex(m=>m.n==='Eevee'),M=MON[mi],P=generate(mi,2,'bal');P.mv=[];S.saved.unshift(P);ui.stack=[{k:'inst',i:P.id,o:'saved',edit:true}];render();const r={};
+    const ok1=M.mv.find(x=>x[0]<=P.rk);document.querySelector('#sheet [data-a=mvpick][data-i="'+ok1[1]+'"]').click();
+    const pv=document.querySelector('.mvp');r.prev=!!pv&&pv.innerHTML.includes('Effetto')&&P.mv.length===0;document.querySelector('.mvp [data-a=mvpok]').click();r.learned=P.mv.some(x=>String(x)===String(ok1[1]))&&!document.querySelector('.mvp');
+    const hi=M.mv.find(x=>x[0]>P.rk);document.querySelector('#sheet [data-a=mvpick][data-i="'+hi[1]+'"]').click();r.locked=!!document.querySelector('.mvp')&&!document.querySelector('.mvp [data-a=mvpok]')&&document.querySelector('.mvp').innerHTML.includes('Si sblocca');
+    ACT.mvpx();r.closed=!document.querySelector('.mvp');S.saved.shift();
+    const tr=newTrainer();tr.pg=true;tr.rk=3;S.trainers.push(tr);const Q=generate(mi,2,'bal');Q.mv=[];Q.tp=1;tr.team.push(Q);ui.stack=[{k:'grow',i:Q.id,o:tr.id}];render();
+    const lv=document.querySelector('#sheet [data-a=mvpick][data-x=""],#sheet [data-a=mvpick]:not([data-x])');const ref=lv.dataset.i;lv.click();r.gprev=!!document.querySelector('.mvp [data-a=mvpok]')&&Q.mv.length===0;
+    document.querySelector('.mvp [data-a=mvpok]').click();r.glearn=Q.mv.some(x=>String(x)===String(ref));
+    const tm=MV.findIndex(m=>m.n==='Earthquake');ACT.mvpick({c:'grow',x:'gtm',i:String(tm),n:'5'});render();r.poor=!document.querySelector('.mvp [data-a=mvpok]')&&document.querySelector('.mvp').innerHTML.includes('Servono');ACT.mvpok();r.notm=!Q.mv.includes(tm);
+    ui.mvp=null;S.trainers.pop();ui.stack=[];render();return r});
+  ok(mp.prev&&mp.learned&&mp.locked&&mp.closed&&mp.gprev&&mp.glearn&&mp.poor&&mp.notm,'anteprima della mossa prima di sceglierla, anche per quelle bloccate ('+JSON.stringify(mp)+')');
   // Overclock: solo per il master, bonus nei calcoli e aura sullo schermo dei giocatori
   const oc=await pg.evaluate(()=>{localStorage.removeItem('master-pokerole-gh');
     const a=MON.findIndex(m=>m.n==='Pikachu'),b=MON.findIndex(m=>m.n==='Eevee');S.saved.unshift(generate(a,2,'bal'),generate(b,2,'bal'));
