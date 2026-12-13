@@ -1,6 +1,23 @@
 {
- "aggiornato": "2026-12-13T17:40:03.114Z",
+ "aggiornato": "2026-12-13T18:07:49.398Z",
  "voci": [
+  {
+   "id": "mxm5lbgy5o9",
+   "t": "Pina - segretaria",
+   "c": "png",
+   "w": "",
+   "b": "Ex membro del team Avarice, abbandona il gruppo criminale dopo che l'empatia di lily e una generosa offerta del dott. Riva le fanno capire che la vita criminale non fa per lei.",
+   "u": 1797185265359,
+   "img": [
+    {
+     "id": "mxm5p87bce89",
+     "f": "diario-img/mxm5p87bce89.jpg",
+     "d": "",
+     "w": 128,
+     "h": 128
+    }
+   ]
+  },
   {
    "id": "mxm4lvsd60x5",
    "t": "Vergate",
