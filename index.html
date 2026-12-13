@@ -145,8 +145,15 @@ table.t th{font:700 11px/1.2 var(--display);letter-spacing:.07em;text-transform:
 .medals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 6px}
 .medal{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:2px solid transparent;border-radius:12px;padding:4px 2px;cursor:pointer;color:inherit;font:inherit;min-width:0}
 .medal img{width:100%;max-width:64px;height:auto;aspect-ratio:1;image-rendering:auto}
-.medal span{font-size:12px;line-height:1.2;text-align:center}
-.medal:not(.on) span{opacity:.7}
+.medal>span:not(.mw){font-size:12px;line-height:1.2;text-align:center}
+.medal.on{touch-action:none;user-select:none;-webkit-user-select:none}
+.medals.ed .medal.on{touch-action:auto}
+.medal .mw{position:relative;display:block;width:100%;max-width:64px}
+.medal .mw img{display:block;width:100%}
+.medal .dirt{position:absolute;inset:0;pointer-events:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;mix-blend-mode:multiply;background:radial-gradient(circle at 30% 35%,rgba(92,64,38,.85) 0 8%,transparent 14%),radial-gradient(circle at 68% 60%,rgba(80,58,40,.8) 0 10%,transparent 17%),radial-gradient(circle at 45% 75%,rgba(110,84,54,.7) 0 7%,transparent 13%),radial-gradient(circle at 72% 25%,rgba(96,70,44,.75) 0 6%,transparent 12%),radial-gradient(circle,rgba(120,96,70,.55),rgba(80,62,44,.65))}
+.medal.shine .mw::after{content:'✦';position:absolute;top:-4px;right:2px;color:#fff6c2;font-size:18px;text-shadow:0 0 6px #ffd84a,0 0 12px #ffd84a;animation:mshine 1.6s ease-in-out infinite;pointer-events:none}
+.medal.shine .mw::before{content:'✦';position:absolute;bottom:4px;left:4px;color:#fff6c2;font-size:12px;text-shadow:0 0 5px #ffd84a;animation:mshine 1.6s .8s ease-in-out infinite;pointer-events:none}
+@keyframes mshine{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
 .medal.arm{border-color:#e5484d}
 /* sprite e decorazioni */
 body{background:var(--bg) radial-gradient(color-mix(in srgb,var(--ink) 7%,transparent) 1px,transparent 1.4px) 0 0/18px 18px}
@@ -329,7 +336,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.51</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.52</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1011,10 +1018,20 @@ const ACHS={1:[['lic','Ottenere la licenza da allenatore'],['first','Ricevere il
  5:[['top8','Arrivare tra i primi 8 al torneo della Lega'],['ace','Catturare un Pokémon di rango Ace',t=>(t.cmax||0)>=5],['s80','Vedere almeno 80 specie',t=>dexOf(t).s.size>=80]],
  6:[['vr','Superare la Via Vittoria'],['rival','Sconfiggere il rivale'],['s150','Trovare e studiare almeno 150 specie',t=>dexOf(t).s.size>=150]],
  7:[['e4','Sconfiggere tutti i Superquattro'],['champ','Sconfiggere il Campione']]};
-const BADGES=[['diga','Diga'],['miasma','Miasma'],['forno','Forno'],['brina','Brina'],['faglia','Faglia'],['traguardo','Traguardo'],['trifoglio','Trifoglio'],['scudo','Scudo']];
-function bdgOf(t){if(!t.bdg){t.bdg={};BADGES.slice(0,Math.min(8,t.badges||0)).forEach(b=>t.bdg[b[0]]=true)}return t.bdg}
-function medalsH(t){const B0=bdgOf(t),n=BADGES.filter(b=>B0[b[0]]).length;
-  return `<div class="row"><h3 class="grow">Medagliere</h3><span class="tag">${n}/8</span></div><div class="medals">${BADGES.map(([k,nm])=>{const on=!!B0[k],arm=ui.arm==='bdg:'+k;return `<button class="medal${on?' on':''}${arm?' arm':''}" data-a="tbdg" data-k="${k}" aria-pressed="${on}" aria-label="Medaglia ${nm}${on?', vinta':', non ancora vinta'}"><img src="img/medaglie/${k}${on?'':'-vuota'}.png" alt="" width="64" height="64"><span>${arm?'Togliere?':nm}</span></button>`}).join('')}</div><p class="small muted">Tocca la sagoma di una medaglia quando la vinci. Per toglierla toccala due volte.</p>`}
+const BADGES=[1,2,3,4,5,6,7,8].map(n=>['b'+n]);
+const BDOLD=[3083295,3220550882,97619018,94005644,3012930552,853963213,3625028223,109269872];const bdh=k=>{let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;return h};
+function bdgOf(t){if(!t.bdg){t.bdg={};BADGES.slice(0,Math.min(8,t.badges||0)).forEach(b=>t.bdg[b[0]]=true)}else{for(const k of Object.keys(t.bdg)){if(/^b[1-8]$/.test(k))continue;const ix=BDOLD.indexOf(bdh(k));if(ix>=0)t.bdg['b'+(ix+1)]=t.bdg[k];delete t.bdg[k]}}return t.bdg}
+/* medagliere: niente nomi (spoiler); le medaglie si sporcano col tempo e si puliscono strofinandole, come in quarta generazione */
+const DIRTDAYS=14;
+function bdgDirt(t,k){const x=(t.bdx||{})[k];if(!x)return 0;return Math.min(1,(x.d||0)+(Date.now()-(x.ts||Date.now()))/(DIRTDAYS*DAY))}
+function bdgSet(t,k,d){t.bdx=t.bdx||{};t.bdx[k]={d:Math.max(0,Math.min(1,d)),ts:Date.now()}}
+function medalStyle(d){return `filter:saturate(${(1-.75*d).toFixed(2)}) brightness(${(1-.45*d).toFixed(2)}) sepia(${(.55*d).toFixed(2)})`}
+function medalsH(t){const B0=bdgOf(t),n=BADGES.filter(b=>B0[b[0]]).length,ed=ui.bdged===t.id;
+  return `<div class="row"><h3 class="grow">Medagliere</h3><span class="tag">${n}/8</span></div><div class="medals${ed?' ed':''}">${BADGES.map(([k],ix)=>{const on=!!B0[k],arm=ui.arm==='bdg:'+k,d=on?bdgDirt(t,k):0;
+    return `<button class="medal${on?' on':''}${arm?' arm':''}${on&&d<.03?' shine':''}" data-a="tbdg" data-k="${k}"${on?` data-bk="${k}" data-t="${t.id}"`:''} aria-pressed="${on}" aria-label="Medaglia ${ix+1}${on?', vinta':', non ancora vinta'}"><span class="mw"><img src="img/medaglie/m${ix+1}${on?'':'-v'}.png" alt="" width="64" height="64" draggable="false" style="${on?medalStyle(d):''}">${on?`<i class="dirt" style="opacity:${(d*.9).toFixed(2)};-webkit-mask-image:url(img/medaglie/m${ix+1}.png);mask-image:url(img/medaglie/m${ix+1}.png)"></i>`:''}</span>${arm?'<span>Togliere?</span>':''}</button>`}).join('')}</div>
+  <p class="small muted">${ed?'Tocca due volte una medaglia per toglierla.':'Tocca la sagoma di una medaglia quando la vinci. Con il tempo le medaglie si sporcano: <b>strofinale col dito</b> per farle tornare a brillare.'}</p>
+  <button class="btn sm" data-a="bdged" data-i="${t.id}">${ed?'Fine':'Togli una medaglia'}</button>`}
+
 function achH(t){const r=t.rk+1;if(r>7)return '<div class="card"><h3>Traguardi</h3><p class="small muted">Ha raggiunto il rango più alto.</p></div>';const L=ACHS[r],man=t.ach||{};
   const au=L.map(a=>!!(a[2]&&a[2](t))),ok=L.map((a,k)=>au[k]||!!man[a[0]]),all=ok.every(Boolean),n=ok.filter(Boolean).length;
   return `<div class="card"><h3>Traguardi per diventare ${RK[r]} <span class="small muted">${n}/${L.length}</span></h3>${L.map((a,k)=>`<div class="ach"><button data-a="tach" data-k="${a[0]}" aria-pressed="${ok[k]}"><b class="ck${ok[k]?' on':''}">${ok[k]?'✓':''}</b><span>${a[1]}${au[k]?' <span class="small muted">(rilevato dall’app)</span>':man[a[0]]?' <span class="small muted">(spuntato a mano)</span>':a[2]?' <span class="small muted">(si spunta da solo, o toccalo per segnarlo)</span>':''}</span></button></div>`).join('')}
@@ -2455,7 +2472,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.51',APPD='13 dicembre 2026';
+const APPV='1.52',APPD='13 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2735,7 +2752,8 @@ const ACT={
   gtm(d){const c=growTop();if((c.P.tp||0)<5)return;learnMove(c,+d.i,5,'con MT/DT')},
   govr(d){const c=growTop(),P=c.P,ref=/^\d+$/.test(d.i)?+d.i:d.i;if(P.ovr!=null){const j=P.mv.findIndex(r=>String(r)===String(P.ovr));if(j>=0){P.mv.splice(j,1)}}if(learnMove(c,ref,+d.n,'in Over-Rank'))P.ovr=ref,save()},
   gretr(){const c=growTop(),P=c.P,cost=RETR[P.rk];if((P.tp||0)<cost)return;P.tp-=cost;save();ui.stack.pop();const top=ui.stack[ui.stack.length-1];if(top&&top.k==='inst')top.edit=true;toast('Ri-allenamento: ridistribuisci i punti');render()},
-  tbdg(d){const t=curTrainer(),B0=bdgOf(t),k=d.k;if(B0[k]){if(ui.arm!=='bdg:'+k){ui.arm='bdg:'+k;render(true);return}ui.arm=null;delete B0[k]}else{ui.arm=null;B0[k]=true;toast('Medaglia '+(BADGES.find(b=>b[0]===k)||[,''])[1]+' vinta!')}t.badges=BADGES.filter(b=>B0[b[0]]).length;save();render(true)},
+  tbdg(d){const t=curTrainer(),B0=bdgOf(t),k=d.k;if(B0[k]){if(MRUB.used){MRUB.used=false;return}if(ui.bdged!==t.id){const x=bdgDirt(t,k);toast(x<.03?'Brilla!':'Strofinala col dito per pulirla');return}if(ui.arm!=='bdg:'+k){ui.arm='bdg:'+k;render(true);return}ui.arm=null;delete B0[k];if(t.bdx)delete t.bdx[k]}else{ui.arm=null;B0[k]=true;bdgSet(t,k,0);toast('Medaglia vinta!')}t.badges=BADGES.filter(b=>B0[b[0]]).length;save();render(true)},
+  bdged(d){ui.bdged=ui.bdged===d.i?null:d.i;ui.arm=null;render(true)},
   tbadge(d){const t=curTrainer();t.badges=clamp((t.badges||0)+(+d.d),0,16);save();render(true)},
   tach(d){const t=curTrainer();t.ach=t.ach||{};const A=(ACHS[t.rk+1]||[]).find(x=>x[0]===d.k);if(A&&A[2]&&A[2](t)&&!t.ach[d.k]){toast('Questo traguardo l’app lo vede già raggiunto');return}t.ach[d.k]=!t.ach[d.k];save();render(true)},
   tup(){const t=curTrainer(),before=martTier();if(t.rk<7){t.rk++;save();toast((t.name||'Il giocatore')+' sale a '+RK[t.rk]+(martTier()>before?' · il Pokémart ha nuovi articoli!':''));render(true)}},
@@ -2916,6 +2934,15 @@ const ACT={
   async bfile(){const f=$('#bf')&&$('#bf').files[0];if(!f){toast('Scegli prima un file');return}try{await restore(JSON.parse(await f.text()))}catch(e){toast('File non valido: serve un backup completo')}},
   bimp(){try{restore(JSON.parse($('#bi').value))}catch(e){toast('Testo non valido: incolla un backup completo')}}
 };
+/* strofinare una medaglia per pulirla */
+const MRUB={el:null,used:false};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.medal.on[data-bk]');if(!b||b.closest('.medals.ed'))return;MRUB.el=b;MRUB.x=e.clientX;MRUB.y=e.clientY;MRUB.dist=0;MRUB.used=false;
+  const t=S.trainers.find(x=>x.id===b.dataset.t);MRUB.t=t;MRUB.k=b.dataset.bk;MRUB.d=t?bdgDirt(t,MRUB.k):0;try{b.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{const R0=MRUB;if(!R0.el||!R0.t)return;const dx=e.clientX-R0.x,dy=e.clientY-R0.y,m=Math.hypot(dx,dy);if(m<2)return;R0.x=e.clientX;R0.y=e.clientY;R0.dist+=m;
+  if(R0.dist>12){R0.used=true;e.preventDefault()}const was=R0.d;R0.d=Math.max(0,R0.d-m/900);const img=R0.el.querySelector('img'),dt=R0.el.querySelector('.dirt');if(img)img.style.cssText=medalStyle(R0.d);if(dt)dt.style.opacity=(R0.d*.9).toFixed(2);
+  if(was>=.03&&R0.d<.03){R0.el.classList.add('shine');try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}}},{passive:false});
+const mrubEnd=()=>{const R0=MRUB;if(!R0.el)return;const el=R0.el;R0.el=null;if(R0.used&&R0.t){bdgSet(R0.t,R0.k,R0.d);save();if(R0.d<.03)toast('La medaglia brilla!');setTimeout(()=>{MRUB.used=false},350)}};
+document.addEventListener('pointerup',mrubEnd);document.addEventListener('pointercancel',mrubEnd);
 const UNDO=[];
 const snap=()=>JSON.stringify({b:S.battle,t:S.trainers,s:S.saved,k:S.boss||[]});
 ACT.bundo=()=>{const x=UNDO.pop();if(!x){toast('Niente da annullare');return}const o=JSON.parse(x);S.battle=o.b;S.trainers=o.t;S.saved=o.s;if(o.k)S.boss=o.k;ui.act=null;ui.arm=null;if(ui.stack&&ui.stack.length&&ui.stack[ui.stack.length-1].k==='act')ui.stack.pop();save();toast('Ultima azione annullata');render(true)};
