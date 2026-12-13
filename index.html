@@ -143,6 +143,9 @@ table.t th{font:700 11px/1.2 var(--display);letter-spacing:.07em;text-transform:
 .bar i.p1{background:#f0b429}
 .bar i.p2{background:#e5484d}
 .medals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 6px}
+.medals.sm{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+.medals.sm .medal{padding:2px 0}
+.medals.sm .medal .mw{max-width:34px}
 .medal{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:2px solid transparent;border-radius:12px;padding:4px 2px;cursor:pointer;color:inherit;font:inherit;min-width:0}
 .medal img{width:100%;max-width:64px;height:auto;aspect-ratio:1;image-rendering:auto}
 .medal>span:not(.mw){font-size:12px;line-height:1.2;text-align:center}
@@ -336,7 +339,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.55</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.56</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1026,8 +1029,10 @@ const DIRTDAYS=14;
 function bdgDirt(t,k){const x=(t.bdx||{})[k];if(!x)return 0;return Math.min(1,(x.d||0)+(Date.now()-(x.ts||Date.now()))/(DIRTDAYS*DAY))}
 function bdgSet(t,k,d){t.bdx=t.bdx||{};t.bdx[k]={d:Math.max(0,Math.min(1,d)),ts:Date.now()}}
 function medalStyle(d){return `filter:saturate(${(1-.75*d).toFixed(2)}) brightness(${(1-.45*d).toFixed(2)}) sepia(${(.55*d).toFixed(2)})`}
-function medalsH(t){const B0=bdgOf(t),n=BADGES.filter(b=>B0[b[0]]).length,ed=ui.bdged===t.id;
-  return `<div class="row"><h3 class="grow">Medagliere</h3><span class="tag">${n}/8</span></div><div class="medals${ed?' ed':''}">${BADGES.map(([k],ix)=>{const on=!!B0[k],arm=ui.arm==='bdg:'+k,d=on?bdgDirt(t,k):0;
+function medalsH(t){const B0=bdgOf(t),n=BADGES.filter(b=>B0[b[0]]).length,ed=ui.bdged===t.id,sz=t.bdsz||'n';
+  const szH=`<div class="seg" style="margin:0">${[['n','Grande'],['s','Piccolo'],['h','Chiuso']].map(([k,l])=>`<button data-a="bdsz" data-i="${k}" aria-pressed="${sz===k}">${l}</button>`).join('')}</div>`;
+  if(sz==='h')return `<div class="row"><h3 class="grow">Medagliere</h3><span class="tag">${n}/8</span></div>${szH}`;
+  return `<div class="row"><h3 class="grow">Medagliere</h3><span class="tag">${n}/8</span></div>${szH}<div class="medals${ed?' ed':''}${sz==='s'?' sm':''}">${BADGES.map(([k],ix)=>{const on=!!B0[k],arm=ui.arm==='bdg:'+k,d=on?bdgDirt(t,k):0;
     return `<button class="medal${on?' on':''}${arm?' arm':''}${on&&d<.03?' shine':''}" data-a="tbdg" data-k="${k}"${on?` data-bk="${k}" data-t="${t.id}"`:''} aria-pressed="${on}" aria-label="Medaglia ${ix+1}${on?', vinta':', non ancora vinta'}"><span class="mw"><img src="img/medaglie/m${ix+1}${on?'':'-v'}.png" alt="" width="64" height="64" draggable="false" style="${on?medalStyle(d):''}">${on?`<i class="dirt" style="opacity:${(d*.9).toFixed(2)};-webkit-mask-image:url(img/medaglie/m${ix+1}.png);mask-image:url(img/medaglie/m${ix+1}.png)"></i>`:''}</span>${arm?'<span>Togliere?</span>':''}</button>`}).join('')}</div>
   <p class="small muted">${ed?'Tocca due volte una medaglia per toglierla.':'Tocca la sagoma di una medaglia quando la vinci. Con il tempo le medaglie si sporcano: <b>strofinale col dito</b> per farle tornare a brillare.'}</p>
   <button class="btn sm" data-a="bdged" data-i="${t.id}">${ed?'Fine':'Togli una medaglia'}</button>`}
@@ -1733,7 +1738,7 @@ function qcLog(t,nw){const q=qcS();q.log=q.log||[];if(nw||!Array.isArray(q.log[0
 /* un attacco: precisione, critico, danno con difesa, STAB ed efficacia (regole p. 57-61) */
 function qcHit(A,T,ref,hb){hb=hb||{};const mv=mvOf(ref),MA=MON[A.m],MT=MON[T.m],nm=A.nick||MA.n,tn=T.nick||MT.n;
   if(!mv)return nm+' usa '+esc(String(ref))+': mossa non descritta, nessun effetto.';
-  const dA=derive(A),dT=derive(T),pain=qcPain(A),acc=accPool(mv,A,dA);
+  const AQ=qcQ(A),TQ=qcQ(T),dA=derive(AQ),dT=derive(TQ),pain=qcPain(A),acc=accPool(mv,AQ,dA);
   const lm=(mv.e||'').match(/Low Accuracy\s*(\d)/i),need=1+(lm?+lm[1]:0)+pain;
   let line=`${esc(nm)} usa <b>${esc(mv.n)}</b>`;
   if(mv.c==='Support'){return line+': mossa di supporto (effetti da applicare a voce).'}
@@ -1742,37 +1747,57 @@ function qcHit(A,T,ref,hb){hb=hb||{};const mv=mvOf(ref),MA=MON[A.m],MT=MON[T.m],
   if(sa<need)return line+' → <i>mancato</i>.';
   const crit=sa>=need+3,eff=mv.t in CH?defMul(MT.ty)[mv.t]:0,cb=crit&&!hb.nocrit;
   if(eff==='i')return line+` → ${esc(tn)} è immune.`;
-  const dp=dmgPool(mv,A,MA);if(!dp)return line+' → a segno (danno da calcolare a voce).';
+  const dp=dmgPool(mv,AQ,MA);if(!dp)return line+' → a segno (danno da calcolare a voce).';const iceOn=stOf(T).includes('frz');
   const phys=/Physical/.test(mv.c)&&!/^Special/.test(mv.c)?(/Special/.test(mv.c)?/Strength/.test(mv.d):true):false;
-  const dv=phys?dT.def:dT.sdef,dice=Math.max(1,dp.n+(cb?2:0)-dv),rd=d6n(dice),sd=nSucc(rd);
+  const dv=iceOn?2:phys?dT.def:dT.sdef,dice=Math.max(1,dp.n+(cb?2:0)-dv),rd=d6n(dice),sd=nSucc(rd);
   let dm=Math.max(1,Math.max(0,sd-pain));if(eff>0&&sd>=1)dm+=eff;if(eff<0)dm+=eff;dm=Math.max(0,dm);const full=dm;if(hb.half)dm=Math.floor(dm/2);
+  if(iceOn){const a=qcAg(T);a.ice=Math.max(0,(a.ice!=null?a.ice:5)-dm);if(a.ice<=0){stOf(T).splice(stOf(T).indexOf('frz'),1);delete a.ice;return line+` · colpisce il ghiaccio (difese 2): ${dice} dadi [${dstr(rd)}] → <b>il ghiaccio si rompe</b>, ${esc(tn)} è libero.`}return line+` · colpisce il ghiaccio (difese 2): ${dice} dadi [${dstr(rd)}] → ${dm} danni al ghiaccio, ne restano ${a.ice}/5.`}
   const before=qcHp(T).now;T.dmg=Math.min(derive(T).hp,(T.dmg||0)+dm);const after=qcHp(T).now;
   return line+`${crit?' · <b>critico</b>'+(hb.nocrit?' (senza dadi extra: si trattiene)':''):''} · danno ${dice} dadi [${dstr(rd)}] → <b>${dm} ${dm===1?'danno':'danni'}</b>${hb.half?' (metà di '+full+': si trattiene)':''}${eff>0?' (superefficace)':eff<0?' (poco efficace)':''} · ${esc(tn)} ${after}/${derive(T).hp} HP${after<=0&&before>0?' · <b>esausto</b>':''}`}
-function qcWildMove(W){const L=W.mv.filter(r=>{const m=mvOf(r);return m&&m.c!=='Support'&&accPool(m,W,derive(W))!=null&&dmgPool(m,W,MON[W.m])});return L.length?L[Math.floor(Math.random()*L.length)]:null}
-function qcFlee(){const q=qcS(),W=q.w;if(!W)return 0;const h=qcHp(W);if(h.now<=0)return 0;let p=30;if(q.brk)p+=20;if(h.now<=1&&h.hp>1)p-=20;else if(h.now<=Math.floor(h.hp/2))p-=10;return Math.max(5,Math.min(90,p))}
+function qcWildMove(W){const WQ=qcQ(W);const L=W.mv.filter(r=>{const m=mvOf(r);return m&&m.c!=='Support'&&accPool(m,WQ,derive(WQ))!=null&&dmgPool(m,WQ,MON[W.m])});return L.length?L[Math.floor(Math.random()*L.length)]:null}
+function qcFlee(){const q=qcS(),W=q.w;if(!W)return 0;const h=qcHp(W);if(h.now<=0)return 0;const L=stOf(W);if(L.includes('frz')||L.includes('slp'))return 0;let p=15;if(q.brk)p+=10;if(h.now<=1&&h.hp>1)p-=10;else if(h.now<=Math.floor(h.hp/2))p-=5;if(/Run Away/i.test(W.ab||''))p+=15;if(L.includes('par'))p=Math.floor(p/2);return Math.max(3,Math.min(60,p))}
 function qcCatchX(){const q=qcS(),W=q.w,h=qcHp(W),ko=h.now<=0,req=CATCHREQ[W.rk];let hpB=0;if(!ko){if(h.now<=1&&h.hp>1)hpB=2;else if(h.now<=Math.floor(h.hp/2))hpB=1}
-  const stB=ko?0:(q.wst||[]).length,ball=BALLS.find(b=>b[0]===q.ball)||BALLS[0],dice=ball[0]==='spec'?q.spec:ball[2];return {req,ko,hpB,stB,bon:hpB+stB,ball,dice}}
-const QCST=[['brn','Ustione'],['par','Paralisi'],['psn','Avvelenamento'],['frz','Congelamento'],['slp','Sonno']];
+  const stB=ko?0:new Set(stOf(W).filter(k=>PERS.includes(k)).map(k=>/^b/.test(k)?'b':k==='tox'?'psn':k)).size,ball=BALLS.find(b=>b[0]===q.ball)||BALLS[0],dice=ball[0]==='spec'?q.spec:ball[2];return {req,ko,hpB,stB,bon:hpB+stB,ball,dice}}
+const QCST=[['b1','Ustione 1°'],['b2','Ustione 2°'],['b3','Ustione 3°'],['psn','Veleno'],['tox','Veleno grave'],['par','Paralisi'],['frz','Congelato'],['slp','Sonno'],['cnf','Confusione'],['fln','Tentennamento']];
+const stOf=X=>Array.isArray(X.st)?X.st:(X.st=[]);
+const qcAg=X=>{const q=qcS();q.ag=q.ag||{};return q.ag[X.id]||(q.ag[X.id]={})};
+/* copia con gli effetti degli stati sugli attributi: la paralisi toglie 2 a Dexterity */
+function qcQ(X){const Q=Object.assign({},X,{at:X.at.slice()});if(stOf(X).includes('par'))Q.at[1]=Math.max(0,Q.at[1]-2);return Q}
+function qcStTog(X,k){const L=stOf(X),j=L.indexOf(k);if(j>=0){L.splice(j,1);if(k==='frz')delete qcAg(X).ice;if(k==='slp')delete qcAg(X).slp;return}
+  const ex={b1:['b2','b3'],b2:['b1','b3'],b3:['b1','b2'],psn:['tox'],tox:['psn']}[k]||[];for(const e of ex){const i=L.indexOf(e);if(i>=0)L.splice(i,1)}L.push(k);
+  const a=qcAg(X);if(k==='frz')a.ice=5;if(k==='slp')a.slp=0;if(k==='b3')a.b3=0;if(k==='tox')a.tox=0}
+/* può agire? sonno, congelamento, tentennamento, confusione (p. 84-86) */
+function qcCanAct(X){const L=stOf(X),nm=esc(X.nick||MON[X.m].n),a=qcAg(X),ins=qcQ(X).at[4];
+  if(L.includes('frz')){qcLog(`🧊 ${nm} è congelato e non può agire (ghiaccio ${a.ice!=null?a.ice:5}/5).`);return false}
+  if(L.includes('slp')){const r=d6n(ins),n=nSucc(r);a.slp=(a.slp||0)+n;if(a.slp>=5){L.splice(L.indexOf('slp'),1);delete a.slp;qcLog(`💤 ${nm} tira Insight ${ins} dadi [${dstr(r)}] e <b>si sveglia</b>.`)}else{qcLog(`💤 ${nm} dorme: Insight ${ins} dadi [${dstr(r)}], ${a.slp}/5 successi per svegliarsi.`);return false}}
+  if(L.includes('fln')){L.splice(L.indexOf('fln'),1);qcLog(`😖 ${nm} tentenna e perde l’azione.`);return false}
+  if(L.includes('cnf')){const r=d6n(ins),n=nSucc(r);if(n<2){X.dmg=Math.min(derive(X).hp,(X.dmg||0)+1);qcLog(`💫 ${nm} è confuso: Insight ${ins} dadi [${dstr(r)}], ${n}/2 → l’azione fallisce e subisce 1 danno.`);return false}qcLog(`<span class="muted">💫 ${nm} è confuso ma si concentra (Insight ${n} successi).</span>`)}
+  return true}
+/* fine round: ustione e veleno */
+function qcTick(X){if(!X||qcHp(X).now<=0)return;const L=stOf(X),a=qcAg(X),nm=esc(X.nick||MON[X.m].n);let d=0,w='';
+  if(L.includes('b1')){d+=1;w='ustione'}if(L.includes('b2')){d+=2;w='ustione 2°'}if(L.includes('b3')){d+=3+(a.b3||0);a.b3=(a.b3||0)+1;w='ustione 3°'}
+  if(L.includes('psn')){d+=1;w+=(w?', ':'')+'veleno'}if(L.includes('tox')){d+=2+(a.tox||0);a.tox=(a.tox||0)+1;w+=(w?', ':'')+'veleno grave'}
+  if(!d)return;X.dmg=Math.min(derive(X).hp,(X.dmg||0)+d);qcLog(`🔥 ${nm} subisce ${d} ${d===1?'danno':'danni'} (${w}) · ${qcHp(X).now}/${qcHp(X).hp} HP`)}
 /* il turno del selvatico */
-function qcWildTurn(){const q=qcS(),W=q.w,P=qcMine();if(!W||qcHp(W).now<=0||!P||qcHp(P).now<=0)return;const r=qcWildMove(W);
+function qcWildTurn(){const q=qcS(),W=q.w,P=qcMine();if(!W||qcHp(W).now<=0||!P||qcHp(P).now<=0)return;if(!qcCanAct(W))return;const r=qcWildMove(W);
   if(!r){qcLog(esc(W.nick||MON[W.m].n)+' ti osserva.');return}qcLog('🐾 '+qcHit(W,P,r));
   if(qcHp(P).now<=0){qcLog('<b>'+esc(P.nick||MON[P.m].n)+' è esausto.</b>'+(qcT().team.some(x=>qcHp(x).now>0)?' Scegli un altro Pokémon.':''))}}
 /* un round: ordine di iniziativa, poi le due azioni */
 function qcRound(act){const q=qcS(),W=q.w,P=qcMine();if(q.ph!=='fight'||!W||!P||q.pend)return;if(qcHp(P).now<=0)return toast('Il tuo Pokémon è esausto: scegline un altro');
-  q.r=(q.r||0)+1;const ip=derive(P).init+d6n(1)[0],iw=derive(W).init+d6n(1)[0],wildFirst=qcHp(W).now>0&&iw>ip;
+  q.r=(q.r||0)+1;const ip=derive(qcQ(P)).init+d6n(1)[0],iw=derive(qcQ(W)).init+d6n(1)[0],wildFirst=qcHp(W).now>0&&iw>ip;
   qcLog(`<span class="muted">Round ${q.r} · iniziativa: tu ${ip}, selvatico ${iw}${wildFirst?' → attacca prima il selvatico':''}</span>`,true);
   if(wildFirst){qcWildTurn();if(qcHp(P).now<=0&&act.k!=='ball'&&act.k!=='run'){qcEnd0();return}}
-  if(act.k==='mv'){qcLog('⚔️ '+qcHit(P,W,act.r,q.hb));if(qcHp(W).now<=0){qcLog('<b>Il selvatico è esausto:</b> l’hai sconfitto, ma ora non si può più catturare.');qcDone('ko');return}}
+  if(act.k==='mv'){if(qcCanAct(P))qcLog('⚔️ '+qcHit(P,W,act.r,q.hb));if(qcHp(W).now<=0){qcLog('<b>Il selvatico è esausto:</b> l’hai sconfitto, ma ora non si può più catturare.');qcDone('ko');return}}
   else if(act.k==='ball'){q.pend={s:'throw',wl:!wildFirst,n:0};qcLog('🔴 Prepari una '+qcCatchX().ball[1]+': tira i dadi del lancio.');save();return}
   else if(act.k==='run'){qcLog('🏃 Scappi dall’incontro.');qcDone('run');return}
   if(!wildFirst)qcWildTurn();qcEnd0()}
-function qcEnd0(){const t=qcT();if(t&&!t.team.some(x=>qcHp(x).now>0)){qcLog('Tutti i tuoi Pokémon sono esausti: il selvatico se ne va.');qcDone('lost')}save()}
+function qcEnd0(){const q=qcS(),t=qcT();if(q.ph==='fight'&&q.w){qcTick(qcMine());qcTick(q.w);if(qcHp(q.w).now<=0){qcLog('<b>Il selvatico è esausto:</b> ora non si può più catturare.');qcDone('ko');return}}if(t&&!t.team.some(x=>qcHp(x).now>0)){qcLog('Tutti i tuoi Pokémon sono esausti: il selvatico se ne va.');qcDone('lost')}save()}
 /* lancio della Ball (p. 99-100): i dadi li tira il giocatore al tavolo e inserisce i successi; il selvatico può schivare; poi il sigillo; se fallisce può fuggire */
 const qcTp=t=>Math.max(t.at[0],t.at[1])+(t.sk.Throw||0);
 function qcThrowIn(n){const q=qcS(),W=q.w,x=qcCatchX(),wn=esc(W.nick||MON[W.m].n);if(!q.pend)return;
   let line=`🎯 Lancio: <b>${n}</b> successi`,fail=null;
   if(n<1)fail='la Ball manca il bersaglio';
-  else if(x.ball[0]!=='master'){const ev=derive(W).eva,re=d6n(ev),se=nSucc(re);line+=` · ${wn} prova a schivare ${ev} dadi [${dstr(re)}]: ${se}`;if(se>=n)fail=wn+' schiva la Ball'}
+  else if(x.ball[0]!=='master'){const ev=derive(qcQ(W)).eva,re=d6n(ev),se=nSucc(re);line+=` · ${wn} prova a schivare ${ev} dadi [${dstr(re)}]: ${se}`;if(se>=n)fail=wn+' schiva la Ball'}
   if(fail){qcLog(line+' → '+fail+'.');qcFail();return}
   if(x.ball[0]==='master'){qcLog(line+' · la Master Ball cattura sempre → <b>catturato!</b>');q.pend=null;qcCaught(x);return}
   qcLog(line+' → la Ball lo colpisce. Tira i dadi del sigillo.');q.pend.s='seal';q.pend.n=0}
@@ -1804,11 +1829,12 @@ function sQc(){const q=qcS(),L=pgs();
     <button class="btn pri" data-a="qcgo"${q.mi==null||!q.p?' disabled':''}>Inizia l’incontro</button></div>`}
   const W=q.w,P=qcMine();
   let h=qcBar(W,'Selvatico');
-  if(q.ph==='fight')h+=`<div class="card"><h3>Stati alterati del selvatico</h3><p class="small muted">Segnali se una tua mossa glieli ha inflitti: +1 successo alla cattura per ognuno.</p><div class="seg">${QCST.map(([k,n])=>`<button data-a="qcst" data-i="${k}" aria-pressed="${(q.wst||[]).includes(k)}">${n}</button>`).join('')}</div></div>`;
+  const stH=(X,who,note)=>`<details class="card"${stOf(X).length?' open':''}><summary><b>Stati alterati ${who}</b>${stOf(X).length?' · '+stOf(X).map(k=>esc((QCST.find(z=>z[0]===k)||[k,k])[1])).join(', '):''}</summary><p class="small muted">${note}</p><div class="seg">${QCST.map(([k,n])=>`<button data-a="qcst" data-w="${who==='del selvatico'?'w':'p'}" data-i="${k}" aria-pressed="${stOf(X).includes(k)}">${n}</button>`).join('')}</div>${stOf(X).includes('frz')?`<p class="small">Ghiaccio: ${qcAg(X).ice!=null?qcAg(X).ice:5}/5 HP.</p>`:''}</details>`;
+  if(q.ph==='fight')h+=stH(W,'del selvatico','Segna quelli che le tue mosse gli infliggono (anche con i Chance Dice tirati al tavolo). Ustione, veleno, paralisi, congelamento e sonno danno +1 successo alla cattura ciascuno. Effetti: paralisi Dexterity −2; ustione e veleno fanno danni a fine round; sonno, congelamento, tentennamento e confusione possono fargli perdere il turno.');
   if(q.ph==='done'){const msg={catch:`🎉 <b>${esc(MON[W.m].n)}</b> è stato catturato! È ${q.where==='box'?'nel box':'nella squadra'} di ${esc(t.name||'')}.`,flee:`💨 ${esc(MON[W.m].n)} è fuggito.`,run:'🏃 Sei scappato dall’incontro.',lost:'😵 I tuoi Pokémon sono esausti: il selvatico se n’è andato.',ko:'💥 Hai sconfitto il selvatico: ora non si può più catturare.'}[q.res];
     h+=`<div class="card"><h3>${msg}</h3><div class="row">${q.res==='catch'?`<button class="btn grow" data-a="open" data-k="inst" data-i="${q.cid}" data-o="${t.id}">Apri la scheda</button>`:''}<button class="btn pri grow" data-a="qcnew">Nuovo incontro</button></div></div>`}
   else{
-    if(P)h+=qcBar(P,'Il tuo Pokémon');
+    if(P){h+=qcBar(P,'Il tuo Pokémon');h+=stH(P,'del tuo Pokémon','Segna quelli che il selvatico gli infligge. Restano sulla scheda del tuo Pokémon anche dopo l’incontro.')}
     const alive=t.team.filter(x=>qcHp(x).now>0);
     if(!q.pend&&(!P||qcHp(P).now<=0)){h+=`<div class="card"><h3>Scegli un altro Pokémon</h3><div class="seg">${alive.map(y=>`<button data-a="qcp" data-i="${y.id}">${esc(y.nick||MON[y.m].n)} · ${qcHp(y).now}/${qcHp(y).hp}</button>`).join('')}</div></div>`}
     else if(q.pend){const x=qcCatchX(),t2=qcT(),st=q.pend.s==='throw';
@@ -2585,7 +2611,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.55',APPD='13 dicembre 2026';
+const APPV='1.56',APPD='13 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2758,18 +2784,18 @@ const ACT={
   qcp(d){const q=qcS();q.p=d.i;if(q.ph==='fight'){const P=qcMine();qcLog('🔁 Mandi in campo '+esc(P.nick||MON[P.m].n)+'.')}save();render(true)},
   qcmon(d){const q=qcS();q.mi=+d.i;q.q=MON[q.mi].n;render(true)},
   qcrk(d){qcS().rk=+d.i;render(true)},
-  qcgo(){const q=qcS(),t=qcT();if(q.mi==null||!qcMine())return;const rk=q.rk<0?MON[q.mi].rk:q.rk;q.w=generate(q.mi,rk,'bal');q.w.dmg=0;q.ph='fight';q.r=0;q.log=[];q.res=null;q.brk=false;q.nick='';q.pend=null;q.wst=[];
+  qcgo(){const q=qcS(),t=qcT();if(q.mi==null||!qcMine())return;const rk=q.rk<0?MON[q.mi].rk:q.rk;q.w=generate(q.mi,rk,'bal');q.w.dmg=0;q.ph='fight';q.r=0;q.log=[];q.res=null;q.brk=false;q.nick='';q.pend=null;q.ag={};
     dexAdd(t,MON[q.mi].num,'s');qcLog(`Appare un <b>${esc(MON[q.mi].n)}</b> selvatico di rango ${RK[rk]}!`);save();render(true)},
   qcmv(d){const r=/^\d+$/.test(d.i)?+d.i:d.i;qcRound({k:'mv',r});save();render(true)},
   qcthrow(){qcRound({k:'ball'});save();render(true)},
   qcin(d){const q=qcS();if(q.pend){q.pend.n=clamp(q.pend.n+(+d.d),0,30);render(true)}},
   qcok(){const q=qcS();if(!q.pend)return;if(q.pend.s==='throw')qcThrowIn(q.pend.n);else qcSealIn(q.pend.n);save();render(true)},
   qchb(d){const q=qcS();q.hb=q.hb||{};q.hb[d.i]=!q.hb[d.i];save();render(true)},
-  qcst(d){const q=qcS();q.wst=q.wst||[];const j=q.wst.indexOf(d.i);if(j>=0)q.wst.splice(j,1);else q.wst.push(d.i);save();render(true)},
+  qcst(d){const q=qcS(),X=d.w==='p'?qcMine():q.w;if(!X)return;qcStTog(X,d.i);save();render(true)},
   qcrun(){qcRound({k:'run'});save();render(true)},
   qcball(d){qcS().ball=d.i;render(true)},
   qcspec(d){const q=qcS();q.spec=clamp(q.spec+(+d.d),1,9);render(true)},
-  qcnew(){const q=qcS();q.pend=null;q.wst=[];q.ph='set';q.w=null;q.mi=null;q.q='';q.log=[];q.res=null;save();render(true)},
+  qcnew(){const q=qcS();q.pend=null;q.ag={};q.ph='set';q.w=null;q.mi=null;q.q='';q.log=[];q.res=null;save();render(true)},
   qcquit(){if(ui.arm!=='qcquit'){ui.arm='qcquit';render(true);return}ui.arm=null;ACT.qcnew()},
   pbt(d){const s=pbS();s.t=d.i;s.p=null;save();render(true)},
   pbp(d){pbS().p=d.i;save();render(true)},
@@ -2885,6 +2911,7 @@ const ACT={
   govr(d){const c=growTop(),P=c.P,ref=/^\d+$/.test(d.i)?+d.i:d.i;if(P.ovr!=null){const j=P.mv.findIndex(r=>String(r)===String(P.ovr));if(j>=0){P.mv.splice(j,1)}}if(learnMove(c,ref,+d.n,'in Over-Rank'))P.ovr=ref,save()},
   gretr(){const c=growTop(),P=c.P,cost=RETR[P.rk];if((P.tp||0)<cost)return;P.tp-=cost;save();ui.stack.pop();const top=ui.stack[ui.stack.length-1];if(top&&top.k==='inst')top.edit=true;toast('Ri-allenamento: ridistribuisci i punti');render()},
   tbdg(d){const t=curTrainer(),B0=bdgOf(t),k=d.k;if(B0[k]){if(MRUB.used){MRUB.used=false;return}if(ui.bdged!==t.id){const x=bdgDirt(t,k);toast(x<.03?'Brilla!':'Strofinala col dito per pulirla');return}if(ui.arm!=='bdg:'+k){ui.arm='bdg:'+k;render(true);return}ui.arm=null;delete B0[k];if(t.bdx)delete t.bdx[k]}else{ui.arm=null;B0[k]=true;bdgSet(t,k,0);toast('Medaglia vinta!')}t.badges=BADGES.filter(b=>B0[b[0]]).length;save();render(true)},
+  bdsz(d){const t=curTrainer();if(!t)return;t.bdsz=d.i;save();render(true)},
   bdged(d){ui.bdged=ui.bdged===d.i?null:d.i;ui.arm=null;render(true)},
   tbadge(d){const t=curTrainer();t.badges=clamp((t.badges||0)+(+d.d),0,16);save();render(true)},
   tach(d){const t=curTrainer();t.ach=t.ach||{};const A=(ACHS[t.rk+1]||[]).find(x=>x[0]===d.k);if(A&&A[2]&&A[2](t)&&!t.ach[d.k]){toast('Questo traguardo l’app lo vede già raggiunto');return}t.ach[d.k]=!t.ach[d.k];save();render(true)},
