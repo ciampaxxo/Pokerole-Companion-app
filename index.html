@@ -328,7 +328,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.49</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.50</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -413,7 +413,7 @@ function dmgPool(mv,P,M){
 }
 function derive(P){
   const M=MON[P.m],b=P.rk===6?3:0,o=(S.opt&&S.opt.def)||2;
-  const d={hp:M.hp+P.at[2]+b,will:P.at[4]+3+b,def:P.at[2]+b,sdef:(o===1?P.at[2]:P.at[4])+b,init:P.at[1]+(P.sk.Alert||0)+b};
+  const d={hp:(P.hpb!=null?P.hpb:M.hp)+P.at[2]+b,will:P.at[4]+3+b+(P.wlb||0),def:P.at[2]+b+(P.dfb||0),sdef:(o===1?P.at[2]:P.at[4])+b+(P.sdb||0),init:P.at[1]+(P.sk.Alert||0)+b};
   const sb=P.rk===6?2:0;
   d.eva=P.at[1]+(P.sk.Evasion||0)+sb;d.clash=Math.max(P.at[0],P.at[3])+(P.sk.Clash||0)+sb;
   return d;
@@ -515,6 +515,22 @@ function ladderH(rk,rk0,age){let h=`<details class="gl"><summary><span>Da dove v
 function monBud(P){const M=MON[P.m],R=RKPTS[P.rk],base=M.st.map(x=>x[0]);return {R,base,cap:M.st.map(x=>x[1]+(P.rk===7?2:0)),ua:P.at.reduce((x,y,i)=>x+Math.max(0,y-base[i]),0),us:P.so.reduce((x,y)=>x+y,0)-5,uk:Object.values(P.sk).reduce((x,y)=>x+y,0)}}
 function trBud(t){const A=AGES[t.age]||AGES[1],R=RKPTS[t.rk],lim=5+(t.rk===7?2:0);return {A,R,lim,ta:A[2]+R.a,ts:A[3]+R.s,ua:t.at.reduce((x,y)=>x+y,0)-4,us:t.so.reduce((x,y)=>x+y,0)-5,uk:Object.values(t.sk).reduce((x,y)=>x+y,0)}}
 const PSKD={Brawl:'mosse fisiche a contatto',Channel:'mosse speciali',Clash:'contrastare un attacco',Evasion:'schivare',Alert:'iniziativa, accorgersi',Athletic:'correre, saltare',Nature:'orientarsi, ambiente',Stealth:'nascondersi',Charm:'conquistare',Etiquette:'buone maniere',Intimidate:'spaventare',Perform:'esibirsi'};
+function bossEditH(P,d){const M=MON[P.m],st=(a,k,v,lab,sub)=>`<div class="srow"><span>${lab}${sub?`<br><span class="small muted">${sub}</span>`:''}</span>${stepper(a,k,v)}</div>`;
+  const kn=r=>P.mv.some(y=>String(y)===String(r));
+  const q=(ui.bmq||'').trim().toLowerCase(),res=q.length>=2?MV.map((m,i)=>[m,i]).filter(([m])=>m.n.toLowerCase().includes(q)).slice(0,12):[];
+  return `<p class="note">👑 <b>Boss</b>: modifica libera. Nessun limite di rango o di specie.</p>
+  <h3>Statistiche</h3><div class="grid2">${st('bsx','hpb',P.hpb!=null?P.hpb:M.hp,'HP base','specie: '+M.hp+' · totale '+d.hp)}${st('bsx','wlb',P.wlb||0,'Will extra','totale '+d.will)}${st('bsx','dfb',P.dfb||0,'Defense extra','totale '+d.def)}${st('bsx','sdb',P.sdb||0,'Sp. Def extra','totale '+d.sdef)}</div>
+  <h3>Attributi</h3><div class="grid2">${ATTR.map((a,i)=>st('bsa',i,P.at[i],a,'base specie '+M.st[i][0]+', max '+M.st[i][1])).join('')}</div>
+  <div class="derived"><div><b>${d.hp}</b><span>HP</span></div><div><b>${d.will}</b><span>Will</span></div><div><b>${d.def}</b><span>Def</span></div><div><b>${d.sdef}</b><span>Sp. Def</span></div><div><b>${d.init}</b><span>Init +1d6</span></div><div><b>${d.eva}</b><span>Evasion</span></div><div><b>${d.clash}</b><span>Clash</span></div></div>
+  <h3>Attributi sociali</h3><div class="grid2">${SOC.map((a,i)=>st('bso',i,P.so[i],a)).join('')}</div>
+  <h3>Skill</h3>${PSKG.map(([g,L])=>`<h3 class="small">${g}</h3><div class="grid2">${L.map(k=>st('bsk',k,P.sk[k]||0,k)).join('')}</div>`).join('')}
+  <h3>Mosse <span class="small">(${P.mv.length}, nessun limite)</span></h3><p class="small muted">Tocca per aggiungere o togliere. Tutte le mosse della specie, di qualsiasi rango.</p>
+  <div class="seg">${M.mv.map(x=>`<button data-a="bsm" data-i="${esc(x[1])}" aria-pressed="${kn(x[1])}"><i class="pip" style="--pc:${RKCOL[x[0]]}"></i>${esc(mvName(x[1]))}</button>`).join('')}</div>
+  ${(()=>{const ex=P.mv.filter(r=>!M.mv.some(y=>String(y[1])===String(r)));return ex.length?`<h3>Altre mosse</h3><div class="seg">${ex.map(r=>`<button data-a="bsm" data-i="${esc(r)}" aria-pressed="true">${esc(mvName(r))}</button>`).join('')}</div>`:''})()}
+  <div class="field"><label for="bmq">Aggiungi qualsiasi mossa</label><input id="bmq" type="search" data-i="bmq" value="${esc(ui.bmq||'')}" placeholder="Scrivi un nome, es. Earthquake" autocomplete="off"></div>
+  <div id="bmr">${bossMvRes(P)}</div>`}
+function bossMvRes(P){const q=(ui.bmq||'').trim().toLowerCase();if(q.length<2)return '';const r=MV.map((m,i)=>[m,i]).filter(([m])=>m.n.toLowerCase().includes(q)).slice(0,12);
+  return r.length?`<div class="seg">${r.map(([m,i])=>`<button data-a="bsm" data-i="${i}" aria-pressed="${P.mv.some(y=>String(y)===String(i)||y===m.n)}">${esc(m.n)}</button>`).join('')}</div>`:'<p class="small muted">Nessuna mossa con questo nome.</p>'}
 function instCard(P,o){
   o=o||{};const M=MON[P.m],d=derive(P),R=RKPTS[P.rk];
   const hpNow=Math.max(0,d.hp-(P.dmg||0)),wNow=Math.max(0,d.will-(P.wsp||0));
@@ -523,6 +539,8 @@ function instCard(P,o){
   if(o.track)h+=`${hpRow(hpNow,d.hp,'idmg',P.id)}
   ${willRow(wNow,d.will,'iwsp',P.id)}${hpNow<=1&&d.hp>1?`<p class="note">Dolore: ${hpNow===0?'KO':'2 successi rimossi'}.</p>`:hpNow<=Math.floor(d.hp/2)?'<p class="note">Dolore: 1 successo rimosso dai tiri.</p>':''}`;
   const bu=monBud(P);
+  if(P.boss&&o.edit)return h+bossEditH(P,d)+'</div>';
+  if(P.boss)h+='<p class="note">👑 <b>Boss</b>: statistiche libere, senza i limiti del rango.</p>';
   h+=`${ptsHead('Attributi',R.a-bu.ua,'punti')}${LEG('base della specie','punti del rango '+RK[P.rk])}${attrRows(ATTR,bu.base,P.at,bu.cap,o.edit?'iat':null,o.edit?PATTRD:null,'dal rango')}
   ${!o.edit&&R.a-bu.ua>0&&o.track?`<p class="note">Ha ancora ${R.a-bu.ua} punti attributo da assegnare: tocca <b>Modifica punti e mosse</b>.</p>`:''}
   <div class="derived"><div><b>${d.hp}</b><span>HP</span></div><div><b>${d.will}</b><span>Will</span></div><div><b>${d.def}</b><span>Def</span></div><div><b>${d.sdef}</b><span>Sp. Def</span></div><div><b>${d.init}</b><span>Init +1d6</span></div><div><b>${d.eva}</b><span>Evasion</span></div><div><b>${d.clash}</b><span>Clash</span></div></div>`;
@@ -559,11 +577,12 @@ function vGen(){
   <div class="field"><label>Stile</label><div class="seg">${STYLES.map(s=>`<button data-a="gst" data-i="${s[0]}" aria-pressed="${g.style===s[0]}">${s[1]}</button>`).join('')}</div></div>
   <div class="row">${selectH('ft','gf:type',f.type,[['','Qualsiasi']].concat(TY.map(t=>[t,TYIT[t]])),'Tipo')}${selectH('fr','gf:reg',f.reg,[['','Tutte']].concat(regs.map(r=>[r,r])),'Regione')}</div>
   <div class="row">${selectH('fs','gf:stage',f.stage,[['','Qualsiasi'],['First','Primo'],['Second','Secondo'],['Final','Finale']],'Stadio')}${selectH('fh','gf:hab',f.hab,[['','Nessuno'],['prateria','Prateria'],['foresta','Foresta']],'Habitat')}</div>
+  ${isMaster()?`<label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-a="gboss"${g.boss?' checked':''}> 👑 <b>È un boss</b> <span class="small muted">— si salva tra i Boss e tutte le statistiche, HP compresi, si modificano liberamente</span></label>`:''}
   <div class="seg"><button data-a="grare" aria-pressed="${f.rare}">Includi leggendari e Mega</button><button data-a="glow" aria-pressed="${f.low}">Solo rango suggerito pari o inferiore</button></div>
   <div class="field"><label>Quanti</label><div class="seg">${[1,2,3,4,5,6].map(n=>`<button data-a="gn" data-i="${n}" aria-pressed="${g.n===n}">${n}</button>`).join('')}</div></div>
   <div class="row"><button class="btn pri grow" data-a="grand">Pokémon casuale</button>${g.mi!=null?`<button class="btn grow" data-a="gagain">Rigenera ${esc(MON[g.mi].n)}</button>`:''}</div></div>`;
   if(g.cur){if(g.batch.length>1)h+=`<div class="card"><h3>Generati (${g.batch.length})</h3><div class="seg">${g.batch.map((P,k)=>`<button data-a="gsel" data-i="${k}" aria-pressed="${g.sel===k}"><i class="pip" style="--pc:${RKCOL[P.rk]}"></i>${esc(MON[P.m].n)}</button>`).join('')}</div></div>`;
-  h+=instCard(g.cur)+`<div class="card"><div class="row">${nickF('gnick',g.cur.nick,g.cur.m)}${selectH('gt','gtarget',g.target,targetOpts(),'Salva in')}</div><div class="row"><button class="btn pri grow" data-a="gsave">Salva</button>${g.batch.length>1?'<button class="btn pri" data-a="gsaveall">Salva tutti</button>':''}<button class="btn" data-a="gcopy">Copia testo</button><button class="btn" data-a="open" data-k="mon" data-i="${g.cur.m}">Scheda specie</button></div></div>`}
+  h+=instCard(g.cur)+`<div class="card"><div class="row">${nickF('gnick',g.cur.nick,g.cur.m)}${g.boss&&isMaster()?'<p class="small grow" style="align-self:center">👑 Verrà salvato in <b>Allenatori → Boss</b>.</p>':selectH('gt','gtarget',g.target,targetOpts(),'Salva in')}</div><div class="row"><button class="btn pri grow" data-a="gsave">Salva</button>${g.batch.length>1?'<button class="btn pri" data-a="gsaveall">Salva tutti</button>':''}<button class="btn" data-a="gcopy">Copia testo</button><button class="btn" data-a="open" data-k="mon" data-i="${g.cur.m}">Scheda specie</button></div></div>`}
   if(S.saved.length){const L=ui.svlim||30;h+=`<h3>Pokémon salvati (${S.saved.length})</h3><div class="list">${S.saved.slice(0,L).map(P=>instItem(P,'saved')).join('')}</div>${S.saved.length>L?`<button class="btn" data-a="svmore">Mostra altri ${Math.min(30,S.saved.length-L)}</button>`:''}`}
   return h;
 }
@@ -674,7 +693,10 @@ function newTrainer(){const sk={};TSK.forEach(k=>sk[k]=0);return {id:uid(),name:
 function tDer(t){return {hp:4+t.at[2]+(t.rk===6?3:0),will:t.at[3]+3+(t.rk===6?3:0),init:t.at[1]+(t.sk.Alert||0)+(t.rk===6?3:0)}}
 function vTrainers(){
   const tv=ui.tv||'pg';
-  const seg=`<div class="seg"><button data-a="tview" data-i="pg" aria-pressed="${tv==='pg'}">Giocatori (${pgs().length})</button><button data-a="tview" data-i="npc" aria-pressed="${tv==='npc'}">Allenatori PNG (${S.trainers.length-pgs().length})</button></div>`;
+  const seg=`<div class="seg"><button data-a="tview" data-i="pg" aria-pressed="${tv==='pg'}">Giocatori (${pgs().length})</button><button data-a="tview" data-i="npc" aria-pressed="${tv==='npc'}">Allenatori PNG (${S.trainers.length-pgs().length})</button>${isMaster()?`<button data-a="tview" data-i="boss" aria-pressed="${tv==='boss'}">👑 Boss (${bosses().length})</button>`:''}</div>`;
+  if(tv==='boss'&&isMaster()){const L=bosses();
+    return seg+`<div class="row"><h2 class="grow">Boss</h2><button class="btn pri" data-a="bossgen">Crea un boss</button></div><p class="small muted">Pokémon creati dal generatore con la casella <b>È un boss</b>. Li vedi solo tu. Nella loro scheda, con <b>Modifica punti e mosse</b>, cambi liberamente HP, Will, difese, attributi, skill e mosse, senza i limiti del rango. In lotta li trovi nella fonte <b>Boss</b> di “Prepara la battaglia”.</p>`+
+    (L.length?`<div class="list">${L.map(P=>instItem(P,'boss')).join('')}</div>`:'<div class="card"><p class="muted">Nessun boss. Tocca <b>Crea un boss</b>: si apre il generatore con la casella già spuntata.</p></div>');}
   if(tv==='pg'){const L=pgs();
     return seg+`<div class="row"><h2 class="grow">Squadre dei giocatori</h2><button class="btn sm" data-a="open" data-k="imp">Importa</button></div><div class="row"><button class="btn pri grow" data-a="pwstart">${ui.pw&&ui.pw.s>0?'Riprendi la creazione guidata':'Crea un personaggio (guidato)'}</button><button class="btn" data-a="tnewpg">Scheda vuota</button></div>`+
     (L.length?`<div class="list">${L.map(t=>`<button class="item" data-a="open" data-k="trainer" data-i="${t.id}">${trAv(t)}<span class="grow"><span class="t">${esc(t.name||'Senza nome')}</span><br><span class="small muted">${t.player?esc(t.player)+' · ':''}${RK[t.rk]} · <span class="money">${money(t.cash)}</span>${(t.box||[]).length?' · box '+t.box.length:''}</span></span>${strip(t.team)}</button>`).join('')}</div>`
@@ -859,8 +881,11 @@ function sPgw(){const p=ui.pw,b=pwBud(p),A=AGES[p.age],R=RKPTS[p.rk];let h=`<div
   return h}
 function pwTop(){const b=document.querySelector('.sheet .body');if(b)b.scrollTop=0}
 
+const bosses=()=>Array.isArray(S.boss)?S.boss:(S.boss=[]);
+const wildO=o=>o==='battle'||o==='saved'||o==='boss';
+const srcArr=src=>src==='saved'?S.saved:src==='boss'?bosses():((S.trainers.find(x=>x.id===src)||{team:[]}).team);
 function findInst(id,owner){
-  if(owner==='battle'||owner==='saved'){const arr=owner==='battle'?((S.battle&&S.battle.wild)||[]):S.saved;return {arr,P:arr.find(p=>p.id===id)}}
+  if(wildO(owner)){const arr=owner==='battle'?((S.battle&&S.battle.wild)||[]):owner==='boss'?bosses():S.saved;return {arr,P:arr.find(p=>p.id===id)}}
   const t=S.trainers.find(x=>x.id===owner)||{team:[],box:[]};let arr=t.team,P=arr.find(p=>p.id===id);
   if(!P&&t.box){arr=t.box;P=arr.find(p=>p.id===id)}return {arr,P,t}}
 const PERS=['b1','b2','b3','par','psn','tox','frz','slp'];
@@ -1144,11 +1169,11 @@ const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=
   async all(){const d=await this.open();return new Promise((res,rej)=>{const st=d.transaction('img').objectStore('img'),o={},q=st.openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(!String(c.key).startsWith('__'))o[c.key]=c.value;c.continue()}else res(o)};q.onerror=()=>rej(q.error)})},
   async del(k){const d=await this.open();return new Promise(res=>{const t=d.transaction('img','readwrite');t.objectStore('img').delete(k);t.oncomplete=()=>res();t.onerror=()=>res()})}};
 const IMU={},IMW={};
-function bkObj(){return {trainers:S.trainers,saved:S.saved,opt:S.opt,battle:S.battle,diary:S.diary,pub:S.pub,prop:S.prop||[]}}
+function bkObj(){return {trainers:S.trainers,saved:S.saved,boss:bosses(),opt:S.opt,battle:S.battle,diary:S.diary,pub:S.pub,prop:S.prop||[]}}
 function blobUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)})}
 async function restore(o){if(!o||!Array.isArray(o.trainers)||!Array.isArray(o.saved))throw 0;
   if(o.imgs)for(const k of Object.keys(o.imgs)){const b=await (await fetch(o.imgs[k])).blob();await IDB.put(k,b);delete IMU[k];delete IMW[k]}
-  S.trainers=o.trainers;S.saved=o.saved;S.opt=o.opt||S.opt;S.battle=o.battle||null;if(Array.isArray(o.diary))S.diary=o.diary;if(o.pub)S.pub=o.pub;if(Array.isArray(o.prop))S.prop=o.prop;UNDO.length=0;save();toast(o.__msg||'Backup ripristinato');ui.stack=[];render()}
+  S.trainers=o.trainers;S.saved=o.saved;S.opt=o.opt||S.opt;S.battle=o.battle||null;if(Array.isArray(o.diary))S.diary=o.diary;if(o.pub)S.pub=o.pub;if(Array.isArray(o.prop))S.prop=o.prop;S.boss=Array.isArray(o.boss)?o.boss:[];UNDO.length=0;save();toast(o.__msg||'Backup ripristinato');ui.stack=[];render()}
 const rawUrl=f=>'https://raw.githubusercontent.com/'+ghRepo()+'/main/'+f;
 function imgSrc(im){if(IMU[im.id])return IMU[im.id];if(!IMW[im.id]){IMW[im.id]=1;IDB.get(im.id).then(b=>{if(b){IMU[im.id]=URL.createObjectURL(b);render(true)}}).catch(()=>{})}return im.f?rawUrl(im.f):''}
 function galH(imgs,edit){if(!imgs||!imgs.length)return '';return `<div class="gal${edit?' ed':''}">${imgs.map((im,k)=>{const u=imgSrc(im);return `<figure>${u?`<img src="${esc(u)}" alt="${esc(im.d||'')}"${im.w&&im.h?` width="${+im.w}" height="${+im.h}"`:''} loading="lazy" data-zoom="1">`:'<div class="small muted" style="aspect-ratio:4/3;display:grid;place-items:center;background:var(--sunk);border-radius:10px">Immagine</div>'}${edit?`<button class="rm" data-a="dimgdel" data-i="${k}" aria-label="Togli immagine">×</button><input type="text" data-i="dimgcap:${k}" value="${esc(im.d||'')}" placeholder="Didascalia">`:im.d?`<figcaption>${esc(im.d)}</figcaption>`:''}</figure>`}).join('')}</div>`}
@@ -1601,9 +1626,9 @@ const B=()=>S.battle;
 function bNew(){if(S.lastRw)S.lastRw.hid=true;S.battle={phase:'setup',round:1,ptr:0,weather:'',f:[],wild:[],log:[]};save()}
 function bF(id){return B().f.find(x=>x.id===id)}
 function bP(f){return findInst(f.i,f.o).P}
-function bOwner(f){if(f.o==='battle')return 'selvatico';if(f.o==='saved')return 'salvato';const t=S.trainers.find(x=>x.id===f.o);return t?(t.name||'allenatore'):''}
+function bOwner(f){if(f.o==='battle')return 'selvatico';if(f.o==='saved')return 'salvato';if(f.o==='boss')return 'boss';const t=S.trainers.find(x=>x.id===f.o);return t?(t.name||'allenatore'):''}
 function bName(f){const P=bP(f);if(!P)return '?';const n=P.nick||MON[P.m].n;const same=B().f.filter(x=>{const Q=bP(x);return Q&&(Q.nick||MON[Q.m].n)===n});return same.length>1?n+' '+(same.indexOf(f)+1):n}
-function bAdd(o,i,side){const b=B();if(b.f.some(x=>x.o===o&&x.i===i))return;const P=findInst(i,o).P,wild=o==='battle'||o==='saved';
+function bAdd(o,i,side){const b=B();if(b.f.some(x=>x.o===o&&x.i===i))return;const P=findInst(i,o).P,wild=wildO(o);
   b.f.push({id:uid(),side,o,i,d6:0,acts:0,used:[],st:((P&&P.st)||[]).slice(),mod:[0,0,0,0,0,0,0],bn:!wild&&b.f.some(x=>x.o===o&&x.side===side&&!x.bn)})}
 const bOn=()=>B().f.filter(f=>!f.bn);
 /* turno del round (1–5): la prima azione di tutti è il turno 1, la seconda il turno 2… */
@@ -1621,7 +1646,7 @@ function bFx(fx){const b=B();if(!b)return;b.fxn=(b.fxn||0)+1;fx.n=b.fxn;(b.fxl=b
 function bLog(t){const b=B();b.log.unshift('R'+b.round+' · '+t);b.log.length=Math.min(b.log.length,40)}
 function bHurt(f,n,why){const P=bP(f),d=bDer(f);P.dmg=clamp((P.dmg||0)+n,0,d.hp);if(n)bLog(bName(f)+(n>0?' subisce '+n+' dann'+(n===1?'o':'i'):' recupera '+(-n)+' HP')+(why?' ('+why+')':'')+(d.hp-P.dmg<=0?' ed è KO':''))}
 function bOrder(){return bOn().sort((x,y)=>{const a=bDer(x),c=bDer(y);return bIni(y)-bIni(x)||c.init-a.init})}
-function bSources(){return [['saved','Pokémon salvati']].concat(pgs().map(t=>[t.id,'Giocatore: '+(t.name||'Senza nome')+' ('+t.team.length+')']),S.trainers.filter(t=>!t.pg).map(t=>[t.id,(t.name||'Senza nome')+' ('+t.team.length+')']))}
+function bSources(){return [['saved','Pokémon salvati']].concat(isMaster()?[['boss','Boss ('+bosses().length+')']]:[],pgs().map(t=>[t.id,'Giocatore: '+(t.name||'Senza nome')+' ('+t.team.length+')']),S.trainers.filter(t=>!t.pg).map(t=>[t.id,(t.name||'Senza nome')+' ('+t.team.length+')']))}
 function bSug(){const q=ui.bt.q;if(!q)return '';const r=monMatches(q,6);return r.length?`<div class="list">${r.map(i=>`<button class="item" data-a="bwild" data-i="${i}">${monAv(i,'sm')}<span class="dexn">${esc(MON[i].num||'—')}</span><span class="t grow">${esc(MON[i].n)}</span>${rtag(MON[i].rk)}</button>`).join('')}</div>`:'<p class="small muted">Nessun Pokémon con questo nome.</p>'}
 /* ---------- «La mia lotta»: aiuto per i giocatori, sul loro telefono e non collegato alla lotta del master ---------- */
 const PBST=['b1','b2','b3','par','psn','tox','frz','slp','cnf','fln','dis','lov'];
@@ -1682,7 +1707,7 @@ function vBattle0(){
   return tb+remindH()+bFight()+effH()+musH();
 }
 function bSetup(){
-  const b=B(),t=ui.bt;const src=t.src==='saved'?S.saved:((S.trainers.find(x=>x.id===t.src)||{team:[]}).team);
+  const b=B(),t=ui.bt;const src=srcArr(t.src);
   const sideH=(sd,lab)=>{const l=b.f.filter(x=>x.side===sd);return `<div class="card fc ${sd}"><h3>${lab} (${l.filter(x=>!x.bn).length} in campo${l.some(x=>x.bn)?' · '+l.filter(x=>x.bn).length+' in panchina':''})</h3>${l.length?`<div class="list">${l.map(f=>{const P=bP(f);return `<div class="item"${f.bn?' style="opacity:.75"':''}>${monAv(P.m,'sm')}<span class="grow"><span class="t">${esc(bName(f))}</span><br><span class="small muted">${esc(bOwner(f))} · ${RK[P.rk]}</span></span><button class="btn sm${f.bn?'':' pri'}" data-a="bbn" data-i="${f.id}">${f.bn?'In panchina':'In campo'}</button><button class="btn sm" data-a="brem" data-i="${f.id}">Togli</button></div>`}).join('')}</div>`:'<p class="small muted">Nessun Pokémon su questo lato.</p>'}</div>`};
   return `<div class="row"><h2 class="grow">Prepara la battaglia</h2><button class="btn sm danger" data-a="bend">Annulla</button></div>
   ${sideH('A','Lato giocatori')}${sideH('B','Lato avversari')}
@@ -1721,7 +1746,7 @@ function bCard(f,cur){
   ${hpRow(d.hpNow,d.hp,'bhp',f.id)}
   ${willRow(d.wNow,d.will,'bwn',f.id)}
   <div class="row small"><span class="tag">Def ${d.def} · Sp.Def ${d.sdef}</span><span class="tag">Azioni ${f.acts}/5</span>${oc?`<span class="tag oc">⚡ Overclock: ${esc(ocTxt(f))}</span>`:''}${ko?'<span class="tag no">KO</span>':d.pain?`<span class="tag no">Dolore −${d.pain}</span>`:''}${stl.map(x=>`<span class="tag no">${x}</span>`).join('')}</div>
-  <div class="row"><button class="btn pri sm grow" data-a="bact" data-i="${f.id}"${ko||f.acts>=5?' disabled':''}>Agisci (servono ${f.acts+1} successi)</button><button class="btn sm" data-a="bopen" data-i="${f.id}">${open?'Chiudi':'Stati e bonus'}</button>${ma?`<button class="btn sm oc${oc?' on':''}" data-a="bocp" data-i="${f.id}" aria-label="Overclock">⚡</button>`:''}<button class="btn sm" data-a="open" data-k="inst" data-i="${P.id}" data-o="${f.o}">Scheda</button></div>${B().phase==='on'?`<button class="btn sm" data-a="bswp" data-i="${f.id}">Cambia o ritira</button>`:''}${f.late?'<p class="small muted">Appena entrato: agisce dal prossimo round.</p>':''}${(()=>{const t=S.trainers.find(x=>x.id===f.o),n=disob(P,t);return n?`<p class="small" style="color:#a01d1d">${n===2?'Disobbedienza alta: non segue gli ordini.':'Disobbedienza bassa: a inizio round tira Lealtà ('+(P.loy||0)+' dadi), servono 3 successi.'}</p>`:''})()}${f.o==='battle'||f.o==='saved'?`<button class="btn sm" data-a="bcatch" data-i="${f.id}">Prova a catturarlo</button>`:''}`;
+  <div class="row"><button class="btn pri sm grow" data-a="bact" data-i="${f.id}"${ko||f.acts>=5?' disabled':''}>Agisci (servono ${f.acts+1} successi)</button><button class="btn sm" data-a="bopen" data-i="${f.id}">${open?'Chiudi':'Stati e bonus'}</button>${ma?`<button class="btn sm oc${oc?' on':''}" data-a="bocp" data-i="${f.id}" aria-label="Overclock">⚡</button>`:''}<button class="btn sm" data-a="open" data-k="inst" data-i="${P.id}" data-o="${f.o}">Scheda</button></div>${B().phase==='on'?`<button class="btn sm" data-a="bswp" data-i="${f.id}">Cambia o ritira</button>`:''}${f.late?'<p class="small muted">Appena entrato: agisce dal prossimo round.</p>':''}${(()=>{const t=S.trainers.find(x=>x.id===f.o),n=disob(P,t);return n?`<p class="small" style="color:#a01d1d">${n===2?'Disobbedienza alta: non segue gli ordini.':'Disobbedienza bassa: a inizio round tira Lealtà ('+(P.loy||0)+' dadi), servono 3 successi.'}</p>`:''})()}${wildO(f.o)?`<button class="btn sm" data-a="bcatch" data-i="${f.id}">Prova a catturarlo</button>`:''}`;
   if(open)h+=`<div class="seg">${STATI.map(x=>`<button data-a="bst" data-i="${f.id}" data-k="${x[0]}" aria-pressed="${f.st.includes(x[0])}">${x[1]}</button>`).join('')}</div>
   <div class="grid2">${MODL.map((m,k)=>`<div class="srow"><span>${m} ${f.mod[k]>0?'+':''}${f.mod[k]||0}</span>${stepper('bmod',f.id+':'+k,'')}</div>`).join('')}</div>
   <div class="row"><button class="btn sm" data-a="bfree" data-i="${f.id}">+1 azione generica</button></div>`;
@@ -2123,7 +2148,7 @@ const TAV={bc:null,code:null,sub:null,peers:{},last:'',t:null,fb:false,fbT:0,fbL
   snap(){const b=S.battle;if(!b||b.phase==='setup')return {idle:1,setup:!!b,rw:!b&&S.lastRw&&!S.lastRw.hid?S.lastRw:null,ar:(S.opt&&S.opt.arena)||'stadio',au:S.opt.audioOut||'off',mu:MUS.state()};const ord=b.phase==='on'?bOrder():bOn(),cur=b.phase==='on'?ord[b.ptr%Math.max(1,ord.length)]:null,hp=!!(S.opt&&S.opt.tavHp);
     const alive=b.phase==='on'?ord.filter(f=>bDer(f).hpNow>0):[];
     return {tn:b.phase==='on'&&alive.length?bTurn():0,tt:5,au:S.opt.audioOut||'off',mu:MUS.state(),wt:b.weather?b.wt||0:0,ef:(b.ef||[]).map(e=>({n:e.n,r:e.r,w:e.f&&bF(e.f)?bName(bF(e.f)):''})),ar:(S.opt&&S.opt.arena)||'stadio',fx:(b.fxl||[]).slice(-6),r:b.round,w:b.weather,ph:b.phase,cur:cur?cur.id:null,f:ord.map(f=>{const P=bP(f);if(!P)return null;const d=bDer(f),own=f.side==='A'||hp;const tr=S.trainers.find(t=>t.id===f.o);
-      return {id:f.id,s:f.side,m:P.m,n:bName(f),wl:f.o==='battle'||f.o==='saved'?1:0,o:tr?tr.name||'':'',h:d.hpNow,H:d.hp,x:own?1:0,oc:ocOn(f)?1:0,st:f.st.map(k=>(STATI.find(y=>y[0]===k)||[])[1]).filter(Boolean)}}).filter(Boolean),log:b.log.slice(0,3)}},
+      return {id:f.id,s:f.side,m:P.m,n:bName(f),wl:wildO(f.o)?1:0,o:tr?tr.name||'':'',h:d.hpNow,H:d.hp,x:own?1:0,oc:ocOn(f)?1:0,st:f.st.map(k=>(STATI.find(y=>y[0]===k)||[])[1]).filter(Boolean)}}).filter(Boolean),log:b.log.slice(0,3)}},
   soon(){clearTimeout(this.t);this.t=setTimeout(()=>this.send(),120)},
   send(force){const st=JSON.stringify(this.snap());if(!force&&st===this.last)return;this.last=st;const bc=this.chan();if(bc)bc.postMessage(st);
     Object.values(this.peers).forEach(p=>{if(p.dc&&p.dc.readyState==='open')try{p.dc.send(st)}catch(e){}});
@@ -2419,7 +2444,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.49',APPD='13 dicembre 2026';
+const APPV='1.50',APPD='13 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2495,18 +2520,20 @@ const ACT={
   grk(d){ui.gen.rk=d.i===''?null:+d.i;if(ui.gen.mi!=null&&ui.gen.cur)doGen(ui.gen.mi);else render(true)},
   gst(d){ui.gen.style=d.i;if(ui.gen.mi!=null&&ui.gen.cur)doGen(ui.gen.mi);else render(true)},
   grare(){ui.gen.f.rare=!ui.gen.f.rare;render(true)},
+  gboss(){ui.gen.boss=!ui.gen.boss;render(true)},
+  bossgen(){ui.gen.boss=true;ui.gen.mode='mon';ACT.tab({t:'genera'})},
   glow(){ui.gen.f.low=!ui.gen.f.low;render(true)},
   gn(d){ui.gen.n=+d.i;render(true)},
   gsel(d){const g=ui.gen;g.sel=+d.i;g.cur=g.batch[g.sel];g.mi=g.cur.m;render(true)},
   gmode(d){ui.gen.mode=d.i;render()},
-  gsaveall(){const g=ui.gen,t=S.trainers.find(x=>x.id===g.target);g.batch.forEach(Q=>{const P=JSON.parse(JSON.stringify(Q));P.id=uid();if(t)addToTrainer(t,P);else S.saved.unshift(P)});save();toast(g.batch.length+' Pokémon salvati');render(true)},
+  gsaveall(){const g=ui.gen,t=S.trainers.find(x=>x.id===g.target),bo=g.boss&&isMaster();g.batch.forEach(Q=>{const P=JSON.parse(JSON.stringify(Q));P.id=uid();if(bo){P.boss=true;bosses().unshift(P)}else if(t)addToTrainer(t,P);else S.saved.unshift(P)});save();toast(g.batch.length+' Pokémon salvati');render(true)},
   gin(d){ui.gi.n=+d.i;render(true)},
   girare(){ui.gi.rare=!ui.gi.rare;render(true)},
   gigen(){const q=ui.gi,mx=parseInt(q.max,10);let c=IT.map((a,i)=>i).filter(i=>{const a=IT[i];if(q.cat&&a.c!==q.cat)return false;if(a.pr==null)return q.rare;if(!isNaN(mx)&&a.pr>mx)return false;return true});
     if(!c.length){q.res=[];toast('Nessun oggetto con questi filtri');render(true);return}const out=[];c=c.slice();while(out.length<q.n&&c.length){out.push(c.splice(rint(c.length),1)[0])}q.res=out;render(true)},
   gicopy(){const q=ui.gi;copy(q.res.map(i=>IT[i].n+' ('+price(IT[i])+')').join('\n'),'Elenco copiato')},
   gfrom(d){ui.stack=[];ui.tab='genera';doGen(+d.i)},
-  gsave(){const g=ui.gen;if(!g.cur)return;const P=JSON.parse(JSON.stringify(g.cur));P.id=uid();if(g.target==='saved')S.saved.unshift(P);else{const t=S.trainers.find(x=>x.id===g.target);if(!t){S.saved.unshift(P)}else if(addToTrainer(t,P)==='box'){save();toast('Squadra piena: messo nel box');render(true);return}}save();toast('Salvato');render(true)},
+  gsave(){const g=ui.gen;if(!g.cur)return;const P=JSON.parse(JSON.stringify(g.cur));P.id=uid();if(g.boss&&isMaster()){P.boss=true;bosses().unshift(P);save();toast('Salvato tra i boss: lo trovi in Allenatori → Boss');render(true);return}if(g.target==='saved')S.saved.unshift(P);else{const t=S.trainers.find(x=>x.id===g.target);if(!t){S.saved.unshift(P)}else if(addToTrainer(t,P)==='box'){save();toast('Squadra piena: messo nel box');render(true);return}}save();toast('Salvato');render(true)},
   gcopy(){if(ui.gen.cur)copy(instText(ui.gen.cur),'Scheda copiata')},
   gan(d){ui.ga.n=+d.i;render(true)},
   galv(d){ui.ga.lv=d.i;render(true)},
@@ -2534,6 +2561,11 @@ const ACT={
   imv(d){const c=curInst(),P=c.P,M=MON[P.m],ref=/^\d+$/.test(d.i)?+d.i:d.i;const j=P.mv.findIndex(r=>String(r)===String(ref));if(j>=0){P.mv.splice(j,1);save();render(true);return}
     const x=M.mv.find(y=>String(y[1])===String(ref));if(!x)return;if(x[0]>P.rk)return toast(mvName(ref)+' si sblocca al rango '+RK[x[0]]+': prima deve salire di rango');
     const lim=P.at[4]+3;if(P.mv.length>=lim)return toast('Ha già '+lim+' mosse (Insight + 3): togline una prima');P.mv.push(ref);save();render(true)},
+  bsx(d){const c=curInst(),P=c.P;if(!P.boss)return;const k=d.k,dd=+d.d;if(k==='hpb'){const v=P.hpb!=null?P.hpb:MON[P.m].hp;P.hpb=clamp(v+dd,1,99)}else P[k]=clamp((P[k]||0)+dd,-10,50);P.dmg=Math.min(P.dmg||0,derive(P).hp);save();render(true)},
+  bsa(d){const c=curInst(),P=c.P;if(!P.boss)return;const i=+d.k;P.at[i]=clamp(P.at[i]+(+d.d),0,30);save();render(true)},
+  bso(d){const c=curInst(),P=c.P;if(!P.boss)return;const i=+d.k;P.so[i]=clamp(P.so[i]+(+d.d),0,20);save();render(true)},
+  bsk(d){const c=curInst(),P=c.P;if(!P.boss)return;P.sk[d.k]=clamp((P.sk[d.k]||0)+(+d.d),0,20);save();render(true)},
+  bsm(d){const c=curInst(),P=c.P;if(!P.boss)return;const ref=/^\d+$/.test(d.i)?+d.i:d.i,j=P.mv.findIndex(r=>String(r)===String(ref)||(typeof ref==='number'&&r===MV[ref].n));if(j>=0)P.mv.splice(j,1);else P.mv.push(ref);save();render(true)},
   idmg(d){const c=curInst();c.P.dmg=clamp((c.P.dmg||0)-(+d.d),0,derive(c.P).hp);save();render(true)},
   iwsp(d){const c=curInst();c.P.wsp=clamp((c.P.wsp||0)-(+d.d),0,derive(c.P).will);save();render(true)},
   iheal(){const c=curInst();c.P.dmg=0;c.P.wsp=0;save();toast('HP e Will al massimo');render(true)},
@@ -2543,7 +2575,7 @@ const ACT={
   bnew(){bNew();ui.bt.src=S.trainers.length?S.trainers[0].id:'saved';render()},
   bside(d){ui.bt.side=d.i;render(true)},
   badd(d){const b=B(),t=ui.bt;const j=b.f.findIndex(x=>x.o===t.src&&x.i===d.i);if(j>=0)b.f.splice(j,1);else bAdd(t.src,d.i,t.side);save();render(true)},
-  baddall(){const t=ui.bt;const src=t.src==='saved'?S.saved:((S.trainers.find(x=>x.id===t.src)||{team:[]}).team);src.forEach(P=>bAdd(t.src,P.id,t.side));save();render(true)},
+  baddall(){const t=ui.bt;const src=srcArr(t.src);src.forEach(P=>bAdd(t.src,P.id,t.side));save();render(true)},
   brem(d){const b=B(),f=bF(d.i);b.f=b.f.filter(x=>x!==f);if(f&&f.o==='battle')b.wild=b.wild.filter(P=>P.id!==f.i);save();render(true)},
   bwild(d){const b=B(),mi=+d.i,rk=ui.bt.rk<0?MON[mi].rk:+ui.bt.rk;const P=generate(mi,rk,'bal');b.wild.push(P);bAdd('battle',P.id,ui.bt.side);ui.bt.q='';save();render(true);toast(MON[mi].n+' aggiunto')},
   bwildr(){const mi=randomMon();if(mi==null){toast('Nessun Pokémon con i filtri del generatore');return}ACT.bwild({i:mi})},
@@ -2551,7 +2583,7 @@ const ACT={
   bback(){B().phase='setup';save();render()},
   bd6(d){bF(d.i).d6=+d.n;save();render(true)},
   bstart(){const b=B();b.fxl=[];b.ef=b.ef||[];if(b.weather&&!b.wt)b.wt=4;b.f.forEach(f=>{if(!isPg(f.o))return;const t=S.trainers.find(x=>x.id===f.o);b.f.filter(x=>x.side!==f.side).forEach(x=>{const Q=bP(x);if(Q)dexAdd(t,MON[Q.m].num,'s')})});b.phase='on';b.round=1;b.ptr=0;b.sw={};b.f.forEach(f=>{f.acts=0;f.used=[];f.pl=!f.bn});b.log=[];bLog('Inizia la battaglia');AN.length=0;b.f.forEach(f=>{f.abo={};f.itm=[]});bOn().forEach(abEnter);abToast();
-    const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:f.o==='battle'||f.o==='saved',tr:t&&!t.pg?t.name||'':''}};
+    const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:wildO(f.o),tr:t&&!t.pg?t.name||'':''}};
     bFx({k:'intro',items:bOn().filter(f=>f.side==='B').map(it).concat(bOn().filter(f=>f.side==='A').map(it))});MUS.auto(battleCat());save();render()},
   bocp(d){if(!isMaster())return;ui.bt.oc=ui.bt.oc===d.i?null:d.i;render(true)},
   bocv(d){if(!isMaster())return;const [id,k]=d.k.split(':'),f=bF(id);if(!f)return;f.oc=f.oc||{on:false,b:{}};const b=f.oc.b=f.oc.b||{};b[k]=clamp((b[k]||0)+(+d.d),0,5);
@@ -2573,7 +2605,7 @@ const ACT={
       else{inn.ini=null;if(!inn.d6){inn.d6=1+rint(6);note=' (iniziativa '+bIni(inn)+')'}}}
     if(!s.mv){b.sw[own]=before+(out?1:0)+(inn?1:0);const extra=Math.max(0,b.sw[own]-Math.max(2,before));if(extra)note+=' · costa '+extra+' azion'+(extra===1?'e':'i')+' all’allenatore'}
     bLog((out?bName(out)+' torna nella Ball':'')+(out&&inn?', ':'')+(inn?'entra '+bName(inn):'')+note);AN.length=0;if(out)abLeave(out);if(inn)abEnter(inn);abToast();
-    const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:f.o==='battle'||f.o==='saved',tr:t&&!t.pg?t.name||'':''}};
+    const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:wildO(f.o),tr:t&&!t.pg?t.name||'':''}};
     bFx({k:'sw',txt:(out?bName(out)+', rientra!':'')+(inn?(out?' ':'')+'Vai, '+bName(inn)+'!':''),items:inn?[it(inn)]:[]});
     const ord=bOrder();b.ptr=Math.min(b.ptr,Math.max(0,ord.length-1));
     ui.sw=null;ui.stack.pop();save();render()},
@@ -2806,7 +2838,7 @@ const ACT={
   cto(d){ui.cat.to=d.i;render(true)},
   cfail(){const top=ui.stack[ui.stack.length-1],f=bF(top.i),x=catchCalc(f);bFx({k:'catch',id:f.id,ok:false,brk:x.out==='break',ball:x.ball[1],nm:bName(f)});bLog(bName(f)+(x.out==='break'?' si libera e distrugge la '+x.ball[1]:' esce dalla '+x.ball[1]));save();ui.stack.pop();render()},
   cdo(){const top=ui.stack[ui.stack.length-1],b=B(),f=bF(top.i),x=catchCalc(f),P=x.P,src=findInst(f.i,f.o);bFx({k:'catch',id:f.id,ok:true,ball:x.ball[1],nm:bName(f)});
-    if(ui.cat.nick&&ui.cat.nick.trim())P.nick=ui.cat.nick.trim();P.hap=x.ko?0:2;P.loy=x.ko?0:1;P.ball=x.ball[0];P.st=f.st.filter(k=>PERS.includes(k));P.tp=P.tp||0;
+    if(ui.cat.nick&&ui.cat.nick.trim())P.nick=ui.cat.nick.trim();P.hap=x.ko?0:2;P.loy=x.ko?0:1;P.ball=x.ball[0];P.st=f.st.filter(k=>PERS.includes(k));P.tp=P.tp||0;delete P.boss;
     src.arr.splice(src.arr.indexOf(P),1);b.f=b.f.filter(y=>y!==f);const t=S.trainers.find(y=>y.id===ui.cat.to&&y.pg);let where='';
     if(t){where=addToTrainer(t,P)==='box'?' (nel box)':'';dexAdd(t,MON[P.m].num,'c');t.cmax=Math.max(t.cmax||0,P.rk)}else S.saved.unshift(P);
     const nm=P.nick||MON[P.m].n;bLog(nm+' catturato'+(t?' da '+(t.name||'un giocatore'):'')+where);(b.caught=b.caught||[]).push(nm+(t?' → '+(t.name||'giocatore'):''));
@@ -2871,8 +2903,8 @@ const ACT={
   bimp(){try{restore(JSON.parse($('#bi').value))}catch(e){toast('Testo non valido: incolla un backup completo')}}
 };
 const UNDO=[];
-const snap=()=>JSON.stringify({b:S.battle,t:S.trainers,s:S.saved});
-ACT.bundo=()=>{const x=UNDO.pop();if(!x){toast('Niente da annullare');return}const o=JSON.parse(x);S.battle=o.b;S.trainers=o.t;S.saved=o.s;ui.act=null;ui.arm=null;if(ui.stack&&ui.stack.length&&ui.stack[ui.stack.length-1].k==='act')ui.stack.pop();save();toast('Ultima azione annullata');render(true)};
+const snap=()=>JSON.stringify({b:S.battle,t:S.trainers,s:S.saved,k:S.boss||[]});
+ACT.bundo=()=>{const x=UNDO.pop();if(!x){toast('Niente da annullare');return}const o=JSON.parse(x);S.battle=o.b;S.trainers=o.t;S.saved=o.s;if(o.k)S.boss=o.k;ui.act=null;ui.arm=null;if(ui.stack&&ui.stack.length&&ui.stack[ui.stack.length-1].k==='act')ui.stack.pop();save();toast('Ultima azione annullata');render(true)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,f=ACT[a];if(!f)return;
   const on=a!=='bundo'&&S&&S.battle&&S.battle.phase==='on';const pre=on?snap():null;f(b.dataset);
   if(!S||!S.battle||S.battle.phase!=='on'){UNDO.length=0;return}
@@ -2880,6 +2912,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)return;
   if(k==='gq'){ui.gen.q=t.value;$('#sug').innerHTML=sugH()}
   else if(k==='bq'){ui.bt.q=t.value;$('#bsug').innerHTML=bSug()}
+  else if(k==='bmq'){ui.bmq=t.value;const c=curInst(),el=$('#bmr');if(el&&c&&c.P)el.innerHTML=bossMvRes(c.P)}
   else if(k==='gimax'){ui.gi.max=t.value}
   else if(k==='dq'){ui.db.q=t.value;ui.db.lim=50;$('#dbl').innerHTML=dbList()}
   else if(k==='mq'){ui.mn.q=t.value;ui.mn.pg=0;ui.mn.lim=40;clearTimeout(MAN.t);MAN.t=setTimeout(manRefresh,180)}
