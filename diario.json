@@ -1,6 +1,23 @@
 {
- "aggiornato": "2026-12-10T23:39:01.500Z",
+ "aggiornato": "2026-12-13T17:40:03.114Z",
  "voci": [
+  {
+   "id": "mxm4lvsd60x5",
+   "t": "Vergate",
+   "c": "luo",
+   "w": "sessione 3",
+   "b": "Vergate sul Membro è una piccola cittadine sulle rive del fiume di cui porta il nome.\nNonostante le sue dimensioni ridotte è nota a tutti gli allenatori della regione essendo la sede della scuola degli allenatori e della prima palestra.\n\nLa sua centrale idroelettrica inoltre risce a soddisfare le necessità energetica delle città che la circondano",
+   "u": 1797183595376,
+   "img": [
+    {
+     "id": "mxm4mmha4kfk",
+     "f": "diario-img/mxm4mmha4kfk.jpg",
+     "d": "",
+     "w": 1600,
+     "h": 1143
+    }
+   ]
+  },
   {
    "id": "mxi759z4l2eq",
    "t": "Vinto contro il Omero capopalestra",
