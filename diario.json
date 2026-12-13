@@ -1,5 +1,5 @@
 {
- "aggiornato": "2026-12-13T20:07:51.172Z",
+ "aggiornato": "2026-12-13T20:08:00.767Z",
  "voci": [
   {
    "id": "mxm5ue1ie0ok",
@@ -22,6 +22,30 @@
      "d": "",
      "w": 128,
      "h": 128
+    }
+   ]
+  },
+  {
+   "id": "mxm5po3ejoe3",
+   "t": "Vittorio Caveari",
+   "c": "png",
+   "w": "",
+   "b": "CEO e fondatore della Caveari Holding S.p.A e di gran parte delle società che controlla.\nUltimamente sull'onda dell'incredibile successo economico del suo gruppo industriale sta investendo ingenti somme di denaro nello sviluppo del circuito competitivo della regione in modo tale da poter competere con le altre regioni.\nAttualmente il suo cavallo di punta è Marcus Ionio, l'attuale Campione della regione di Insubria",
+   "u": 1797185487357,
+   "img": [
+    {
+     "id": "mxm5tgfk8i6o",
+     "f": "diario-img/mxm5tgfk8i6o.jpg",
+     "d": "",
+     "w": 128,
+     "h": 128
+    },
+    {
+     "id": "mxm5u515zl7",
+     "f": "diario-img/mxm5u515zl7.jpg",
+     "d": "",
+     "w": 128,
+     "h": 192
     }
    ]
   },
