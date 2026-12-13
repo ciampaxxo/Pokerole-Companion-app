@@ -1,6 +1,54 @@
 {
- "aggiornato": "2026-12-13T18:07:49.398Z",
+ "aggiornato": "2026-12-13T20:08:00.767Z",
  "voci": [
+  {
+   "id": "mxm5ue1ie0ok",
+   "t": "Marcus Ionio",
+   "c": "png",
+   "w": "",
+   "b": "Marcus Ionio è l'attuale campione della lega Pokémon, il suo sneasler unito al suo intuito strategico lo rendo l'allenatore più temuto della regione e quasi allo stesso livello dei campioni più famosi delle altre regioni. Il suo sogno è un giorno poter affrontare da pari Camilla e Leon.\n\nNonostante l'enorme seguito in pubblico non riesce ad esprimersi liberamente, per questo motivo il suo mecenate, il CEO Caveari, lo accompagna ad ogni evento.",
+   "u": 1797185738001,
+   "img": [
+    {
+     "id": "mxm5yfla6zcf",
+     "f": "diario-img/mxm5yfla6zcf.jpg",
+     "d": "",
+     "w": 128,
+     "h": 192
+    },
+    {
+     "id": "mxm5zifh94nv",
+     "f": "diario-img/mxm5zifh94nv.jpg",
+     "d": "",
+     "w": 128,
+     "h": 128
+    }
+   ]
+  },
+  {
+   "id": "mxm5po3ejoe3",
+   "t": "Vittorio Caveari",
+   "c": "png",
+   "w": "",
+   "b": "CEO e fondatore della Caveari Holding S.p.A e di gran parte delle società che controlla.\nUltimamente sull'onda dell'incredibile successo economico del suo gruppo industriale sta investendo ingenti somme di denaro nello sviluppo del circuito competitivo della regione in modo tale da poter competere con le altre regioni.\nAttualmente il suo cavallo di punta è Marcus Ionio, l'attuale Campione della regione di Insubria",
+   "u": 1797185487357,
+   "img": [
+    {
+     "id": "mxm5tgfk8i6o",
+     "f": "diario-img/mxm5tgfk8i6o.jpg",
+     "d": "",
+     "w": 128,
+     "h": 128
+    },
+    {
+     "id": "mxm5u515zl7",
+     "f": "diario-img/mxm5u515zl7.jpg",
+     "d": "",
+     "w": 128,
+     "h": 192
+    }
+   ]
+  },
   {
    "id": "mxm5lbgy5o9",
    "t": "Pina - segretaria",
