@@ -22,6 +22,10 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   ok(errs.length===0,'nessun errore al caricamento '+errs.join('|'));
   // esc con apostrofo
   ok(await pg.evaluate(()=>esc(`L'"<&`)==='L&#39;&quot;&lt;&amp;'),'esc converte apostrofi');
+  {const g=await pg.evaluate(()=>{const r={};r.def=document.documentElement.dataset.ui==='v2'&&document.getElementById('sect').textContent.length>0;
+     ui.stack=[{k:'backup'}];render();r.opt=document.getElementById('sheet').innerHTML.includes('data-a="uimode"');ACT.uimode({i:'legacy'});r.leg=document.documentElement.dataset.ui==='legacy'&&localStorage.getItem('mp-ui')==='legacy'&&getComputedStyle(document.querySelector('header.top')).borderBottomLeftRadius==='0px';
+     ACT.uimode({i:'v2'});r.v2=document.documentElement.dataset.ui==='v2'&&localStorage.getItem('mp-ui')==='v2'&&getComputedStyle(document.querySelector('header.top')).borderBottomLeftRadius!=='0px';ui.stack=[];render();r.sub=!!document.querySelector('#main>.seg.subnav');return r});
+   ok(g.def&&g.opt&&g.leg&&g.v2&&g.sub,'grafica Nuova predefinita, si passa a Legacy e ritorno dalle Opzioni '+JSON.stringify(g))}
   // tutte le schede si disegnano
   for(const t of ['genera','allenatori','lotta','diario','database','regole']){await pg.click(`#tabs [data-t=${t}]`);ok((await pg.innerHTML('#main')).length>50,'scheda '+t)}
   // ricerca globale
