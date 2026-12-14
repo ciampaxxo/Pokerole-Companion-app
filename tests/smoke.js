@@ -680,6 +680,8 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
       dlIn(()=>dlStart());const A=dlIn(()=>dlA());A.forEach(f=>ACT.dld6({i:f.id,n:'6'}));ACT.dlbegin();const first=A[0];t.team[0].dmg=99;dlDo(()=>dlRun());const need=!!(S.duel.nd&&S.duel.nd.k==='rep');ui.stack=[{k:'duel'}];render();const ui1=document.getElementById('sheet').innerHTML.includes('chi entra al suo posto');
       const bn=dlIn(()=>B().f.find(x=>x.side==='A'&&x.bn));ACT.dlrep({i:bn.id});const ok=!bn.bn&&first.bn&&bn.pl&&!(S.duel.nd&&S.duel.nd.k==='rep');const res=need&&ui1&&ok;S.duel=null;t.team.forEach(x=>{x.dmg=0});return res}finally{Math.random=R0}});
     ok(rep,'quando un Pokémon del giocatore va KO sceglie chi entra al suo posto');
+    const pick=await pp.evaluate(()=>{const t=pgs().find(x=>x.name==='Marco');t.team[1].dmg=99;const n1=t.team[1].nick||MON[t.team[1].m].n;S.duel={id:'pk',ph:'pick',x:0,foe:{n:'Prova',team:[]},sel:[],t:t.id,hb:{},b:null};ui.stack=[{k:'duel'}];render();const h=document.getElementById('sheet').innerHTML;const r=h.includes('· KO')&&h.split('data-a="dlp"').length-1===t.team.length;t.team[1].dmg=0;S.duel=null;return r});
+    ok(pick,'nella scelta iniziale si vede tutta la squadra, anche chi è KO');
     ok(await pp.evaluate(()=>{const t=pgs().find(x=>x.name==='Marco');t.team.forEach(x=>{x.dmg=0;x.st=[]});const ri=MON.findIndex(m=>m.n==='Rattata');S.duel={id:'tst2',ph:'pick',x:-1,foe:{n:'Prova',team:[0,1,2].map(()=>{const Q=generate(ri,1,'bal');return {h:dlHide(Q),rk:Q.rk}})},sel:[t.team[0].id,t.team[1].id],t:t.id,hb:{},b:null};
       dlIn(()=>dlStart());const r=dlIn(()=>dlFoes().length===1&&dlA().length===2);S.duel=null;t.team.forEach(x=>{x.dmg=0});return r}),'con “uno in meno” lo sgherro schiera un Pokémon in meno del giocatore');
     const ru=await pp.evaluate(()=>{const R0=Math.random,o={};let k=0;const hi=()=>.99-((k++%5000)*1e-7),lo=()=>(k++%5000)*1e-7;try{const t=pgs().find(x=>x.name==='Marco'),mi=n=>MON.findIndex(m=>m.n===n),mvi=n=>MV.findIndex(m=>m.n===n);
@@ -691,6 +693,10 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
       o.intim=me.mod[0]===-1&&D.b.log.some(l=>l.includes('Intimidate'));
       o.rxUi=!!(D.pa&&D.pa.who==='B')&&html().includes('Evasion');const hp0=dlIn(()=>bDer(me).hpNow);
       if(D.pa){ACT.dlre({i:me.id,k:'eva'});D.pa.r[me.id].rs=20;ACT.dlrxok()}o.eva=dlIn(()=>bDer(me).hpNow)===hp0&&D.b.log.some(l=>l.includes('schiva'))&&me.acts===1;
+      // dopo la reazione tocca comunque al giocatore (la reazione non gli ruba il turno) e l'Evasion vale una volta per round
+      o.noSkip=D.cur===me.id&&!(D.pa&&D.pa.who==='B');
+      {const f0=dlIn(()=>dlFoes()[0]),mv0=dlIn(()=>bP(f0)).mv.find(r=>{const m=mvOf(r);return m&&m.c!=='Support'});const a2={fid:f0.id,mv:mv0,tg:[me.id],acc:3,r:{},fx:{},n:1,k:1,tk:'x',who:'B'};
+       const x2=dlWith(a2,()=>dlIn(bCalc)).t[me.id];D.pa=a2;a2.st='rx';const h2=html();ACT.dlre({i:me.id,k:'eva'});o.evaOnce=!!x2&&x2.evd&&h2.includes('Evasion già usata')&&a2.r[me.id].re!=='eva';D.pa=null}
       // turni da 5 azioni, Indietro, Will, danno minimo 1, mossa una volta per round, iniziativa fissa
       Math.random=lo;const Q2=generate(mi('Rattata'),1,'bal');Q2.ab='';const me2=mk(Q2,6),D2=S.duel;ACT.dlbegin();const f2=dlIn(()=>dlFoes()[0]),P=dlIn(()=>bP(me2));
       o.myTurn=D2.cur===me2.id&&!D2.pa;const dmv=dmgMv(P);
@@ -718,6 +724,8 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
       o.chance=!!S.duel.pa&&Object.keys(S.duel.pa.fx).length>0&&html().includes('cdie');
       S.duel=null;reset()}finally{Math.random=R0}return o});
     ok(ru.intim,'Intimidate dello sgherro si attiva all’entrata in campo');
+    ok(ru.noSkip,'dopo una reazione il Pokémon non perde il suo turno');
+    ok(ru.evaOnce,'l’Evasion si usa una sola volta per round');
     ok(ru.rxUi&&ru.eva,'quando lo sgherro attacca il giocatore sceglie la reazione (Evasion) e la reazione costa un’azione');
     ok(ru.myTurn&&ru.back,'dopo aver scelto una mossa si può tornare indietro');
     ok(ru.will&&ru.min1,'il Will dà un successo in più e il danno è almeno 1 ('+[ru.will,ru.min1]+')');
