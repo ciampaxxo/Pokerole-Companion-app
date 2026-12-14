@@ -625,7 +625,7 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
         window.__SIG={pub(tp,o){return window.__relay(tp,o)},sub(tp,cb){(subs[tp]=subs[tp]||[]).push(cb);return {close(){subs[tp]=(subs[tp]||[]).filter(x=>x!==cb)}}}}});
       const q=await c.newPage();q.on('dialog',d=>d.accept());const er=[];q.on('pageerror',e=>er.push(e.message));q.er=er;await q.goto(url);await q.waitForSelector('#main *');pages.push(q);return {c,q}};
     const M=await mk(),G=await mk(),pm=M.q,pp=G.q;
-    const code=await pm.evaluate(()=>{isMaster=()=>true;const mi=MON.findIndex(m=>m.n==='Rattata');const f=newTrainer();f.name='Sgherro Prova';f.role='Sgherro';f.rk=1;f.money='400';f.team=[generate(mi,1,'bal'),generate(mi,1,'bal')];S.trainers.push(f);
+    const code=await pm.evaluate(()=>{isMaster=()=>true;const mi=MON.findIndex(m=>m.n==='Rattata');const f=newTrainer();f.name='Sgherro Prova';f.role='Sgherro';f.rk=1;f.money='400';f.team=[generate(mi,1,'bal'),generate(mi,1,'bal'),generate(mi,1,'bal')];S.trainers.push(f);
       const big=newTrainer();big.team=[0,1,2,3,4,5].map(()=>generate(MON.findIndex(m=>m.n==='Gyarados'),4,'bal'));window.__big=big;ACT.rmstart();return S.room.code});
     const bigLen=await pm.evaluate(async()=>(await packTrainer(window.__big)).length);
     ok(bigLen<3800,'una squadra di 6 Pokémon sta in un solo messaggio ('+bigLen+' caratteri)');
@@ -633,18 +633,21 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
     await pm.waitForFunction(()=>Object.keys(S.room.pl).length===1,null,{timeout:5000}).catch(()=>{});
     const hi=await pm.evaluate(()=>{const e=Object.entries(S.room.pl)[0];return e?{g:e[0],n:e[1].n}:null});
     ok(hi&&hi.n.includes('Marco'),'il giocatore entra nella stanza dal link e il master lo vede');
-    await pm.evaluate(async g=>{ui.rmf=S.trainers.find(t=>t.name==='Sgherro Prova').id;ui.stack=[{k:'room'}];render();await rmSend(g)},hi&&hi.g);
+    await pm.evaluate(async g=>{ui.rmf=S.trainers.find(t=>t.name==='Sgherro Prova').id;ui.rmx=1;ui.stack=[{k:'room'}];render();await rmSend(g)},hi&&hi.g);
     await pp.waitForFunction(()=>S.duel&&S.duel.ph==='pick',null,{timeout:5000}).catch(()=>{});
-    const got=await pp.evaluate(()=>({ok:!!S.duel&&S.duel.foe.team.length===2&&S.duel.foe.n==='Sgherro Prova',open:ui.stack.some(x=>x.k==='duel')}));
+    const got=await pp.evaluate(()=>({ok:!!S.duel&&S.duel.foe.team.length===3&&S.duel.foe.n==='Sgherro Prova'&&S.duel.x===1,open:ui.stack.some(x=>x.k==='duel')}));
     ok(got.ok&&got.open,'la sfida arriva sul telefono del giocatore e si apre da sola');
-    const fight=await pp.evaluate(()=>{const R0=Math.random,r={asked:false,nums:[]};try{ACT.dlgo();Math.random=()=>0;
-      for(let i=0;i<80&&S.duel.ph==='fight';i++){const D=S.duel;
-        if(D.pend){if(D.pend.s==='acc'){r.asked=r.asked||document.getElementById('sheet').innerHTML.includes('dadi');r.nums.push(D.pend.acc)}D.pend.n=D.pend.s==='acc'?D.pend.need:8;ACT.dlok();continue}
-        const P=dlMine();if(!P||qcHp(P).now<=0){const n=dlT().team.find(x=>qcHp(x).now>0);if(!n)break;ACT.dlko({i:n.id});continue}
-        const mv=P.mv.find(x=>{const m=mvOf(x);return m&&m.c!=='Support'&&accPool(m,qcQ(P),derive(qcQ(P)))!=null&&dmgPool(m,qcQ(P),MON[P.m])});ACT.dlmv({i:String(mv)});render()}
-      r.res=S.duel.res;r.tp=S.duel.tp;r.log=S.duel.log.flat().join(' ');r.html=document.getElementById('sheet').innerHTML}finally{Math.random=R0}return r});
-    ok(fight.res==='win'&&fight.asked&&/Hai sconfitto/.test(fight.log)&&/manda in campo/.test(fight.log)&&fight.html.includes('In attesa della conferma del master'),'il giocatore inserisce i suoi dadi, lo sgherro cambia Pokémon e la sfida si vince ('+fight.res+')');
-    ok(Array.isArray(fight.tp)&&fight.tp.length>=1&&fight.tp.every(x=>x.n>=2),'TP proposti con la formula del manuale');
+    const fight=await pp.evaluate(()=>{const R0=Math.random,r={asked:false};try{render();ACT.dlp({i:dlT().team[1].id});r.sel=S.duel.sel.length;render();r.pickTxt=document.getElementById('sheet').innerHTML.includes('lo sgherro ne schiera <b>3</b>');
+      ACT.dlgo();r.fo=S.duel.fo.length;r.act=S.duel.act.length;Math.random=()=>0;
+      for(let i=0;i<150&&S.duel.ph==='fight';i++){const D=S.duel;render();
+        if(D.pend){if(D.pend.s==='acc')r.asked=r.asked||document.getElementById('sheet').innerHTML.includes('dadi');D.pend.n=D.pend.s==='acc'?D.pend.need:8;ACT.dlok();continue}
+        if(dlNeedRep()){ACT.dlko({i:dlBench()[0].id});continue}
+        if(!D.cur)break;const P=dlMon(D.cur);if(dlFA().length>1){r.tgUi=r.tgUi||!!document.querySelector('#sheet [data-a=dltg]');ACT.dltg({i:String(dlFA()[dlFA().length-1])})}
+        const mv=P.mv.find(x=>{const m=mvOf(x);return m&&m.c!=='Support'&&accPool(m,qcQ(P),derive(qcQ(P)))!=null&&dmgPool(m,qcQ(P),MON[P.m])});ACT.dlmv({i:String(mv)})}
+      r.res=S.duel.res;r.tp=S.duel.tp;r.mf=S.duel.mf;r.log=S.duel.log.flat().join(' ');render();r.html=document.getElementById('sheet').innerHTML}finally{Math.random=R0}return r});
+    ok(fight.sel===2&&fight.pickTxt&&fight.act===2&&fight.fo===3&&fight.tgUi,'il giocatore schiera 2 Pokémon e lo sgherro uno in più, con la scelta del bersaglio ('+[fight.sel,fight.act,fight.fo,fight.tgUi]+')');
+    ok(fight.res==='win'&&fight.asked&&/Hai sconfitto/.test(fight.log)&&/iniziativa: /.test(fight.log)&&fight.html.includes('In attesa della conferma del master'),'il giocatore inserisce i suoi dadi, lo sgherro cambia Pokémon e la sfida si vince ('+fight.res+')');
+    ok(Array.isArray(fight.tp)&&fight.tp.length===2&&fight.mf>=2&&fight.tp.every(x=>x.n>=3),'TP proposti con la formula del manuale, +2 per più avversari in campo ('+JSON.stringify(fight.tp)+')');
     await pm.waitForFunction(()=>Object.values(S.room.du).some(d=>d.res==='win'),null,{timeout:5000}).catch(()=>{});
     const mres=await pm.evaluate(()=>{const [id,d]=Object.entries(S.room.du)[0];render();const h=document.getElementById('sheet').innerHTML;const x=d.tp[0];ACT.rmtp({i:id+'|'+x.id,d:'1'});const tot=rmTpTot(d)[0].n;ACT.rmok({i:id});return {st:!!(d.st&&d.st.fo),win:h.includes('Vittoria')&&h.includes('Conferma i TP'),tot,pid:x.id,ok:d.ok}});
     ok(mres.st&&mres.win,'il master vede l’andamento e l’esito della sfida');
@@ -657,6 +660,11 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
     await pm.evaluate(()=>{const [id]=Object.entries(S.room.du).find(([k,d])=>!d.res);ACT.rmcancel({i:id})});
     await pp.waitForFunction(()=>S.duel&&S.duel.res==='stop',null,{timeout:5000}).catch(()=>{});
     ok(await pp.evaluate(()=>S.duel.res==='stop'),'il master può annullare una sfida');
+    const rep=await pp.evaluate(()=>{const t=dlT(),mi=MON.findIndex(m=>m.n==='Machop');const c=generate(mi,2,'bal');c.dmg=0;t.team.push(c);t.team.forEach(x=>{x.dmg=0;x.st=[]});const ri=MON.findIndex(m=>m.n==='Rattata');
+      S.duel={id:'tst',ph:'pick',x:0,foe:{n:'Prova',team:[generate(ri,1,'bal')]},fo:[],act:[],sel:[t.team[0].id],t:t.id,log:[],r:0,ag:{},hb:{},part:[],q:[]};S.duel.foe.team[0].dmg=0;
+      dlDo(()=>dlStart());const first=S.duel.act[0];t.team[0].dmg=99;dlDo(()=>dlRun());const need=dlNeedRep();ui.stack=[{k:'duel'}];render();const ui1=document.getElementById('sheet').innerHTML.includes('chi entra al suo posto');
+      ACT.dlko({i:t.team[1].id});const ok=S.duel.act[0]===t.team[1].id&&S.duel.part.includes(t.team[1].id)&&!dlNeedRep();t.team.pop();S.duel=null;t.team.forEach(x=>{x.dmg=0});return need&&ui1&&ok&&first!==t.team[1].id});
+    ok(rep,'quando un Pokémon del giocatore va KO sceglie chi entra al suo posto');
     ok(!pm.er.length&&!pp.er.length,'stanza sfide senza errori '+pm.er.concat(pp.er).join('|'));
     await M.c.close();await G.c.close()}
   // offline: dopo la prima apertura i file separati arrivano dalla cache del service worker
