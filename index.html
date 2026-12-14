@@ -339,7 +339,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.61</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.62</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1869,10 +1869,12 @@ function sQc(){const q=qcS(),L=pgs();
    I messaggi passano da ntfy.sh (gli stessi del collegamento con lo schermo dei giocatori): pochi e piccoli. */
 const DXO=[[-1,'Uno in meno'],[0,'Quanti il giocatore'],[1,'Uno in più'],[2,'Due in più']];
 const dxTxt=x=>x<0?'un Pokémon in meno del giocatore':x>0?(x===1?'un Pokémon':'due Pokémon')+' in più del giocatore':'quanti Pokémon schiera il giocatore';
-const RM={code:null,subs:[],role:null,stT:null,
+const RM={code:null,subs:[],role:null,stT:null,peers:{},pc:null,dc:null,lastNt:0,
   tp(k){return 'mpr4-'+this.code+'-'+k},
   pub(k,o){if(!this.code)return Promise.resolve();return SIG.pub(this.tp(k),o)},
-  close(){this.subs.forEach(s=>{try{s.close()}catch(e){}});this.subs=[];this.code=null;this.role=null},
+  close(){this.subs.forEach(s=>{try{s.close()}catch(e){}});this.subs=[];this.code=null;this.role=null;Object.values(this.peers).forEach(p=>{try{p.pc.close()}catch(e){}});this.peers={};if(this.pc)try{this.pc.close()}catch(e){}this.pc=null;this.dc=null},
+  open(g){const p=this.peers[g];return !!(p&&p.dc&&p.dc.readyState==='open')},
+  dcOk(){return !!(this.dc&&this.dc.readyState==='open')},
   host(){const R=S.room;if(!R||!R.code)return;if(this.role==='m'&&this.code===R.code)return;this.close();this.code=R.code;this.role='m';
     this.subs.push(SIG.sub(this.tp('m'),m=>rmOnM(m),'3h'));this.pub('all',{t:'who'})},
   join(){const J=S.rj;if(!J||!J.code)return;if(this.role==='p'&&this.code===J.code)return;this.close();this.code=J.code;this.role='p';
@@ -1881,10 +1883,16 @@ window.RM=RM;
 const rmCode=n=>Array.from(crypto.getRandomValues(new Uint8Array(n||12)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
 const rmLink=()=>appUrl()+'#sfide='+(S.room&&S.room.code||'');
 const rmStr=(v,n)=>String(v==null?'':v).slice(0,n||80);
+/* collegamento diretto master ↔ giocatore (WebRTC, come lo schermo dei giocatori): gli aggiornamenti dal vivo non consumano messaggi di ntfy */
+async function rmPeer(g){const old=RM.peers[g];if(old)try{old.pc.close()}catch(e){}
+  const pc=new RTCPeerConnection(ICE),dc=pc.createDataChannel('sfide'),p={pc,dc};RM.peers[g]=p;
+  dc.onmessage=e=>{try{rmOnM(JSON.parse(e.data))}catch(err){}};dc.onopen=()=>render(true);dc.onclose=()=>{if(RM.peers[g]===p)delete RM.peers[g];render(true)};
+  try{await pc.setLocalDescription(await pc.createOffer());await iceDone(pc);RM.pub('g'+g,{t:'offer',at:Date.now(),sdp:await zpack(pc.localDescription.sdp)})}catch(e){}}
 /* lato master */
 function rmOnM(m){const R=S.room;if(!R||!m||typeof m!=='object')return;const g=rmStr(m.g,20);
-  if(m.t==='hi'&&g){R.pl[g]={n:rmStr(m.n)||'Giocatore',at:Date.now()}}
-  else if(m.t==='st'){const du=R.du[rmStr(m.d,20)];if(du&&!du.res&&m.s&&typeof m.s==='object')du.st=m.s}
+  if(m.t==='ans'&&g){const p=RM.peers[g];if(p&&p.pc.signalingState==='have-local-offer'&&typeof m.sdp==='string')zunpack(m.sdp).then(sdp=>p.pc.setRemoteDescription({type:'answer',sdp})).catch(()=>{});return}
+  if(m.t==='hi'&&g){R.pl[g]={n:rmStr(m.n)||'Giocatore',at:Date.now()};if(!RM.open(g)&&Date.now()-(+m.at||0)<120000&&window.RTCPeerConnection)rmPeer(g)}
+  else if(m.t==='st'){const du=R.du[rmStr(m.d,20)];if(du&&!du.res&&m.s&&typeof m.s==='object'){du.st=m.s;du.su=Date.now()}}
   else if(m.t==='end'){const du=R.du[rmStr(m.d,20)];if(!du||du.res)return;du.res=m.res==='win'?'win':m.res==='lost'?'lost':'stop';if(m.s&&typeof m.s==='object')du.st=m.s;
     du.tp=(Array.isArray(m.tp)?m.tp:[]).slice(0,6).map(x=>({id:rmStr(x&&x.id,20),nm:rmStr(x&&x.nm,40),n:clamp(+(x&&x.n)||0,0,20)}));du.adj={};
     const p=R.pl[du.g];toast(`${p?p.n:'Un giocatore'}: ${du.res==='win'?'vittoria':du.res==='lost'?'sconfitta':'sfida chiusa'} contro ${du.fn}`)}
@@ -1892,6 +1900,11 @@ function rmOnM(m){const R=S.room;if(!R||!m||typeof m!=='object')return;const g=r
 async function rmSend(g){const R=S.room,f=S.trainers.find(x=>x.id===ui.rmf&&!x.pg);if(!R||!f)return toast('Scegli prima uno sgherro');if(!f.team.length)return toast('Questo allenatore non ha Pokémon');
   const id=uid(),c=await packTrainer(f);const x=clamp(ui.rmx==null?(+f.dx||0):+ui.rmx,-1,2);R.du[id]={g,foe:f.id,fn:f.name||'Sgherro',x,at:Date.now(),st:null,res:null};save();
   try{await RM.pub('g'+g,{t:'duel',d:id,c,x})}catch(e){}toast('Sfida mandata a '+((R.pl[g]||{}).n||'giocatore'));render(true)}
+function rmLive(s,d,live){const bar=x=>{const h=+(x&&x.h)||0,H=Math.max(1,+(x&&x.H)||1);return `<div style="margin:3px 0"><div class="row" style="gap:6px"><span class="small grow">${esc(rmStr(x&&x.n,30))}${Array.isArray(x&&x.s)&&x.s.length?' · <i>'+x.s.slice(0,4).map(y=>esc(rmStr(y,20))).join(', ')+'</i>':''}</span><b class="small">${h}/${H}</b></div><div class="bar"><i class="${['','p1','p2'][painOf(h,H)]}" style="width:${Math.max(0,Math.min(100,100*h/H))}%"></i></div></div>`};
+  const side=L=>(Array.isArray(L)?L.slice(0,4):[]).map(bar).join('')||'<p class="small muted">—</p>',ago=d.su?Math.round((Date.now()-d.su)/1000):null;
+  return `<p class="small muted" style="margin:4px 0">${live?'<span class="vis on">Dal vivo</span> ':''}Round ${+s.r||0}${s.cur&&!d.res?' · tocca a <b>'+esc(rmStr(s.cur,30))+'</b>'+(s.pd?' ('+(s.pd==='acc'?'tira la precisione':'tira il danno')+')':''):''} · sgherro: ${+s.k||0}/${+s.tot||0} in piedi${d.x?' · '+(d.x>0?'+':'')+d.x+' in campo':''}${ago!=null&&!live&&!d.res?' · aggiornato '+ago+' s fa':''}</p>
+  <div class="row" style="align-items:flex-start;gap:10px"><div class="grow" style="flex-basis:0"><b class="small">Giocatore</b>${side(s.me)}</div><div class="grow" style="flex-basis:0"><b class="small">Sgherro</b>${side(s.fo)}</div></div>
+  ${Array.isArray(s.lg)&&s.lg.length?`<details${d.res?'':' open'}><summary class="small">Ultime azioni</summary>${s.lg.slice(-6).map(l=>`<p class="small" style="margin:3px 0">${esc(rmStr(l,300))}</p>`).join('')}</details>`:''}`}
 function rmTpTot(du){return (du.tp||[]).map(x=>({id:x.id,nm:x.nm,n:Math.max(0,x.n+((du.adj||{})[x.id]||0))}))}
 function sRoom(){const R=S.room;
   if(!isMaster())return sRoomP();
@@ -1908,18 +1921,21 @@ function sRoom(){const R=S.room;
     const stat=d.res==='win'?'<span class="vis on">Vittoria</span>':d.res==='lost'?'<span class="vis">Sconfitta</span>':d.res?'<span class="vis">Chiusa</span>':'<span class="vis on">In corso</span>';
     let b=`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row"><span class="grow"><b>${esc(p?p.n:'Giocatore')}</b> contro <b>${esc(d.fn)}</b></span>${stat}</div>`;
     const sd=L=>(Array.isArray(L)?L:[]).map(x=>esc(rmStr(x&&x.n,30))+' '+(+(x&&x.h)||0)+'/'+(+(x&&x.H)||0)).join(', ')||'—';
-    if(s)b+=`<p class="small" style="margin:4px 0">Round ${+s.r||0} · in campo: ${sd(s.me)} <b>contro</b> ${sd(s.fo)} · sgherro: ${+s.k||0}/${+s.tot||0} Pokémon in piedi${d.x?' · '+(d.x>0?'+':'')+d.x+' in campo':''}</p>`;
+    if(s)b+=rmLive(s,d,!d.res&&RM.open(d.g));
     if((d.res==='win'||d.res==='lost')&&!d.ok){b+=`<p class="small muted">TP proposti dalla formula del manuale (p. 105): correggili se serve.</p>${rmTpTot(d).map(x=>`<div class="srow"><span>${esc(x.nm)}: <b>${x.n} TP</b></span>${stepper('rmtp',id+'|'+x.id,'')}</div>`).join('')||'<p class="small muted">Nessun Pokémon ha partecipato.</p>'}
       ${d.res==='win'&&f&&f.money?`<p class="small">Denaro dello sgherro: ${esc(String(f.money))} (di solito ne vince la metà).</p>`:''}<button class="btn pri" data-a="rmok" data-i="${id}">Conferma i TP</button>`}
     else if(d.ok)b+=`<p class="small">TP confermati: ${rmTpTot(d).map(x=>esc(x.nm)+' +'+x.n).join(', ')||'nessuno'}.</p>`;
     b+=`<div class="row">${d.res?`<button class="btn sm" data-a="rmdel" data-i="${id}">Togli</button>`:`<button class="btn sm" data-a="rmcancel" data-i="${id}">Annulla la sfida</button>`}</div></div>`;return b}).join(''):'<p class="small muted">Ancora nessuna sfida.</p>'}</div>`;
   return h}
 /* lato giocatore */
-function rmHi(){if(!S.rj)return;RM.pub('m',{t:'hi',g:S.rj.g,n:pgs().map(t=>t.name||'Giocatore').join(', ')||'Giocatore'})}
+function rmHi(){if(!S.rj)return;RM.pub('m',{t:'hi',g:S.rj.g,at:Date.now(),n:pgs().map(t=>t.name||'Giocatore').join(', ')||'Giocatore'})}
 function rmJoin(code){code=String(code||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(code.length<6)return toast('Codice non valido');
   if(!S.rj||S.rj.code!==code)S.rj={code,g:rmCode(8)};save();RM.join();toast('Sei nella stanza sfide');render(true)}
 async function rmOnP(m){if(!m||typeof m!=='object'||!S.rj)return;
   if(m.t==='who'){rmHi();return}
+  if(m.t==='offer'){if(Date.now()-(+m.at||0)>120000||typeof m.sdp!=='string'||!window.RTCPeerConnection)return;if(RM.pc)try{RM.pc.close()}catch(e){}
+    const pc=new RTCPeerConnection(ICE);RM.pc=pc;pc.ondatachannel=e=>{const dc=e.channel;RM.dc=dc;dc.onopen=()=>{dlSend(true);render(true)};dc.onclose=()=>{if(RM.dc===dc)RM.dc=null;render(true)};dc.onmessage=ev=>{try{rmOnP(JSON.parse(ev.data))}catch(err){}}};
+    try{await pc.setRemoteDescription({type:'offer',sdp:await zunpack(m.sdp)});await pc.setLocalDescription(await pc.createAnswer());await iceDone(pc);RM.pub('m',{t:'ans',g:S.rj.g,sdp:await zpack(pc.localDescription.sdp)})}catch(e){}return}
   if(m.t==='bye'){toast('Il master ha chiuso la stanza sfide');return}
   const d=rmStr(m.d,20);if(!d)return;S.rdone=S.rdone||[];
   if(m.t==='duel'){if(S.rdone.includes(d)||(S.duel&&S.duel.id===d)||(S.duelQ||[]).some(x=>x.d===d))return;if(typeof m.c!=='string')return;
@@ -1942,7 +1958,7 @@ function sRoomP(){const J=S.rj;
   <div class="row"><button class="btn grow" data-a="rmhi">Avvisa il master che ci sono</button><button class="btn grow" data-a="rmleave">${ui.arm==='rmleave'?'Tocca ancora':'Esci dalla stanza'}</button></div></div>`}
 /* motore della sfida: più Pokémon in campo per parte. Lo sgherro ne schiera quanti il giocatore, più gli extra scelti dal master.
    Ordine d’iniziativa di tutti i Pokémon in campo; gli stati e il registro usano le stesse funzioni della cattura rapida. */
-function dlDo(fn){const o=QCX;QCX=S.duel;try{return fn()}finally{QCX=o}}
+function dlDo(fn){const o=QCX;QCX=S.duel;try{return fn()}finally{QCX=o;if(S.duel&&S.duel.ph==='fight')dlSend()}}
 function dlT(){const D=S.duel;return S.trainers.find(x=>x.id===D.t&&x.pg)||pgs()[0]||null}
 const dlMon=id=>{const t=dlT();return t?t.team.find(x=>x.id===id)||null:null};
 const dlNm=X=>esc(X.nick||MON[X.m].n);
@@ -2006,14 +2022,18 @@ function dlRep(id){const D=S.duel,N=dlMon(id);if(!dlUp(N)||D.act.includes(id))re
 function dlStart(){const D=S.duel,sel=D.sel.filter(id=>dlUp(dlMon(id)));if(!sel.length)return;
   const k=Math.max(1,Math.min(D.foe.team.length,sel.length+(D.x||0)));D.act=sel.slice();D.part=sel.slice();D.fo=D.foe.team.map((x,i)=>i).slice(0,k);D.fo.forEach(dlReveal);D.ph='fight';D.r=0;D.q=[];
   qcLog(esc(D.foe.n)+' manda in campo '+D.fo.map(i=>'<b>'+dlNm(D.foe.team[i])+'</b>').join(', ')+'. Tu mandi '+D.act.map(id=>'<b>'+dlNm(dlMon(id))+'</b>').join(', ')+'.',true);dlSend(true);dlRun()}
-const dlSide=L=>L.map(X=>({n:X.nick||MON[X.m].n,h:qcHp(X).now,H:qcHp(X).hp}));
-function dlSnap(){const D=S.duel;return {r:D.r||0,me:dlSide((D.act||[]).map(dlMon).filter(Boolean)),fo:dlSide((D.fo||[]).map(i=>D.foe.team[i])),k:D.foe.team.filter(dlUp).length,tot:D.foe.team.length}}
-function dlSend(now){clearTimeout(RM.stT);const go=()=>{const D=S.duel;if(D&&D.ph==='fight')RM.pub('m',{t:'st',g:S.rj&&S.rj.g,d:D.id,s:dlSnap()})};if(now)go();else RM.stT=setTimeout(go,1500)}
+const dlSide=L=>L.map(X=>({n:X.nick||MON[X.m].n,h:qcHp(X).now,H:qcHp(X).hp,s:stOf(X).map(k=>(QCST.find(y=>y[0]===k)||[,k])[1])}));
+const dlTxt=l=>{try{return new DOMParser().parseFromString(String(l),'text/html').body.textContent}catch(e){return String(l).replace(/<[^>]+>/g,'')}};
+function dlSnap(){const D=S.duel,cur=D.cur?dlMon(D.cur):null,lg=[...((D.log||[])[1]||[]),...((D.log||[])[0]||[])].slice(-10).map(dlTxt);return {cur:cur?cur.nick||MON[cur.m].n:'',pd:D.pend?D.pend.s:'',lg,r:D.r||0,me:dlSide((D.act||[]).map(dlMon).filter(Boolean)),fo:dlSide((D.fo||[]).map(i=>D.foe.team[i])),k:D.foe.team.filter(dlUp).length,tot:D.foe.team.length}}
+/* dal vivo sul collegamento diretto; senza, un riepilogo ogni tanto su ntfy (al massimo uno ogni 8 secondi) */
+function dlSend(now){clearTimeout(RM.stT);const D0=S.duel;if(!D0)return;const msg=()=>({t:'st',g:S.rj&&S.rj.g,d:S.duel.id,s:dlSnap()});
+  if(RM.dcOk()){const go=()=>{if(S.duel&&RM.dcOk())try{RM.dc.send(JSON.stringify(msg()))}catch(e){}};if(now)go();else RM.stT=setTimeout(go,250);return}
+  const go=()=>{const D=S.duel;if(!D||D.ph!=='fight')return;const w=8000-(Date.now()-RM.lastNt);if(w>0){RM.stT=setTimeout(go,w);return}RM.lastNt=Date.now();RM.pub('m',msg())};if(now)go();else RM.stT=setTimeout(go,1500)}
 /* TP: formula del manuale (p. 105), come nelle ricompense della lotta; +2 se lo sgherro aveva più Pokémon in campo insieme */
 function dlTp(res){const D=S.duel,mx=Math.max(...D.foe.team.map(Q=>Q.rk)),multi=(D.mf||0)>=2?2:0;return D.part.map(id=>{const r=findMonAny(id);if(!r)return null;const P=r.arr[r.i],ko=!dlUp(P);
   const diff=P.rk>mx?0:P.rk===mx?1:P.rk===mx-1?2:3,rv=res==='win'?(ko?1:2):1;return {id,nm:P.nick||MON[P.m].n,n:diff+rv+multi}}).filter(Boolean)}
 function dlDone(res){const D=S.duel;D.ph='done';D.res=res;D.pend=null;D.cur=null;D.q=[];D.tp=dlTp(res);clearTimeout(RM.stT);
-  RM.pub('m',{t:'end',g:S.rj&&S.rj.g,d:D.id,res,tp:D.tp,s:dlSnap()});save()}
+  const em={t:'end',g:S.rj&&S.rj.g,d:D.id,res,tp:D.tp,s:dlSnap()};RM.pub('m',em);if(RM.dcOk())try{RM.dc.send(JSON.stringify(em))}catch(e){}save()}
 function sDuel(){const D=S.duel,L=pgs();if(!D)return sRoomP();
   if(!L.length)return '<div class="card"><p class="muted">Serve un personaggio giocante: crealo in <b>Allenatori → Giocatori</b>.</p></div>';
   const t=dlT();if(!D.t)D.t=t.id;const balls=D.foe.team.map(x=>`<i class="pip" style="--pc:${dlUp(x)?'var(--accent)':'var(--line)'}"></i>`).join('');
@@ -2798,7 +2818,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.61',APPD='14 dicembre 2026';
+const APPV='1.62',APPD='14 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
