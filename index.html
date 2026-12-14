@@ -339,7 +339,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.60</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.61</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1930,7 +1930,7 @@ async function rmOnP(m){if(!m||typeof m!=='object'||!S.rj)return;
     D.tpOk=got.length?got:['nessuno'];save();toast('Il master ha confermato i TP');render(true);return}
   if(m.t==='stop'){const D=S.duel;if(D&&D.id===d&&D.ph!=='done'){D.ph='done';D.res='stop';dlRem(d);save();toast('Il master ha annullato la sfida');render(true)}}}
 async function dlLoad(d,c,x){let o;try{o=await unpackTrainer(c)}catch(e){toast('Sfida non leggibile: '+e.message);return}
-  const F=o.t;F.team.forEach(P=>{P.dmg=0;P.st=[];P.id=P.id||uid()});
+  const F=o.t;F.team=F.team.map(P=>({h:dlHide(P),rk:P.rk}));
   S.duel={id:d,ph:'pick',x:clamp(+x||0,-1,2),foe:{n:F.name||'Sgherro',role:F.role||'',rk:F.rk||0,team:F.team},fo:[],act:[],sel:[],t:null,log:[],r:0,ag:{},hb:{},part:[],pend:null,q:[]};dlRem(d);
   save();toast('Nuova sfida: '+(F.name||'uno sgherro'));try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}ui.tab='lotta';ui.stack=[{k:'duel'}];render()}
 function dlRem(d){S.rdone=S.rdone||[];if(!S.rdone.includes(d))S.rdone.push(d);if(S.rdone.length>60)S.rdone=S.rdone.slice(-60)}
@@ -1946,7 +1946,11 @@ function dlDo(fn){const o=QCX;QCX=S.duel;try{return fn()}finally{QCX=o}}
 function dlT(){const D=S.duel;return S.trainers.find(x=>x.id===D.t&&x.pg)||pgs()[0]||null}
 const dlMon=id=>{const t=dlT();return t?t.team.find(x=>x.id===id)||null:null};
 const dlNm=X=>esc(X.nick||MON[X.m].n);
-const dlUp=X=>!!X&&qcHp(X).now>0;
+const dlUp=X=>!!X&&(X.h?true:qcHp(X).now>0);
+/* i Pokémon in panchina dello sgherro restano nascosti anche nei dati salvati sul telefono: si rivelano solo quando entrano in campo */
+const dlHide=P=>b64url(new TextEncoder().encode(JSON.stringify(P))).split('').reverse().join('');
+const dlShow=h=>JSON.parse(new TextDecoder().decode(unb64url(h.split('').reverse().join(''))));
+function dlReveal(i){const T=S.duel.foe.team;if(T[i]&&T[i].h){const P=dlShow(T[i].h);P.dmg=0;P.st=[];P.id=P.id||uid();T[i]=P}return T[i]}
 const dlPA=()=>(S.duel.act||[]).map(dlMon).filter(dlUp);
 const dlFA=()=>(S.duel.fo||[]).filter(i=>dlUp(S.duel.foe.team[i]));
 const dlBench=()=>{const D=S.duel,t=dlT();return t?t.team.filter(x=>dlUp(x)&&!D.act.includes(x.id)):[]};
@@ -1959,7 +1963,7 @@ function dlFoeTurn(i){const W=S.duel.foe.team[i];if(!dlUp(W)||!dlPA().length)ret
 /* un Pokémon dello sgherro va KO: al suo posto entra il primo in panchina; se non ce ne sono il posto resta vuoto */
 function dlFoeKo(i){const D=S.duel,W=D.foe.team[i];qcLog('<b>'+dlNm(W)+' dello sgherro è esausto.</b>');
   const n=D.foe.team.findIndex((x,k)=>dlUp(x)&&!D.fo.includes(k)),p=D.fo.indexOf(i);
-  if(n>=0){D.fo[p]=n;qcLog(esc(D.foe.n)+' manda in campo <b>'+dlNm(D.foe.team[n])+'</b>.')}else D.fo.splice(p,1);
+  if(n>=0){dlReveal(n);D.fo[p]=n;qcLog(esc(D.foe.n)+' manda in campo <b>'+dlNm(D.foe.team[n])+'</b>.')}else D.fo.splice(p,1);
   if(!dlFA().length){qcLog('<b>Hai sconfitto '+esc(D.foe.n)+'!</b>');dlDone('win');return true}return false}
 function dlCheck(){const D=S.duel;if(D.ph!=='fight')return true;
   for(const i of D.fo.slice())if(!dlUp(D.foe.team[i])&&D.fo.includes(i)){if(dlFoeKo(i))return true}
@@ -2000,7 +2004,7 @@ function dlDmgIn(n){const D=S.duel,P=dlMon(D.cur),p=D.pend,W=D.foe.team[p.tg],hb
 function dlRep(id){const D=S.duel,N=dlMon(id);if(!dlUp(N)||D.act.includes(id))return;const k=D.act.findIndex(x=>!dlUp(dlMon(x)));if(k<0)return;
   qcLog('Mandi in campo <b>'+dlNm(N)+'</b> al posto di '+dlNm(dlMon(D.act[k]))+'.');D.act[k]=id;if(!D.part.includes(id))D.part.push(id);dlSend();dlRun()}
 function dlStart(){const D=S.duel,sel=D.sel.filter(id=>dlUp(dlMon(id)));if(!sel.length)return;
-  const k=Math.max(1,Math.min(D.foe.team.length,sel.length+(D.x||0)));D.act=sel.slice();D.part=sel.slice();D.fo=D.foe.team.map((x,i)=>i).slice(0,k);D.ph='fight';D.r=0;D.q=[];
+  const k=Math.max(1,Math.min(D.foe.team.length,sel.length+(D.x||0)));D.act=sel.slice();D.part=sel.slice();D.fo=D.foe.team.map((x,i)=>i).slice(0,k);D.fo.forEach(dlReveal);D.ph='fight';D.r=0;D.q=[];
   qcLog(esc(D.foe.n)+' manda in campo '+D.fo.map(i=>'<b>'+dlNm(D.foe.team[i])+'</b>').join(', ')+'. Tu mandi '+D.act.map(id=>'<b>'+dlNm(dlMon(id))+'</b>').join(', ')+'.',true);dlSend(true);dlRun()}
 const dlSide=L=>L.map(X=>({n:X.nick||MON[X.m].n,h:qcHp(X).now,H:qcHp(X).hp}));
 function dlSnap(){const D=S.duel;return {r:D.r||0,me:dlSide((D.act||[]).map(dlMon).filter(Boolean)),fo:dlSide((D.fo||[]).map(i=>D.foe.team[i])),k:D.foe.team.filter(dlUp).length,tot:D.foe.team.length}}
@@ -2794,7 +2798,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.60',APPD='14 dicembre 2026';
+const APPV='1.61',APPD='14 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
