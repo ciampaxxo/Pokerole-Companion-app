@@ -339,7 +339,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.59</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.60</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -728,7 +728,7 @@ function vTrainers(){
   const ga=ui.ga;
   let h=seg+`<div class="card"><h2>Allenatore casuale</h2><div class="row">${selectH('gaa','ga:a',ga.a,[[-1,'Archetipo a sorpresa']].concat(ARCH.map((A,i)=>[i,A[0]===A[1]?A[0]:A[0]+' / '+A[1]]).filter(o=>archOk(o[0])),isMaster()?FIXED.map((F,i)=>[100+i,'★ '+F[0]+' · '+F[1].split(',')[0].split(' (')[0]]):[]),'Archetipo')}${selectH('gar','ga:rk',ga.rk,[[-1,'Automatico']].concat(RK.map((r,i)=>[i,r])),'Rango')}</div>
   <div class="field"><label>Pokémon in squadra</label><div class="seg"><button data-a="gan" data-i="0" aria-pressed="${!ga.n}">Auto</button>${[1,2,3,4,5,6].map(n=>`<button data-a="gan" data-i="${n}" aria-pressed="${ga.n===n}">${n}</button>`).join('')}</div></div>
-  <div class="field"><label>Livello della squadra</label><div class="seg">${LVLS.map(([k,l])=>`<button data-a="galv" data-i="${k}" aria-pressed="${(ga.lv||'')===k}">${l}</button>`).join('')}</div><p class="small muted">${{'':'Auto: l’asso ha il rango dell’allenatore, gli altri a volte uno sotto.',b:'Basso: un solo Pokémon (l’asso) ha il rango dell’allenatore, gli altri uno sotto.',m:'Medio: metà squadra (arrotondata per eccesso) ha il rango dell’allenatore, gli altri uno sotto.',a:'Alto: tutta la squadra ha il rango dell’allenatore.'}[ga.lv||'']}</p></div><button class="btn pri" data-a="tgenarch">Genera allenatore e squadra</button>${isMaster()?'<p class="small muted">Le voci con ★ sono capipalestra, luogotenenti e CEO di Insubria: squadra fissa e rango già deciso. Con un numero scelto tengono i Pokémon più forti, asso compreso.</p>':''}</div>
+  <div class="field"><label>Livello della squadra</label><div class="seg">${LVLS.map(([k,l])=>`<button data-a="galv" data-i="${k}" aria-pressed="${(ga.lv||'')===k}">${l}</button>`).join('')}</div><p class="small muted">${{'':'Auto: l’asso ha il rango dell’allenatore, gli altri a volte uno sotto.',b:'Basso: un solo Pokémon (l’asso) ha il rango dell’allenatore, gli altri uno sotto.',m:'Medio: metà squadra (arrotondata per eccesso) ha il rango dell’allenatore, gli altri uno sotto.',a:'Alto: tutta la squadra ha il rango dell’allenatore.'}[ga.lv||'']}</p></div><div class="field"><label>In una sfida automatica schiera</label><div class="seg">${DXO.map(([v,l])=>`<button data-a="gadx" data-i="${v}" aria-pressed="${(+ga.dx||0)===v}">${l}</button>`).join('')}</div><p class="small muted">Vale nella Stanza sfide: quanti Pokémon manda in campo insieme rispetto al giocatore, se la squadra lo permette. Si cambia anche dopo, nella scheda.</p></div><button class="btn pri" data-a="tgenarch">Genera allenatore e squadra</button>${isMaster()?'<p class="small muted">Le voci con ★ sono capipalestra, luogotenenti e CEO di Insubria: squadra fissa e rango già deciso. Con un numero scelto tengono i Pokémon più forti, asso compreso.</p>':''}</div>
   <div class="row"><h2 class="grow">Catalogo allenatori</h2><button class="btn sm" data-a="tnew">Nuovo vuoto</button></div>`;
   const NPC=S.trainers.filter(t=>!t.pg);
   if(!NPC.length)h+='<div class="card"><p class="muted">Nessun allenatore. Creane uno per tenere scheda e squadra a portata di mano.</p></div>';
@@ -779,7 +779,8 @@ function sTrainer(t){prepShare(t);
   const spentA=t.at.reduce((a,b)=>a+b,0)-4,spentS=t.so.reduce((a,b)=>a+b,0)-5,spentK=Object.values(t.sk).reduce((a,b)=>a+b,0);
   const hpNow=Math.max(0,d.hp-(t.dmg||0));
   const pgH=`<div class="seg"><button data-a="tpg" data-i="1" aria-pressed="${!!t.pg}">Personaggio giocante</button><button data-a="tpg" data-i="0" aria-pressed="${!t.pg}">Allenatore PNG</button></div>`;
-  return `${pgH}<div class="card">${trHero(t)}${t.team.length?`<div class="team">${t.team.map(P=>`<button data-a="open" data-k="inst" data-i="${P.id}" data-o="${t.id}">${monAv(P.m)}<span>${esc(P.nick||MON[P.m].n)}</span></button>`).join('')}</div>`:''}<div class="row"><div class="field"><label for="tn">Nome</label><input id="tn" type="text" data-i="tf:name" value="${esc(t.name)}" placeholder="Es. Capopalestra Livia"></div><div class="field"><label for="tr">Ruolo</label><input id="tr" type="text" data-i="tf:role" value="${esc(t.role)}" placeholder="Rivale, capopalestra, PNG..."></div></div>${t.pg?`<div class="row"><div class="field"><label for="tpl">Giocatore</label><input id="tpl" type="text" data-i="tf:player" value="${esc(t.player||'')}" placeholder="Chi lo interpreta"></div><div class="field"><label for="tca">Denaro (₽)</label><input id="tca" type="number" inputmode="numeric" data-i="tf:cash" value="${+t.cash||0}"></div></div>`:''}
+  const dxH=t.pg?'':`<div class="card"><h3>Sfida automatica</h3><div class="seg">${DXO.map(([v,l])=>`<button data-a="tdx" data-i="${v}" aria-pressed="${(+t.dx||0)===v}">${l}</button>`).join('')}</div><p class="small muted">Nella Stanza sfide schiera ${dxTxt(+t.dx||0)} (se la squadra lo permette).</p></div>`;
+  return `${pgH}${dxH}<div class="card">${trHero(t)}${t.team.length?`<div class="team">${t.team.map(P=>`<button data-a="open" data-k="inst" data-i="${P.id}" data-o="${t.id}">${monAv(P.m)}<span>${esc(P.nick||MON[P.m].n)}</span></button>`).join('')}</div>`:''}<div class="row"><div class="field"><label for="tn">Nome</label><input id="tn" type="text" data-i="tf:name" value="${esc(t.name)}" placeholder="Es. Capopalestra Livia"></div><div class="field"><label for="tr">Ruolo</label><input id="tr" type="text" data-i="tf:role" value="${esc(t.role)}" placeholder="Rivale, capopalestra, PNG..."></div></div>${t.pg?`<div class="row"><div class="field"><label for="tpl">Giocatore</label><input id="tpl" type="text" data-i="tf:player" value="${esc(t.player||'')}" placeholder="Chi lo interpreta"></div><div class="field"><label for="tca">Denaro (₽)</label><input id="tca" type="number" inputmode="numeric" data-i="tf:cash" value="${+t.cash||0}"></div></div>`:''}
   <div class="row">${selectH('ta','tsel:age',t.age,AGES.map((a,i)=>[i,a[1]]),'Età')}${selectH('tk','tsel:rk',t.rk,RK.map((r,i)=>[i,r]),'Rango')}${t.img?'':selectH('tsp','tspr',trSprKey(t),[['','Nessun ritratto']].concat(TRNAMES.map(n=>[n,n.replace(/_/g,' ').toLowerCase()])),'Ritratto')}</div>
   ${t.pg?`<div class="row">${selectH('tnat','tnat',t.nat||'',[['','Nessuna']].concat(NAT.map(n=>[n,n])),'Natura')}</div>${t.nat?`<p class="small muted">${esc(t.nat)}: ${esc(NATIT[t.nat])}.</p>`:''}`:''}<div class="row"><label class="btn grow">${t.img?'Cambia immagine':t.pg?'Carica un’immagine del personaggio':'Carica un’immagine (al posto del ritratto)'}<input type="file" accept="image/*" data-c="timg" hidden></label>${t.img?'<button class="btn" data-a="timgdel">Togli immagine</button>':''}</div>
   <div class="derived"><div><b>${d.hp}</b><span>HP</span></div><div><b>${d.will}</b><span>Will</span></div><div><b>${d.init}</b><span>Init +1d6</span></div><div><b>${R.t}</b><span>Bersagli max</span></div></div>
@@ -1866,6 +1867,8 @@ function sQc(){const q=qcS(),L=pgs();
 /* ---------- Stanza sfide: lotte rapide contro sgherri, in contemporanea ----------
    Il master apre una stanza e manda gli sgherri ai giocatori; ognuno lotta sul suo telefono.
    I messaggi passano da ntfy.sh (gli stessi del collegamento con lo schermo dei giocatori): pochi e piccoli. */
+const DXO=[[-1,'Uno in meno'],[0,'Quanti il giocatore'],[1,'Uno in più'],[2,'Due in più']];
+const dxTxt=x=>x<0?'un Pokémon in meno del giocatore':x>0?(x===1?'un Pokémon':'due Pokémon')+' in più del giocatore':'quanti Pokémon schiera il giocatore';
 const RM={code:null,subs:[],role:null,stT:null,
   tp(k){return 'mpr4-'+this.code+'-'+k},
   pub(k,o){if(!this.code)return Promise.resolve();return SIG.pub(this.tp(k),o)},
@@ -1887,7 +1890,7 @@ function rmOnM(m){const R=S.room;if(!R||!m||typeof m!=='object')return;const g=r
     const p=R.pl[du.g];toast(`${p?p.n:'Un giocatore'}: ${du.res==='win'?'vittoria':du.res==='lost'?'sconfitta':'sfida chiusa'} contro ${du.fn}`)}
   else return;save();render(true)}
 async function rmSend(g){const R=S.room,f=S.trainers.find(x=>x.id===ui.rmf&&!x.pg);if(!R||!f)return toast('Scegli prima uno sgherro');if(!f.team.length)return toast('Questo allenatore non ha Pokémon');
-  const id=uid(),c=await packTrainer(f);const x=clamp(+ui.rmx||0,0,2);R.du[id]={g,foe:f.id,fn:f.name||'Sgherro',x,at:Date.now(),st:null,res:null};save();
+  const id=uid(),c=await packTrainer(f);const x=clamp(ui.rmx==null?(+f.dx||0):+ui.rmx,-1,2);R.du[id]={g,foe:f.id,fn:f.name||'Sgherro',x,at:Date.now(),st:null,res:null};save();
   try{await RM.pub('g'+g,{t:'duel',d:id,c,x})}catch(e){}toast('Sfida mandata a '+((R.pl[g]||{}).n||'giocatore'));render(true)}
 function rmTpTot(du){return (du.tp||[]).map(x=>({id:x.id,nm:x.nm,n:Math.max(0,x.n+((du.adj||{})[x.id]||0))}))}
 function sRoom(){const R=S.room;
@@ -1898,14 +1901,14 @@ function sRoom(){const R=S.room;
   <p class="small">I giocatori aprono l’app, vanno in <b>Lotta → Stanza sfide</b> e scrivono il codice, oppure aprono il link.</p>
   <div class="row"><button class="btn grow" data-a="rmshare">Manda il link</button><button class="btn grow" data-a="rmping">Chi c’è?</button><button class="btn grow danger" data-a="rmstop">${ui.arm==='rmstop'?'Tocca ancora':'Chiudi la stanza'}</button></div></div>`;
   h+=`<div class="card"><h3>Manda uno sgherro</h3>${npc.length?selectH('rmf','rmf',ui.rmf||'',[['','— Scegli un allenatore PNG —']].concat(npc.map(t=>[t.id,(t.name||'Senza nome')+(t.role?' · '+t.role:'')+' · '+t.team.length+' Pokémon'])),'Sgherro'):'<p class="small muted">Crea prima gli sgherri in Allenatori → Allenatori PNG (anche con “Allenatore casuale”).</p>'}
-  <div class="field"><label>Pokémon dello sgherro in campo</label><div class="seg">${[[0,'Quanti il giocatore'],[1,'Uno in più'],[2,'Due in più']].map(([v,l])=>`<button data-a="rmx" data-i="${v}" aria-pressed="${(+ui.rmx||0)===v}">${l}</button>`).join('')}</div><p class="small muted">Il giocatore sceglie quanti Pokémon schierare (fino a 3); lo sgherro ne schiera altrettanti più quelli in più, se la sua squadra lo permette. Con più Pokémon dello sgherro in campo insieme i TP hanno +2 (p. 105).</p></div>
+  <div class="field"><label>Pokémon dello sgherro in campo</label><div class="seg">${[['s','Come da scheda'+(ui.rmf?' ('+DXO.find(o=>o[0]===(+(S.trainers.find(t=>t.id===ui.rmf)||{}).dx||0))[1].toLowerCase()+')':'')]].concat(DXO).map(([v,l])=>`<button data-a="rmx" data-i="${v}" aria-pressed="${String(ui.rmx==null?'s':ui.rmx)===String(v)}">${l}</button>`).join('')}</div><p class="small muted">Il giocatore sceglie quanti Pokémon schierare (fino a 3); lo sgherro ne schiera in proporzione, se la sua squadra lo permette (sempre almeno uno). Con più Pokémon dello sgherro in campo insieme i TP hanno +2 (p. 105).</p></div>
   ${pl.length?`<div class="list">${pl.map(([g,p])=>{const busy=Object.values(R.du).some(d=>d.g===g&&!d.res);return `<div class="item"><span class="grow"><span class="t">${esc(p.n)}</span><br><span class="small muted">${busy?'in sfida':'libero'} · visto ${new Date(p.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</span></span><button class="btn sm pri" data-a="rmsend" data-g="${esc(g)}"${ui.rmf?'':' disabled'}>Manda</button></div>`}).join('')}</div>`:'<p class="small muted">Nessun giocatore collegato. Tocca “Chi c’è?” per ricontrollare.</p>'}</div>`;
   const du=Object.entries(R.du).sort((a,b)=>b[1].at-a[1].at);
   h+=`<div class="card"><h3>Sfide</h3>${du.length?du.map(([id,d])=>{const p=R.pl[d.g],s=d.st,f=S.trainers.find(t=>t.id===d.foe);
     const stat=d.res==='win'?'<span class="vis on">Vittoria</span>':d.res==='lost'?'<span class="vis">Sconfitta</span>':d.res?'<span class="vis">Chiusa</span>':'<span class="vis on">In corso</span>';
     let b=`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row"><span class="grow"><b>${esc(p?p.n:'Giocatore')}</b> contro <b>${esc(d.fn)}</b></span>${stat}</div>`;
     const sd=L=>(Array.isArray(L)?L:[]).map(x=>esc(rmStr(x&&x.n,30))+' '+(+(x&&x.h)||0)+'/'+(+(x&&x.H)||0)).join(', ')||'—';
-    if(s)b+=`<p class="small" style="margin:4px 0">Round ${+s.r||0} · in campo: ${sd(s.me)} <b>contro</b> ${sd(s.fo)} · sgherro: ${+s.k||0}/${+s.tot||0} Pokémon in piedi${d.x?' · +'+d.x+' in campo':''}</p>`;
+    if(s)b+=`<p class="small" style="margin:4px 0">Round ${+s.r||0} · in campo: ${sd(s.me)} <b>contro</b> ${sd(s.fo)} · sgherro: ${+s.k||0}/${+s.tot||0} Pokémon in piedi${d.x?' · '+(d.x>0?'+':'')+d.x+' in campo':''}</p>`;
     if((d.res==='win'||d.res==='lost')&&!d.ok){b+=`<p class="small muted">TP proposti dalla formula del manuale (p. 105): correggili se serve.</p>${rmTpTot(d).map(x=>`<div class="srow"><span>${esc(x.nm)}: <b>${x.n} TP</b></span>${stepper('rmtp',id+'|'+x.id,'')}</div>`).join('')||'<p class="small muted">Nessun Pokémon ha partecipato.</p>'}
       ${d.res==='win'&&f&&f.money?`<p class="small">Denaro dello sgherro: ${esc(String(f.money))} (di solito ne vince la metà).</p>`:''}<button class="btn pri" data-a="rmok" data-i="${id}">Conferma i TP</button>`}
     else if(d.ok)b+=`<p class="small">TP confermati: ${rmTpTot(d).map(x=>esc(x.nm)+' +'+x.n).join(', ')||'nessuno'}.</p>`;
@@ -1928,7 +1931,7 @@ async function rmOnP(m){if(!m||typeof m!=='object'||!S.rj)return;
   if(m.t==='stop'){const D=S.duel;if(D&&D.id===d&&D.ph!=='done'){D.ph='done';D.res='stop';dlRem(d);save();toast('Il master ha annullato la sfida');render(true)}}}
 async function dlLoad(d,c,x){let o;try{o=await unpackTrainer(c)}catch(e){toast('Sfida non leggibile: '+e.message);return}
   const F=o.t;F.team.forEach(P=>{P.dmg=0;P.st=[];P.id=P.id||uid()});
-  S.duel={id:d,ph:'pick',x:clamp(+x||0,0,2),foe:{n:F.name||'Sgherro',role:F.role||'',rk:F.rk||0,team:F.team},fo:[],act:[],sel:[],t:null,log:[],r:0,ag:{},hb:{},part:[],pend:null,q:[]};dlRem(d);
+  S.duel={id:d,ph:'pick',x:clamp(+x||0,-1,2),foe:{n:F.name||'Sgherro',role:F.role||'',rk:F.rk||0,team:F.team},fo:[],act:[],sel:[],t:null,log:[],r:0,ag:{},hb:{},part:[],pend:null,q:[]};dlRem(d);
   save();toast('Nuova sfida: '+(F.name||'uno sgherro'));try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}ui.tab='lotta';ui.stack=[{k:'duel'}];render()}
 function dlRem(d){S.rdone=S.rdone||[];if(!S.rdone.includes(d))S.rdone.push(d);if(S.rdone.length>60)S.rdone=S.rdone.slice(-60)}
 function sRoomP(){const J=S.rj;
@@ -1997,7 +2000,7 @@ function dlDmgIn(n){const D=S.duel,P=dlMon(D.cur),p=D.pend,W=D.foe.team[p.tg],hb
 function dlRep(id){const D=S.duel,N=dlMon(id);if(!dlUp(N)||D.act.includes(id))return;const k=D.act.findIndex(x=>!dlUp(dlMon(x)));if(k<0)return;
   qcLog('Mandi in campo <b>'+dlNm(N)+'</b> al posto di '+dlNm(dlMon(D.act[k]))+'.');D.act[k]=id;if(!D.part.includes(id))D.part.push(id);dlSend();dlRun()}
 function dlStart(){const D=S.duel,sel=D.sel.filter(id=>dlUp(dlMon(id)));if(!sel.length)return;
-  const k=Math.min(D.foe.team.length,sel.length+(D.x||0));D.act=sel.slice();D.part=sel.slice();D.fo=D.foe.team.map((x,i)=>i).slice(0,k);D.ph='fight';D.r=0;D.q=[];
+  const k=Math.max(1,Math.min(D.foe.team.length,sel.length+(D.x||0)));D.act=sel.slice();D.part=sel.slice();D.fo=D.foe.team.map((x,i)=>i).slice(0,k);D.ph='fight';D.r=0;D.q=[];
   qcLog(esc(D.foe.n)+' manda in campo '+D.fo.map(i=>'<b>'+dlNm(D.foe.team[i])+'</b>').join(', ')+'. Tu mandi '+D.act.map(id=>'<b>'+dlNm(dlMon(id))+'</b>').join(', ')+'.',true);dlSend(true);dlRun()}
 const dlSide=L=>L.map(X=>({n:X.nick||MON[X.m].n,h:qcHp(X).now,H:qcHp(X).hp}));
 function dlSnap(){const D=S.duel;return {r:D.r||0,me:dlSide((D.act||[]).map(dlMon).filter(Boolean)),fo:dlSide((D.fo||[]).map(i=>D.foe.team[i])),k:D.foe.team.filter(dlUp).length,tot:D.foe.team.length}}
@@ -2010,9 +2013,9 @@ function dlDone(res){const D=S.duel;D.ph='done';D.res=res;D.pend=null;D.cur=null
 function sDuel(){const D=S.duel,L=pgs();if(!D)return sRoomP();
   if(!L.length)return '<div class="card"><p class="muted">Serve un personaggio giocante: crealo in <b>Allenatori → Giocatori</b>.</p></div>';
   const t=dlT();if(!D.t)D.t=t.id;const balls=D.foe.team.map(x=>`<i class="pip" style="--pc:${dlUp(x)?'var(--accent)':'var(--line)'}"></i>`).join('');
-  let h=`<div class="card"><h3>Sfida contro ${esc(D.foe.n)}</h3><p class="small muted">${esc(D.foe.role||'Sgherro')} · Pokémon: ${balls}${D.x?` · schiera ${D.x} Pokémon più di te`:' · schiera quanti Pokémon schieri tu'}</p></div>`;
+  let h=`<div class="card"><h3>Sfida contro ${esc(D.foe.n)}</h3><p class="small muted">${esc(D.foe.role||'Sgherro')} · Pokémon: ${balls}${D.x>0?` · schiera ${D.x===1?'un Pokémon':'due Pokémon'} più di te`:D.x<0?' · schiera un Pokémon meno di te':' · schiera quanti Pokémon schieri tu'}</p></div>`;
   if(D.ph==='pick'){const ok=t.team.filter(dlUp);D.sel=(D.sel||[]).filter(id=>ok.some(x=>x.id===id));if(!D.sel.length&&ok.length)D.sel=[ok[0].id];
-    const k=Math.min(D.foe.team.length,D.sel.length+(D.x||0));
+    const k=Math.max(1,Math.min(D.foe.team.length,D.sel.length+(D.x||0)));
     return h+`<div class="card"><p class="small">Gli sgherri tirano i dadi da soli. Tu tiri i tuoi al tavolo e inserisci i successi: l’app ti dice ogni volta quanti dadi tirare.</p>
     ${L.length>1?`<div class="field"><label>Allenatore</label><div class="seg">${L.map(y=>`<button data-a="dlt" data-i="${y.id}" aria-pressed="${y===t}">${esc(y.name||'Senza nome')}</button>`).join('')}</div></div>`:''}
     <div class="field"><label>Chi mandi in campo (fino a 3)</label>${ok.length?`<div class="seg">${ok.map(y=>`<button data-a="dlp" data-i="${y.id}" aria-pressed="${D.sel.includes(y.id)}"><i class="pip" style="--pc:${RKCOL[y.rk]}"></i>${esc(y.nick||MON[y.m].n)} · ${qcHp(y).now}/${qcHp(y).hp}</button>`).join('')}</div>`:'<p class="note">Nessun Pokémon in grado di lottare.</p>'}</div>
@@ -2791,7 +2794,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.59',APPD='14 dicembre 2026';
+const APPV='1.60',APPD='14 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2885,7 +2888,9 @@ const ACT={
   gcopy(){if(ui.gen.cur)copy(instText(ui.gen.cur),'Scheda copiata')},
   gan(d){ui.ga.n=+d.i;render(true)},
   galv(d){ui.ga.lv=d.i;render(true)},
-  tgenarch(){let a=+ui.ga.a,rk=+ui.ga.rk,t;const nn=ui.ga.n||0;if((a>=100&&!isMaster())||(a>=0&&a<100&&!archOk(a)))a=-1;if(a>=100)t=genFixed(a-100,nn,ui.ga.lv||'');else{if(a<0){const ok=ARCH.map((A,i)=>i).filter(archOk);a=pick(ok)}if(rk<0)rk=Math.min(5,pick([1,2,2,3])+(ARCH[a][9]||0));t=genTrainer(a,rk,nn,ui.ga.lv||'')}S.trainers.unshift(t);save();ui.stack.push({k:'trainer',i:t.id});render();toast(t.role+' '+t.name+' con '+t.team.length+' Pokémon')},
+  gadx(d){ui.ga.dx=+d.i;render(true)},
+  tdx(d){const t=curTrainer();if(!t)return;t.dx=clamp(+d.i,-1,2);save();render(true)},
+  tgenarch(){let a=+ui.ga.a,rk=+ui.ga.rk,t;const nn=ui.ga.n||0;if((a>=100&&!isMaster())||(a>=0&&a<100&&!archOk(a)))a=-1;if(a>=100)t=genFixed(a-100,nn,ui.ga.lv||'');else{if(a<0){const ok=ARCH.map((A,i)=>i).filter(archOk);a=pick(ok)}if(rk<0)rk=Math.min(5,pick([1,2,2,3])+(ARCH[a][9]||0));t=genTrainer(a,rk,nn,ui.ga.lv||'')}t.dx=clamp(+ui.ga.dx||0,-1,2);S.trainers.unshift(t);save();ui.stack.push({k:'trainer',i:t.id});render();toast(t.role+' '+t.name+' con '+t.team.length+' Pokémon')},
   tnew(){const t=newTrainer();S.trainers.unshift(t);save();ui.stack.push({k:'trainer',i:t.id});render()},
   tgen(){const t=curTrainer();if(!t)return;ui.gen.target=t.id;ui.gen.rk=t.rk;ui.stack=[];ui.tab='genera';render();toast('Il prossimo salvataggio va nella squadra di '+(t.name||'questo allenatore'))},
   tat(d){const t=curTrainer(),b=trBud(t),i=+d.k,dd=+d.d;if(dd>0){if(t.at[i]>=b.lim)return toast('Massimo '+b.lim);if(b.ua>=b.ta)return toast('Punti attributo finiti: ne riceve altri salendo di rango con i traguardi')}else if(t.at[i]<=1)return toast('Parte da 1');t.at[i]+=dd;save();render(true)},
@@ -2965,7 +2970,7 @@ const ACT={
   rmping(){RM.pub('all',{t:'who'});toast('Chiesto ai giocatori di farsi vedere')},
   rmshare(){const u=rmLink(),text='Stanza sfide di Master Pokérole';if(navigator.share){navigator.share({title:text,text,url:u}).catch(()=>{})}else copy(u,'Link copiato')},
   rmsend(d){rmSend(d.g)},
-  rmx(d){ui.rmx=+d.i;render(true)},
+  rmx(d){ui.rmx=d.i==='s'?null:+d.i;render(true)},
   rmtp(d){const [a,b]=String(d.i).split('|'),du=S.room&&S.room.du[a];if(!du)return;du.adj=du.adj||{};const x=(du.tp||[]).find(y=>y.id===b);if(!x)return;du.adj[b]=Math.max(-x.n,(du.adj[b]||0)+(+d.d));save();render(true)},
   rmok(d){const du=S.room&&S.room.du[d.i];if(!du||du.ok)return;const map={};rmTpTot(du).forEach(x=>map[x.id]=x.n);RM.pub('g'+du.g,{t:'tp',d:d.i,tp:map});du.ok=true;save();toast('TP confermati');render(true)},
   rmcancel(d){const du=S.room&&S.room.du[d.i];if(!du)return;RM.pub('g'+du.g,{t:'stop',d:d.i});du.res='stop';du.ok=true;save();render(true)},
