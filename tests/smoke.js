@@ -642,15 +642,23 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
     ok(got.ok&&got.open,'la sfida arriva sul telefono del giocatore e si apre da sola');
     ok(await pp.evaluate(()=>{const raw=Object.values(localStorage).find(v=>v.includes('"duel"'))||'';return S.duel.foe.team.every(x=>x.h&&!x.m&&!x.mv)&&!JSON.stringify(S.duel).includes('"mv"')&&raw.length>0&&!/"duel":\{[^]*?"foe":\{[^}]*"mv"/.test(raw)}),'la squadra dello sgherro resta nascosta anche nei dati salvati');
     const fight=await pp.evaluate(()=>{const R0=Math.random,r={asked:false};try{render();ACT.dlp({i:dlT().team[1].id});r.sel=S.duel.sel.length;render();r.pickTxt=document.getElementById('sheet').innerHTML.includes('lo sgherro ne schiera <b>3</b>');
-      Math.random=()=>0;ACT.dlgo();r.fo=S.duel.fo.length;r.act=S.duel.act.length;r.rev=S.duel.fo.every(i=>!S.duel.foe.team[i].h);
-      for(let i=0;i<150&&S.duel.ph==='fight';i++){const D=S.duel;render();
-        if(D.pend){if(D.pend.s==='acc')r.asked=r.asked||document.getElementById('sheet').innerHTML.includes('dadi');D.pend.n=D.pend.s==='acc'?D.pend.need:8;ACT.dlok();continue}
-        if(dlNeedRep()){ACT.dlko({i:dlBench()[0].id});continue}
-        if(!D.cur)break;const P=dlMon(D.cur);if(dlFA().length>1){r.tgUi=r.tgUi||!!document.querySelector('#sheet [data-a=dltg]');ACT.dltg({i:String(dlFA()[dlFA().length-1])})}
-        const mv=P.mv.find(x=>{const m=mvOf(x);return m&&m.c!=='Support'&&accPool(m,qcQ(P),derive(qcQ(P)))!=null&&dmgPool(m,qcQ(P),MON[P.m])});ACT.dlmv({i:String(mv)})}
-      r.res=S.duel.res;r.tp=S.duel.tp;r.mf=S.duel.mf;r.log=S.duel.log.flat().join(' ');render();r.html=document.getElementById('sheet').innerHTML}finally{Math.random=R0}return r});
-    ok(fight.sel===2&&fight.pickTxt&&fight.act===2&&fight.fo===3&&fight.tgUi&&fight.rev,'il giocatore schiera 2 Pokémon e lo sgherro uno in più, con la scelta del bersaglio ('+[fight.sel,fight.act,fight.fo,fight.tgUi]+')');
-    ok(fight.res==='win'&&fight.asked&&/Hai sconfitto/.test(fight.log)&&/iniziativa: /.test(fight.log)&&fight.html.includes('In attesa della conferma del master'),'il giocatore inserisce i suoi dadi, lo sgherro cambia Pokémon e la sfida si vince ('+fight.res+')');
+      let sd=12345;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
+      ACT.dlgo();const D=S.duel;render();r.ini=D.ph==='ini'&&document.getElementById('sheet').innerHTML.includes('data-a="dld6"');
+      const A=dlIn(()=>dlA());r.act=A.length;r.fo=dlIn(()=>dlFoes().length);r.rev=D.foe.team.filter(x=>!x.h).length===3;
+      A.forEach(f=>ACT.dld6({i:f.id,n:'6'}));ACT.dlbegin();
+      for(let i=0;i<600&&D.ph==='fight';i++){render();const h=document.getElementById('sheet').innerHTML;
+        if(D.nd){const N=D.nd;if(N.k==='ini'){N.ids.forEach(id=>ACT.dld6({i:id,n:'3'}));ACT.dlndok()}else if(N.k==='roll'){N.s=5;ACT.dlndok()}else if(N.k==='rep'){const b=dlIn(()=>B().f.find(x=>x.side==='A'&&x.bn&&dlUp(x)));ACT.dlrep({i:b?b.id:''})}else ACT.dlicno();continue}
+        if(D.pa&&D.pa.who==='B'){ACT.dlrxok();continue}
+        if(D.pa&&D.pa.st==='dmg'){Object.values(D.pa.r).forEach(x=>{x.ds=8});ACT.dlapply();continue}
+        if(D.pa){const a=D.pa;if(a.mv==null){const f=dlIn(()=>bF(a.fid)),P=dlIn(()=>bEff(f));const mv=P.mv.find(x=>{const m=mvOf(x);return m&&m.c!=='Support'&&!dlIn(()=>dlUsed(f,x))&&accPool(m,P,derive(P))!=null&&dmgPool(m,P,MON[P.m])});
+            if(mv==null){ACT.dlback();ACT.dlpass();continue}ACT.dlamv({i:String(mv)});render()}
+          if(!a.tg.length){const L=dlIn(()=>dlFoes().filter(dlUp));r.tgUi=r.tgUi||document.getElementById('sheet').innerHTML.includes('data-a="dlatg"');ACT.dlatg({i:L[L.length-1].id})}
+          r.asked=r.asked||document.getElementById('sheet').innerHTML.includes('dadi');a.acc=10;ACT.dlaok();continue}
+        if(D.cur){r.turnUi=r.turnUi||h.includes('Turno di');ACT.dlact();continue}
+        break}
+      r.res=D.res;r.tp=D.tp;r.mf=D.mf;r.log=D.b.log.join(' ');render();r.html=document.getElementById('sheet').innerHTML}finally{Math.random=R0}return r});
+    ok(fight.sel===2&&fight.pickTxt&&fight.ini&&fight.act===2&&fight.fo===3&&fight.tgUi&&fight.rev,'il giocatore schiera 2 Pokémon e lo sgherro uno in più, tira l’iniziativa e sceglie il bersaglio ('+[fight.sel,fight.ini,fight.act,fight.fo,fight.tgUi]+')');
+    ok(fight.res==='win'&&fight.asked&&fight.turnUi&&/Hai sconfitto/.test(fight.log)&&/Iniziativa: /.test(fight.log)&&fight.html.includes('In attesa della conferma del master'),'il giocatore inserisce i suoi dadi, lo sgherro cambia Pokémon e la sfida si vince ('+fight.res+')');
     ok(Array.isArray(fight.tp)&&fight.tp.length===2&&fight.mf>=2&&fight.tp.every(x=>x.n>=3),'TP proposti con la formula del manuale, +2 per più avversari in campo ('+JSON.stringify(fight.tp)+')');
     await pm.waitForFunction(()=>Object.values(S.room.du).some(d=>d.res==='win'),null,{timeout:5000}).catch(()=>{});
     const mres=await pm.evaluate(()=>{const [id,d]=Object.entries(S.room.du)[0];render();const h=document.getElementById('sheet').innerHTML;const lv=Array.isArray(d.st.lg)&&d.st.lg.length>0&&h.includes('Ultime azioni')&&!/<b>/.test(d.st.lg.join(''))&&Array.isArray(d.st.me)&&d.st.me.length>0;const x=d.tp[0];ACT.rmtp({i:id+'|'+x.id,d:'1'});const tot=rmTpTot(d)[0].n;ACT.rmok({i:id});return {lv,st:!!(d.st&&d.st.fo),win:h.includes('Vittoria')&&h.includes('Conferma i TP'),tot,pid:x.id,ok:d.ok}});
@@ -667,13 +675,58 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
     await pm.evaluate(()=>{const [id]=Object.entries(S.room.du).find(([k,d])=>!d.res);ACT.rmcancel({i:id})});
     await pp.waitForFunction(()=>S.duel&&S.duel.res==='stop',null,{timeout:5000}).catch(()=>{});
     ok(await pp.evaluate(()=>S.duel.res==='stop'),'il master può annullare una sfida');
-    const rep=await pp.evaluate(()=>{const R0=Math.random;Math.random=()=>0;try{const t=dlT(),mi=MON.findIndex(m=>m.n==='Machop');const c=generate(mi,2,'bal');c.dmg=0;t.team.push(c);t.team.forEach(x=>{x.dmg=0;x.st=[]});const ri=MON.findIndex(m=>m.n==='Rattata');
-      S.duel={id:'tst',ph:'pick',x:0,foe:{n:'Prova',team:[generate(ri,1,'bal')]},fo:[],act:[],sel:[t.team[0].id],t:t.id,log:[],r:0,ag:{},hb:{},part:[],q:[]};S.duel.foe.team[0].dmg=0;
-      dlDo(()=>dlStart());const first=S.duel.act[0];t.team[0].dmg=99;dlDo(()=>dlRun());const need=dlNeedRep();ui.stack=[{k:'duel'}];render();const ui1=document.getElementById('sheet').innerHTML.includes('chi entra al suo posto');
-      ACT.dlko({i:t.team[1].id});const ok=S.duel.act[0]===t.team[1].id&&S.duel.part.includes(t.team[1].id)&&!dlNeedRep();const res=need&&ui1&&ok&&first!==t.team[1].id;t.team.pop();S.duel=null;t.team.forEach(x=>{x.dmg=0});return res}finally{Math.random=R0}});
+    const rep=await pp.evaluate(()=>{const R0=Math.random;let k=0;Math.random=()=>(k++%5000)*1e-7;try{const t=pgs().find(x=>x.name==='Marco');t.team.forEach(x=>{x.dmg=0;x.st=[]});const ri=MON.findIndex(m=>m.n==='Rattata'),Q=generate(ri,1,'bal');
+      S.duel={id:'tst',ph:'pick',x:0,foe:{n:'Prova',team:[{h:dlHide(Q),rk:Q.rk}]},sel:[t.team[0].id],t:t.id,hb:{},b:null};
+      dlIn(()=>dlStart());const A=dlIn(()=>dlA());A.forEach(f=>ACT.dld6({i:f.id,n:'6'}));ACT.dlbegin();const first=A[0];t.team[0].dmg=99;dlDo(()=>dlRun());const need=!!(S.duel.nd&&S.duel.nd.k==='rep');ui.stack=[{k:'duel'}];render();const ui1=document.getElementById('sheet').innerHTML.includes('chi entra al suo posto');
+      const bn=dlIn(()=>B().f.find(x=>x.side==='A'&&x.bn));ACT.dlrep({i:bn.id});const ok=!bn.bn&&first.bn&&bn.pl&&!(S.duel.nd&&S.duel.nd.k==='rep');const res=need&&ui1&&ok;S.duel=null;t.team.forEach(x=>{x.dmg=0});return res}finally{Math.random=R0}});
     ok(rep,'quando un Pokémon del giocatore va KO sceglie chi entra al suo posto');
-    ok(await pp.evaluate(()=>{const t=pgs().find(x=>x.name==='Marco');t.team.forEach(x=>{x.dmg=0;x.st=[]});const ri=MON.findIndex(m=>m.n==='Rattata');S.duel={id:'tst2',ph:'pick',x:-1,foe:{n:'Prova',team:[generate(ri,1,'bal'),generate(ri,1,'bal'),generate(ri,1,'bal')]},fo:[],act:[],sel:[t.team[0].id,t.team[1].id],t:t.id,log:[],r:0,ag:{},hb:{},part:[],q:[]};
-      dlDo(()=>dlStart());const r=S.duel.fo.length===1&&S.duel.act.length===2;S.duel=null;t.team.forEach(x=>{x.dmg=0});return r}),'con “uno in meno” lo sgherro schiera un Pokémon in meno del giocatore');
+    ok(await pp.evaluate(()=>{const t=pgs().find(x=>x.name==='Marco');t.team.forEach(x=>{x.dmg=0;x.st=[]});const ri=MON.findIndex(m=>m.n==='Rattata');S.duel={id:'tst2',ph:'pick',x:-1,foe:{n:'Prova',team:[0,1,2].map(()=>{const Q=generate(ri,1,'bal');return {h:dlHide(Q),rk:Q.rk}})},sel:[t.team[0].id,t.team[1].id],t:t.id,hb:{},b:null};
+      dlIn(()=>dlStart());const r=dlIn(()=>dlFoes().length===1&&dlA().length===2);S.duel=null;t.team.forEach(x=>{x.dmg=0});return r}),'con “uno in meno” lo sgherro schiera un Pokémon in meno del giocatore');
+    const ru=await pp.evaluate(()=>{const R0=Math.random,o={};let k=0;const hi=()=>.99-((k++%5000)*1e-7),lo=()=>(k++%5000)*1e-7;try{const t=pgs().find(x=>x.name==='Marco'),mi=n=>MON.findIndex(m=>m.n===n),mvi=n=>MV.findIndex(m=>m.n===n);
+      const reset=()=>t.team.forEach(x=>{x.dmg=0;x.st=[];x.wsp=0});const html=()=>{ui.stack=[{k:'duel'}];render();return document.getElementById('sheet').innerHTML};
+      const mk=(Q,d6)=>{reset();S.duel={id:'tr'+Date.now(),ph:'pick',x:0,foe:{n:'Prova',team:[{h:dlHide(Q),rk:Q.rk}]},sel:[t.team[0].id],t:t.id,hb:{},b:null};dlIn(()=>dlStart());const me=dlIn(()=>dlA()[0]);ACT.dld6({i:me.id,n:String(d6)});return me};
+      const dmgMv=(P,f)=>P.mv.find(r=>{const m=mvOf(r);return m&&m.c!=='Support'&&(!f||!dlIn(()=>dlUsed(f,r)))&&accPool(m,P,derive(P))!=null&&dmgPool(m,P,MON[P.m])});
+      // Intimidate all’entrata e reazione del giocatore all’attacco dello sgherro (lo sgherro è più veloce e tira tutti 6)
+      Math.random=hi;const Q1=generate(mi('Rattata'),1,'bal');Q1.ab='Intimidate';const me=mk(Q1,1);const D=S.duel;ACT.dlbegin();
+      o.intim=me.mod[0]===-1&&D.b.log.some(l=>l.includes('Intimidate'));
+      o.rxUi=!!(D.pa&&D.pa.who==='B')&&html().includes('Evasion');const hp0=dlIn(()=>bDer(me).hpNow);
+      if(D.pa){ACT.dlre({i:me.id,k:'eva'});D.pa.r[me.id].rs=20;ACT.dlrxok()}o.eva=dlIn(()=>bDer(me).hpNow)===hp0&&D.b.log.some(l=>l.includes('schiva'))&&me.acts===1;
+      // turni da 5 azioni, Indietro, Will, danno minimo 1, mossa una volta per round, iniziativa fissa
+      Math.random=lo;const Q2=generate(mi('Rattata'),1,'bal');Q2.ab='';const me2=mk(Q2,6),D2=S.duel;ACT.dlbegin();const f2=dlIn(()=>dlFoes()[0]),P=dlIn(()=>bP(me2));
+      o.myTurn=D2.cur===me2.id&&!D2.pa;const dmv=dmgMv(P);
+      ACT.dlact();ACT.dlamv({i:String(dmv)});o.back=!!D2.pa&&String(D2.pa.mv)===String(dmv);ACT.dlback();o.back=o.back&&!D2.pa&&me2.acts===0;
+      ACT.dlact();ACT.dlamv({i:String(dmv)});ACT.dlwp();D2.pa.acc=0;ACT.dlaok();o.will=P.wsp===1&&!!D2.pa&&D2.pa.st==='dmg';
+      const hpF=dlIn(()=>bDer(f2).hpNow);if(D2.pa){D2.pa.r[f2.id].ds=0;ACT.dlapply()}o.min1=hpF-dlIn(()=>bDer(f2).hpNow)>=1;
+      o.turn2=D2.cur===me2.id&&me2.acts===1&&f2.acts>=1;o.req2=html().includes('Servono 2 successi');
+      ACT.dlact();ACT.dlamv({i:String(dmv)});o.noRepeat=!!D2.pa&&D2.pa.mv==null;ACT.dlback();
+      ACT.dlpass();o.ini=D2.b.round===2&&me2.d6===6&&D2.cur===me2.id;
+      // cambio a metà round: chi entra aspetta il prossimo round e tira l’iniziativa
+      const any=P.mv.find(r=>{const m=mvOf(r);return m&&accPool(m,P,derive(P))!=null&&!dlIn(()=>dlUsed(me2,r))});ACT.dlact();ACT.dlamv({i:String(any)});if(!D2.pa.tg.length)D2.pa.tg=[f2.id];D2.pa.acc=0;ACT.dlaok();if(D2.pa&&D2.pa.who==='A')ACT.dlapply();
+      const bn=dlIn(()=>B().f.find(x=>x.side==='A'&&x.bn));o.midSw=D2.cur===me2.id&&me2.acts>=1;
+      if(o.midSw){ACT.dlsw({i:bn.id});o.late=me2.bn&&!bn.bn&&D2.cur!==bn.id&&!!(D2.nd&&D2.nd.k==='ini'&&D2.nd.ids.includes(bn.id))}
+      // oggetti: Hyper Potion, al massimo 3 HP a round, costa un’azione dell’allenatore
+      ACT.dld6({i:bn.id,n:'6'});ACT.dlndok();const bnP=dlIn(()=>bP(bn));bnP.dmg=4;
+      if(D2.cur===bn.id){ACT.dlit();ACT.dlitg({i:bn.id});ACT.dlitk({i:'hyper'});D2.it.s=1;ACT.dlitok();o.item=bnP.dmg===1&&D2.tra===1}
+      ACT.dlhp({k:bn.id,d:'1'});o.manual=bnP.dmg===0&&D2.b.log.some(l=>l.includes('manuale'));
+      // mossa di supporto: tira la precisione e applica la modifica alle statistiche (Leer)
+      const leer=mvi('Leer');bnP.mv=[leer].concat(bnP.mv.filter(x=>x!==leer));
+      if(D2.cur===bn.id){ACT.dlact();ACT.dlamv({i:String(leer)});o.supAcc=html().includes('Precisione');D2.pa.acc=5;ACT.dlaok();o.leer=f2.mod.some(v=>v<0)&&D2.b.log.some(l=>l.includes('Leer'))}
+      // Chance Dice tirati da soli per gli effetti della mossa
+      const cmi=MV.findIndex(m=>m.c!=='Support'&&m.p!=='-'&&mvFx(m).some(g=>g.n>0&&!g.self)&&/^(Strength|Dexterity)/.test(m.a));
+      const Q3=generate(mi('Rattata'),1,'bal');Q3.ab='';const me3=mk(Q3,6),P3=dlIn(()=>bP(me3));P3.mv=[cmi].concat(P3.mv.filter(x=>x!==cmi));ACT.dlbegin();
+      ACT.dlact();ACT.dlamv({i:String(cmi)});const f3=dlIn(()=>dlFoes()[0]);if(!S.duel.pa.tg.length)S.duel.pa.tg=[f3.id];S.duel.pa.acc=10;ACT.dlaok();
+      o.chance=!!S.duel.pa&&Object.keys(S.duel.pa.fx).length>0&&html().includes('cdie');
+      S.duel=null;reset()}finally{Math.random=R0}return o});
+    ok(ru.intim,'Intimidate dello sgherro si attiva all’entrata in campo');
+    ok(ru.rxUi&&ru.eva,'quando lo sgherro attacca il giocatore sceglie la reazione (Evasion) e la reazione costa un’azione');
+    ok(ru.myTurn&&ru.back,'dopo aver scelto una mossa si può tornare indietro');
+    ok(ru.will&&ru.min1,'il Will dà un successo in più e il danno è almeno 1 ('+[ru.will,ru.min1]+')');
+    ok(ru.turn2&&ru.req2&&ru.noRepeat,'turni da 5 azioni: prima tutti la 1ª azione, poi la 2ª (2 successi), e una mossa si usa una volta per round ('+[ru.turn2,ru.req2,ru.noRepeat]+')');
+    ok(ru.ini,'l’iniziativa resta la stessa nel round successivo');
+    ok(ru.midSw&&ru.late,'chi entra a metà round non agisce subito e tira l’iniziativa a fine round ('+[ru.midSw,ru.late]+')');
+    ok(ru.item&&ru.manual,'oggetti (massimo 3 HP a round) e gestione manuale degli HP ('+[ru.item,ru.manual]+')');
+    ok(ru.supAcc&&ru.leer,'le mosse di supporto tirano la precisione e applicano le modifiche alle statistiche ('+[ru.supAcc,ru.leer]+')');
+    ok(ru.chance,'i Chance Dice degli effetti si tirano da soli');
     ok(!pm.er.length&&!pp.er.length,'stanza sfide senza errori '+pm.er.concat(pp.er).join('|'));
     await M.c.close();await G.c.close()}
   // offline: dopo la prima apertura i file separati arrivano dalla cache del service worker
