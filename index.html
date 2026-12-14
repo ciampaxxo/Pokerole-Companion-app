@@ -2026,17 +2026,34 @@ function dlEndRound(){const b=B(),D=S.duel,lateA=b.f.filter(f=>f.late&&f.side===
 /* KO: lo sgherro manda il prossimo Pokémon (nascosto fino a ora); il giocatore sceglie chi far entrare */
 function dlEnter(g){if(bMid()){g.late=true;g.d6=0}else if(g.side==='B')g.d6=1+rint(6);else{g.d6=0;S.duel.nd={k:'ini',ids:[g.id]}}AN.length=0;abEnter(g);abToast()}
 function dlCheck(){const D=S.duel,b=B();
-  for(const f of dlFoes()){if(dlUp(f))continue;f.bn=true;f.ko=true;abLeave(f);bLog(bName(f)+' dello sgherro è esausto');const P=dlReveal();if(P){const g=dlAddF('duel',P,'B',false);bLog(D.foe.n+' manda in campo '+bName(g)+(bMid()?' (agisce dal prossimo round)':''));dlEnter(g)}}
-  if(!dlFoes().some(dlUp)){bLog('Hai sconfitto '+D.foe.n+'!');dlDone('win');return true}
+  for(const f of dlFoes()){if(dlUp(f))continue;f.bn=true;f.ko=true;abLeave(f);bLog(bName(f)+' dello sgherro è esausto');const bq=b.f.find(x=>x.side==='B'&&x.bn&&!x.ko&&dlUp(x));let P=null,g=null;if(bq){Object.assign(bq,{bn:false,pl:true,acts:0,rxc:0,used:[],done:false,pre:null});g=bq;P=1}else{P=dlReveal();if(P)g=dlAddF('duel',P,'B',false)}if(g){bLog(D.foe.n+' manda in campo '+bName(g)+(bMid()?' (agisce dal prossimo round)':''));dlEnter(g)}}
+  if(!dlFoes().some(dlUp)&&!b.f.some(x=>x.side==='B'&&x.bn&&!x.ko&&dlUp(x))&&!D.foe.team.some(x=>x&&x.h)){bLog('Hai sconfitto '+D.foe.n+'!');dlDone('win');return true}
   if(!b.f.some(f=>f.side==='A'&&dlUp(f))){bLog('Tutti i tuoi Pokémon sono esausti');dlDone('lost');return true}
   const ko=dlA().filter(f=>!dlUp(f));if(ko.length){const bench=b.f.filter(f=>f.side==='A'&&f.bn&&dlUp(f));
     if(bench.length){if(!D.nd)D.nd={k:'rep',id:ko[0].id};return false}ko.forEach(f=>{f.bn=true;abLeave(f);bLog(bName(f)+' è esausto e torna nella Ball')})}
   return false}
-function dlSwitch(out,inn,why){const b=B(),D=S.duel,own=(out||inn).o;b.sw=b.sw||{};const used=b.sw[own]||0,cost=(out?1:0)+(inn?1:0),extra=Math.max(0,used+cost-2)-Math.max(0,used-2);
+function dlSwitch(out,inn,why){const b=B(),D=S.duel,own=(out||inn).o;b.sw=b.sw||{};if(out&&out.pur===b.round&&dlUp(out))bHurt(out,2,'Pursuit: colpito mentre viene richiamato');const used=b.sw[own]||0,cost=(out?1:0)+(inn?1:0),extra=Math.max(0,used+cost-2)-Math.max(0,used-2);
   if(out){out.bn=true;out.late=false;out.done=false;abLeave(out)}if(inn){inn.bn=false;inn.pl=true;inn.acts=0;inn.rxc=0;inn.used=[];inn.done=false;inn.pre=null}
   b.sw[own]=used+cost;if(extra&&out&&out.side==='A')D.tra=(D.tra||0)+extra;
   bLog((why||'')+(out?'Richiami '+bName(out):'')+(out&&inn?' e mandi in campo ':inn?'Mandi in campo ':'')+(inn?bName(inn):'')+(inn&&bMid()?' (agisce dal prossimo round)':'')+(extra?' · costa '+extra+' azion'+(extra===1?'e':'i')+' all’allenatore':''));
   if(inn)dlEnter(inn)}
+/* mosse di cambio (manuale p. 83): chi entra tiene le azioni rimaste e l’iniziativa di chi esce; una sola per allenatore a round;
+   se la mossa viene schivata, contrastata con un Clash o bloccata da uno Shield il cambio non avviene */
+const SWU=/Switcher Move for (the )?User/i,SWF=/Switcher Move for (the )?Foe/i;
+function dlSwPick(side){let L=B().f.filter(x=>x.side===side&&x.bn&&dlUp(x));if(!L.length&&side==='B'){const P=dlReveal();if(P)L=[dlAddF('duel',P,'B',true)]}return L}
+function dlSwap(out,inn,why){const b=B();if(out.pur===b.round&&dlUp(out))bHurt(out,2,'Pursuit: colpito mentre esce');
+  out.bn=true;out.late=false;abLeave(out);
+  inn.bn=false;inn.pl=true;inn.late=false;inn.ini=bIni(out);if(!inn.d6)inn.d6=out.d6||1;inn.acts=out.acts;inn.rxc=out.rxc||0;inn.used=[];inn.done=out.done;inn.pre=null;
+  bLog(why+': '+bName(out)+' esce e entra '+bName(inn)+' (tiene le azioni rimaste e l’iniziativa)');AN.length=0;abEnter(inn);abToast()}
+function dlSwapU(f,inn,mv){if(mv&&mv.n==='Baton Pass'){const m=f.mod.map(v=>Math.max(0,v));inn.mod=inn.mod.map((v,i)=>v+(m[i]||0));if(m.some(v=>v))bLog('Baton Pass: gli aumenti alle statistiche passano a '+bName(inn))}dlSwap(f,inn,mv?mv.n:'Cambio')}
+function dlSwFx(f,mv,ok,tgs){const b=B(),D=S.duel,e=mv.e||'',u=SWU.test(e),fo=SWF.test(e);if(!u&&!fo||!ok)return;
+  b.swx=b.swx||{};if(b.swx[f.o]===b.round){bLog(mv.n+': si usa una sola mossa di cambio per allenatore a round, il cambio non avviene');return}
+  if(u){if(mv.n==='Shed Tail'){bHurt(f,2,'Shed Tail');bLog('Shed Tail: il sostituto (2 HP) si gestisce a voce')}
+    if(!dlUp(f))return;const L=dlSwPick(f.side);if(!L.length){bLog(mv.n+': nessuno in panchina, '+bName(f)+' resta in campo');return}
+    b.swx[f.o]=b.round;if(f.side==='A'&&L.length>1){D.nd={k:'swu',id:f.id,mv:mv.n,ids:L.map(x=>x.id)};return}
+    dlSwapU(f,f.side==='A'?L[0]:L[rint(L.length)],mv);return}
+  const T=tgs.find(t=>!t.bn&&dlUp(t));if(!T)return;const L=dlSwPick(T.side);if(!L.length){bLog(mv.n+': '+bName(T)+' non ha nessuno in panchina e resta in campo');return}
+  b.swx[f.o]=b.round;dlSwap(T,L[rint(L.length)],mv.n+' costringe al cambio')}
 /* l’IA dello sgherro: sceglie la mossa più conveniente; smette di agire quando le probabilità di colpire diventano basse */
 function dlFoeTurn(f){const b=B(),P=bEff(f),d=bDer(f),tg=dlA().filter(dlUp);if(!tg.length)return;
   let best=null,bs=-1e9;
@@ -2057,12 +2074,12 @@ function dlFoeReact(a,o,id){const T=bF(id),x=o.t[id],r=a.r[id];if(!T||!x||!r||!x
   if(o.canCla)x.cmoves.forEach(m=>{const c=mvOf(m),sp=/Special/.test(c.c)&&(!/Physical/.test(c.c)||/Special/.test(c.d));opts.push({re:'cla',cm:m,pool:TQ.at[sp?3:0]+(TQ.sk.Clash||0)+(TQ.rk===6?2:0)})});
   let best=null;opts.forEach(p=>{p.p=dlBinom(p.pool,need);if(!best||p.p>best.p)best=p});if(!best||best.p<.3)return;r.re=best.re;r.cm=best.cm==null?null:best.cm;r.rs=dlRoll(best.pool)}
 /* applica un’azione: come «Applica e registra» del master */
-function dlApply(a){const D=S.duel;dlWith(a,()=>{const f=bF(a.fid);if(!f)return;let o=bCalc();const mv=o.mv;AN.length=0;if(!mv)return;
+function dlApply(a){const D=S.duel;dlWith(a,()=>{const f=bF(a.fid);if(!f)return;let o=bCalc();const mv=o.mv;AN.length=0;if(!mv)return;let swOk=false;const swT=[];
   if(a.who==='A'&&D.hb&&D.hb.half&&o.hit&&!o.support){a.tg.forEach(id=>{const x=o.t[id],r=a.r[id];if(x&&r&&x.base!=null){r.adj=0;r.adj=-(x.base-Math.floor(x.base/2))}});o=bCalc()}
   fxPrep(f,mv);
   if(!o.hit){bLog(bName(f)+' usa '+mv.n+' e manca ('+o.net+'/'+o.req+')');if(o.cnf>0&&dlUp(f))bHurt(f,1,'Confusion')}
-  else{if(!a.tg.length)bLog(bName(f)+' usa '+mv.n+(o.crit?' (critico)':''));
-    a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];if(!T||!x)return;if(r.re){T.rx=a.tk;const rm=r.re==='rx'?mvOf(r.cm):null,sh=isShield(rm);
+  else{if(!a.tg.length){swOk=true;bLog(bName(f)+' usa '+mv.n+(o.crit?' (critico)':''))}
+    a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];if(!T||!x)return;if(!x.rok&&!x.sok){swOk=true;swT.push(T);if(mv.n==='Pursuit')T.pur=B().round}if(r.re){T.rx=a.tk;const rm=r.re==='rx'?mvOf(r.cm):null,sh=isShield(rm);
         if(r.re!=='rx'||sh){if(T.acts<5){T.acts++;T.rxc=(T.rxc||0)+1}if(r.re==='eva')T.evR=B().round;if((r.re==='cla'||sh)&&r.cm!=null&&!dlUsed(T,r.cm))T.used.push(r.cm)}
         if(sh){const rd=B().round;T.shC=T.shR===rd-1?(T.shC||1)+1:1;T.shR=rd;bLog(bName(T)+' usa '+rm.n+(x.sok?'':' ma non riesce'))}
         else if(!x.rok)bLog(bName(T)+' prova '+(r.re==='eva'?'a schivare':'il Clash')+' ma non ci riesce ('+Math.max(0,x.rnet)+'/'+Math.max(0,o.net)+')')}
@@ -2075,9 +2092,9 @@ function dlApply(a){const D=S.duel;dlWith(a,()=>{const f=bF(a.fid);if(!f)return;
     fxApply(f,null,'self',mv);
     const b=B(),wm=WMOVES[mv.n],dm=(mv.e||'').match(/Duration (\d+) Rounds?|lasts (\d+) rounds?/i),nr=dm?+(dm[1]||dm[2]):4;
     if(wm){b.weather=wm;b.wt=nr;bLog('Meteo: '+(METEO.find(x=>x[0]===wm)||[])[1]+' per '+nr+' round')}else if(dm){(b.ef=b.ef||[]).push({n:mv.n,r:nr,f:o.support&&a.tg.length===1?a.tg[0]:f.id});bLog(mv.n+': effetto per '+nr+' round')}}
-  f.acts++;if(!dlUsed(f,a.mv))f.used.push(a.mv);abToast()});
+  f.acts++;if(!dlUsed(f,a.mv))f.used.push(a.mv);if(o.hit)dlSwFx(f,mv,swOk,swT);abToast()});
   const f=dlIn(()=>bF(a.fid));
-  if((a.n||1)>1&&(a.k||1)<a.n&&dlIn(()=>f&&f.acts<5&&dlUp(f)&&a.tg.some(id=>dlUp(bF(id))))){a.k=(a.k||1)+1;a.acc=0;a.r={};a.fx={};a.wp=0;
+  if((a.n||1)>1&&(a.k||1)<a.n&&dlIn(()=>f&&!f.bn&&f.acts<5&&dlUp(f)&&a.tg.some(id=>dlUp(bF(id))))){a.k=(a.k||1)+1;a.acc=0;a.r={};a.fx={};a.wp=0;
     if(a.who==='B'){D.pa=null;dlIn(()=>dlFoeShot(a));return}a.st='acc';D.pa=a;return}
   D.pa=null}
 /* oggetti (p. 65, 73, 118–120): usarli è un’azione dell’allenatore (Clever + Medicine); una bacca tenuta si usa da sola e non costa azioni.
@@ -2178,6 +2195,7 @@ function dlItH(){const D=S.duel,I=D.it,t=dlT(),L=B().f.filter(f=>f.side==='A'),i
   ${it&&!(I.held&&it[3])?`<p>Tira <b class="big">${pool} dadi</b> (Clever ${t.so[4]} + Medicine ${t.sk.Medicine||0})</p><div class="srow"><span>Successi</span>${stepper('dlits','',I.s)}</div>`:''}
   <button class="btn pri" data-a="dlitok"${I.tg&&it?'':' disabled'}>Usa</button></div>`}
 function dlNdH(){const D=S.duel,N=D.nd,f=N.id&&bF(N.id);
+  if(N.k==='swu')return `<div class="card fc A"><h3>${esc(N.mv)}: chi entra al posto di ${esc(bName(f))}?</h3><div class="seg">${N.ids.map(bF).filter(Boolean).map(x=>`<button data-a="dlswu" data-i="${x.id}">${esc(bName(x))} · ${bDer(x).hpNow}/${bDer(x).hp}</button>`).join('')}</div><p class="small muted">Chi entra tiene le azioni rimaste e l’iniziativa di ${esc(bName(f))}.</p></div>`;
   if(N.k==='rep'){const bench=B().f.filter(x=>x.side==='A'&&x.bn&&dlUp(x)),alone=!dlA().some(x=>x!==f&&dlUp(x));
     return `<div class="card fc A"><h3>${esc(bName(f))} è esausto: chi entra al suo posto?</h3><div class="seg">${bench.map(x=>`<button data-a="dlrep" data-i="${x.id}">${esc(bName(x))} · ${bDer(x).hpNow}/${bDer(x).hp}</button>`).join('')}${alone?'':'<button data-a="dlrep" data-i="">Nessuno</button>'}</div><p class="small muted">${bMid()?'A metà round chi entra è disorientato: agisce dal prossimo round.':''}</p></div>`}
   if(N.k==='ini')return `<div class="card fc A"><h3>Iniziativa</h3><p class="small muted">Tira 1d6 per ogni Pokémon e tocca il risultato. Il totale è Dexterity + Alert + dado e resta per tutta la sfida.</p><div class="list">${N.ids.map(bF).filter(Boolean).map(x=>{const d=bDer(x);return `<div class="item" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(bName(x))}</span><br><span class="small muted">base ${d.init}${x.d6?' · totale '+(d.init+x.d6):''}</span></span><span class="n6">${[1,2,3,4,5,6].map(n=>`<button data-a="dld6" data-i="${x.id}" data-n="${n}" aria-pressed="${x.d6===n}">${n}</button>`).join('')}</span></div>`}).join('')}</div><button class="btn pri" data-a="dlndok"${N.ids.map(bF).some(x=>x&&!x.d6)?' disabled':''}>Conferma</button></div>`;
@@ -3210,6 +3228,7 @@ const ACT={
   dlhb(d){const D=S.duel;if(!D)return;D.hb=D.hb||{};D.hb[d.i]=!D.hb[d.i];save();render(true)},
   dlnds(d){const N=S.duel&&S.duel.nd;if(N){N.s=clamp((N.s||0)+(+d.d),0,30);render(true)}},
   dlndok(){const D=S.duel,N=D&&D.nd;if(!N)return;dlDo(()=>{if(N.k==='ini'){const L=N.ids.map(bF).filter(Boolean);if(L.some(x=>!x.d6))return;L.forEach(x=>bLog(bName(x)+' tira l’iniziativa: '+bIni(x)));D.nd=null}else if(N.k==='roll'){const f=bF(N.id);D.nd=null;if(f)dlStRes(f,N.w,N.s||0)}else return;dlRun()});save();render(true)},
+  dlswu(d){const D=S.duel,N=D&&D.nd;if(!N||N.k!=='swu'||!N.ids.includes(d.i))return;dlDo(()=>{const f=bF(N.id),inn=bF(d.i);D.nd=null;if(f&&inn&&inn.bn&&dlUp(inn))dlSwapU(f,inn,MV.find(m=>m.n===N.mv));dlRun()});save();render(true)},
   dlrep(d){const D=S.duel,N=D&&D.nd;if(!N||N.k!=='rep')return;dlDo(()=>{const out=bF(N.id);D.nd=null;if(!out)return;if(d.i){const inn=bF(d.i);if(inn&&inn.bn&&dlUp(inn))dlSwitch(out,inn,'')}else{out.bn=true;abLeave(out);bLog(bName(out)+' è esausto e torna nella Ball')}dlRun()});save();render(true)},
   dlicm(d){const N=S.duel&&S.duel.nd;if(N&&N.k==='ice'){N.mv=/^\d+$/.test(d.i)?+d.i:d.i;N.acc=0;N.ds=0;render(true)}},
   dlica(d){const N=S.duel&&S.duel.nd;if(N&&N.k==='ice'){N.acc=clamp(N.acc+(+d.d),0,30);render(true)}},
@@ -3307,7 +3326,8 @@ const ACT={
         else if(o.support)FX.tg.push({id,k:'sup'});else FX.tg.push({id,k:'hit',d:x.final,e:x.eff===0?0:x.eff,ko:bDer(T).hpNow<=0,m:bP(T).m})});
       if(o.hit){const b=B(),wm=WMOVES[mv.n],dm=(mv.e||'').match(/Duration (\d+) Rounds?|lasts (\d+) rounds?/i),nr=dm?+(dm[1]||dm[2]):4;
         if(wm){b.weather=wm;b.wt=nr;bLog('Meteo: '+(METEO.find(x=>x[0]===wm)||[])[1]+' per '+nr+' round')}
-        else if(dm){(b.ef=b.ef||[]).push({n:mv.n,r:nr,f:o.support&&a.tg.length===1?a.tg[0]:f.id});bLog(mv.n+': effetto per '+nr+' round')}}
+        else if(dm){(b.ef=b.ef||[]).push({n:mv.n,r:nr,f:o.support&&a.tg.length===1?a.tg[0]:f.id});bLog(mv.n+': effetto per '+nr+' round')}
+        if((SWU.test(mv.e||'')||SWF.test(mv.e||''))&&a.tg.every(id=>{const x=o.t[id];return !x||!x.rok&&!x.sok})){bLog(mv.n+': mossa di cambio. Usa «Cambia o ritira» con la casella «Con una mossa di cambio» (una a round per allenatore)');toast(mv.n+': ricordati il cambio di Pokémon')}}
       else if(a.tg.length)FX.tg.push({id:a.tg[0],k:'miss'});bFx(FX)}
     f.acts++;if(!f.used.some(u=>String(u)===String(a.mv)))f.used.push(a.mv);
     const late=o.hit?a.tg.filter(id=>{const r=a.r[id],c=r&&r.re==='rx'&&mvOf(r.cm),T=bF(id);return c&&isLate(c)&&T&&bDer(T).hpNow>0&&T.acts<5}).map(id=>({fid:id,mv:a.r[id].cm,tgt:a.fid,tk:a.tk})):[];
