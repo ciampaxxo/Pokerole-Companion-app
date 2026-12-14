@@ -339,7 +339,7 @@ nav.tabs{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
   <header class="top">
-    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.57</span></small></div>
+    <span class="ball" aria-hidden="true"></span><div class="brand">Master <b>Pokérole</b><small>Compagno del master · regole 3.0 · <span class="appv">v1.58</span></small></div>
     <button class="btn sm ghost" data-a="open" data-k="backup" aria-label="Impostazioni e backup">Opzioni</button>
   </header>
   <main id="main"></main>
@@ -1729,7 +1729,8 @@ function vMyBattle(){const L=pgs(),s=pbS(),{t,P}=pbCur();
 const d6n=n=>{const r=[];for(let i=0;i<Math.max(0,n);i++)r.push(1+Math.floor(Math.random()*6));return r};
 const nSucc=r=>r.filter(v=>v>=4).length;
 const dstr=r=>r.length?r.map(v=>v>=4?'<b>'+v+'</b>':v).join(' '):'—';
-const qcS=()=>S.qc||(S.qc={ph:'set',t:null,p:null,q:'',mi:null,rk:-1,ball:'poke',spec:6});
+let QCX=null;
+const qcS=()=>QCX||S.qc||(S.qc={ph:'set',t:null,p:null,q:'',mi:null,rk:-1,ball:'poke',spec:6});
 function qcT(){const q=qcS();return S.trainers.find(x=>x.id===q.t&&x.pg)||pgs()[0]||null}
 function qcMine(){const t=qcT(),q=qcS();if(!t)return null;return t.team.find(x=>x.id===q.p)||null}
 const qcHp=P=>{const d=derive(P);return {hp:d.hp,now:Math.max(0,d.hp-(P.dmg||0)),d}};
@@ -1862,9 +1863,156 @@ function sQc(){const q=qcS(),L=pgs();
   h+=`<div class="card"><h3>Registro</h3>${(q.log||[]).map(g=>`<div style="border-top:1px solid rgba(128,128,128,.25);padding:4px 0">${(Array.isArray(g)?g:[g]).map(l=>`<p class="small" style="margin:4px 0">${l}</p>`).join('')}</div>`).join('')||'<p class="small muted">Ancora nulla.</p>'}</div>`;
   if(q.ph!=='done')h+=`<button class="btn" data-a="qcquit">${ui.arm==='qcquit'?'Tocca ancora: chiudi l’incontro senza esito':'Chiudi l’incontro'}</button>`;
   return h}
+/* ---------- Stanza sfide: lotte rapide contro sgherri, in contemporanea ----------
+   Il master apre una stanza e manda gli sgherri ai giocatori; ognuno lotta sul suo telefono.
+   I messaggi passano da ntfy.sh (gli stessi del collegamento con lo schermo dei giocatori): pochi e piccoli. */
+const RM={code:null,subs:[],role:null,stT:null,
+  tp(k){return 'mpr4-'+this.code+'-'+k},
+  pub(k,o){if(!this.code)return Promise.resolve();return SIG.pub(this.tp(k),o)},
+  close(){this.subs.forEach(s=>{try{s.close()}catch(e){}});this.subs=[];this.code=null;this.role=null},
+  host(){const R=S.room;if(!R||!R.code)return;if(this.role==='m'&&this.code===R.code)return;this.close();this.code=R.code;this.role='m';
+    this.subs.push(SIG.sub(this.tp('m'),m=>rmOnM(m),'3h'));this.pub('all',{t:'who'})},
+  join(){const J=S.rj;if(!J||!J.code)return;if(this.role==='p'&&this.code===J.code)return;this.close();this.code=J.code;this.role='p';
+    this.subs.push(SIG.sub(this.tp('g'+J.g),m=>rmOnP(m),'3h'));this.subs.push(SIG.sub(this.tp('all'),m=>rmOnP(m)));rmHi()}};
+window.RM=RM;
+const rmCode=n=>Array.from(crypto.getRandomValues(new Uint8Array(n||12)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+const rmLink=()=>appUrl()+'#sfide='+(S.room&&S.room.code||'');
+const rmStr=(v,n)=>String(v==null?'':v).slice(0,n||80);
+/* lato master */
+function rmOnM(m){const R=S.room;if(!R||!m||typeof m!=='object')return;const g=rmStr(m.g,20);
+  if(m.t==='hi'&&g){R.pl[g]={n:rmStr(m.n)||'Giocatore',at:Date.now()}}
+  else if(m.t==='st'){const du=R.du[rmStr(m.d,20)];if(du&&!du.res&&m.s&&typeof m.s==='object')du.st=m.s}
+  else if(m.t==='end'){const du=R.du[rmStr(m.d,20)];if(!du||du.res)return;du.res=m.res==='win'?'win':m.res==='lost'?'lost':'stop';if(m.s&&typeof m.s==='object')du.st=m.s;
+    du.tp=(Array.isArray(m.tp)?m.tp:[]).slice(0,6).map(x=>({id:rmStr(x&&x.id,20),nm:rmStr(x&&x.nm,40),n:clamp(+(x&&x.n)||0,0,20)}));du.adj={};
+    const p=R.pl[du.g];toast(`${p?p.n:'Un giocatore'}: ${du.res==='win'?'vittoria':du.res==='lost'?'sconfitta':'sfida chiusa'} contro ${du.fn}`)}
+  else return;save();render(true)}
+async function rmSend(g){const R=S.room,f=S.trainers.find(x=>x.id===ui.rmf&&!x.pg);if(!R||!f)return toast('Scegli prima uno sgherro');if(!f.team.length)return toast('Questo allenatore non ha Pokémon');
+  const id=uid(),c=await packTrainer(f);R.du[id]={g,foe:f.id,fn:f.name||'Sgherro',at:Date.now(),st:null,res:null};save();
+  try{await RM.pub('g'+g,{t:'duel',d:id,c})}catch(e){}toast('Sfida mandata a '+((R.pl[g]||{}).n||'giocatore'));render(true)}
+function rmTpTot(du){return (du.tp||[]).map(x=>({id:x.id,nm:x.nm,n:Math.max(0,x.n+((du.adj||{})[x.id]||0))}))}
+function sRoom(){const R=S.room;
+  if(!isMaster())return sRoomP();
+  if(!R)return `<div class="card"><p>Apri una <b>stanza sfide</b>: i giocatori ci entrano dal loro telefono e tu mandi a ciascuno uno sgherro da affrontare. Ognuno lotta sul suo telefono in contemporanea: gli sgherri tirano i dadi da soli, i giocatori tirano i loro al tavolo e inseriscono i successi.</p><p class="small muted">Alla fine di ogni sfida ti arriva l’esito con i TP proposti dalla formula del manuale: li confermi tu. Serve internet (anche la stessa wifi va bene).</p><button class="btn pri" data-a="rmstart">Apri la stanza</button></div>`;
+  const npc=S.trainers.filter(t=>!t.pg&&t.team.length),pl=Object.entries(R.pl).sort((a,b)=>b[1].at-a[1].at);if(ui.rmf&&!npc.some(t=>t.id===ui.rmf))ui.rmf='';
+  let h=`<div class="card"><h3>Codice della stanza</h3><p style="text-align:center;margin:10px 0"><b style="font:800 30px/1 var(--display);letter-spacing:.16em">${esc(R.code.toUpperCase())}</b></p>
+  <p class="small">I giocatori aprono l’app, vanno in <b>Lotta → Stanza sfide</b> e scrivono il codice, oppure aprono il link.</p>
+  <div class="row"><button class="btn grow" data-a="rmshare">Manda il link</button><button class="btn grow" data-a="rmping">Chi c’è?</button><button class="btn grow danger" data-a="rmstop">${ui.arm==='rmstop'?'Tocca ancora':'Chiudi la stanza'}</button></div></div>`;
+  h+=`<div class="card"><h3>Manda uno sgherro</h3>${npc.length?selectH('rmf','rmf',ui.rmf||'',[['','— Scegli un allenatore PNG —']].concat(npc.map(t=>[t.id,(t.name||'Senza nome')+(t.role?' · '+t.role:'')+' · '+t.team.length+' Pokémon'])),'Sgherro'):'<p class="small muted">Crea prima gli sgherri in Allenatori → Allenatori PNG (anche con “Allenatore casuale”).</p>'}
+  ${pl.length?`<div class="list">${pl.map(([g,p])=>{const busy=Object.values(R.du).some(d=>d.g===g&&!d.res);return `<div class="item"><span class="grow"><span class="t">${esc(p.n)}</span><br><span class="small muted">${busy?'in sfida':'libero'} · visto ${new Date(p.at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</span></span><button class="btn sm pri" data-a="rmsend" data-g="${esc(g)}"${ui.rmf?'':' disabled'}>Manda</button></div>`}).join('')}</div>`:'<p class="small muted">Nessun giocatore collegato. Tocca “Chi c’è?” per ricontrollare.</p>'}</div>`;
+  const du=Object.entries(R.du).sort((a,b)=>b[1].at-a[1].at);
+  h+=`<div class="card"><h3>Sfide</h3>${du.length?du.map(([id,d])=>{const p=R.pl[d.g],s=d.st,f=S.trainers.find(t=>t.id===d.foe);
+    const stat=d.res==='win'?'<span class="vis on">Vittoria</span>':d.res==='lost'?'<span class="vis">Sconfitta</span>':d.res?'<span class="vis">Chiusa</span>':'<span class="vis on">In corso</span>';
+    let b=`<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row"><span class="grow"><b>${esc(p?p.n:'Giocatore')}</b> contro <b>${esc(d.fn)}</b></span>${stat}</div>`;
+    if(s)b+=`<p class="small" style="margin:4px 0">Round ${s.r||0}${s.me?` · ${esc(s.me.n)} ${s.me.h}/${s.me.H} HP`:''}${s.fo?` · ${esc(s.fo.n)} ${s.fo.h}/${s.fo.H} HP · sgherro: ${s.fo.k}/${s.fo.tot} Pokémon in piedi`:''}</p>`;
+    if((d.res==='win'||d.res==='lost')&&!d.ok){b+=`<p class="small muted">TP proposti dalla formula del manuale (p. 105): correggili se serve.</p>${rmTpTot(d).map(x=>`<div class="srow"><span>${esc(x.nm)}: <b>${x.n} TP</b></span>${stepper('rmtp',id+'|'+x.id,'')}</div>`).join('')||'<p class="small muted">Nessun Pokémon ha partecipato.</p>'}
+      ${d.res==='win'&&f&&f.money?`<p class="small">Denaro dello sgherro: ${esc(String(f.money))} (di solito ne vince la metà).</p>`:''}<button class="btn pri" data-a="rmok" data-i="${id}">Conferma i TP</button>`}
+    else if(d.ok)b+=`<p class="small">TP confermati: ${rmTpTot(d).map(x=>esc(x.nm)+' +'+x.n).join(', ')||'nessuno'}.</p>`;
+    b+=`<div class="row">${d.res?`<button class="btn sm" data-a="rmdel" data-i="${id}">Togli</button>`:`<button class="btn sm" data-a="rmcancel" data-i="${id}">Annulla la sfida</button>`}</div></div>`;return b}).join(''):'<p class="small muted">Ancora nessuna sfida.</p>'}</div>`;
+  return h}
+/* lato giocatore */
+function rmHi(){if(!S.rj)return;RM.pub('m',{t:'hi',g:S.rj.g,n:pgs().map(t=>t.name||'Giocatore').join(', ')||'Giocatore'})}
+function rmJoin(code){code=String(code||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');if(code.length<6)return toast('Codice non valido');
+  if(!S.rj||S.rj.code!==code)S.rj={code,g:rmCode(8)};save();RM.join();toast('Sei nella stanza sfide');render(true)}
+async function rmOnP(m){if(!m||typeof m!=='object'||!S.rj)return;
+  if(m.t==='who'){rmHi();return}
+  if(m.t==='bye'){toast('Il master ha chiuso la stanza sfide');return}
+  const d=rmStr(m.d,20);if(!d)return;S.rdone=S.rdone||[];
+  if(m.t==='duel'){if(S.rdone.includes(d)||(S.duel&&S.duel.id===d)||(S.duelQ||[]).some(x=>x.d===d))return;if(typeof m.c!=='string')return;
+    if(S.duel&&S.duel.ph!=='done'){(S.duelQ=S.duelQ||[]).push({d,c:m.c});save();toast('Nuova sfida in coda');render(true);return}
+    await dlLoad(d,m.c);return}
+  if(m.t==='tp'){const D=S.duel;if(!D||D.id!==d||D.tpOk||!m.tp||typeof m.tp!=='object')return;const got=[];
+    Object.entries(m.tp).slice(0,6).forEach(([id,n])=>{const r=findMonAny(id);n=clamp(+n||0,0,20);if(r&&n){const P=r.arr[r.i];P.tp=(P.tp||0)+n;got.push((P.nick||MON[P.m].n)+' +'+n)}});
+    D.tpOk=got.length?got:['nessuno'];save();toast('Il master ha confermato i TP');render(true);return}
+  if(m.t==='stop'){const D=S.duel;if(D&&D.id===d&&D.ph!=='done'){D.ph='done';D.res='stop';dlRem(d);save();toast('Il master ha annullato la sfida');render(true)}}}
+async function dlLoad(d,c){let o;try{o=await unpackTrainer(c)}catch(e){toast('Sfida non leggibile: '+e.message);return}
+  const F=o.t;F.team.forEach(P=>{P.dmg=0;P.st=[];P.id=P.id||uid()});
+  S.duel={id:d,ph:'pick',foe:{n:F.name||'Sgherro',role:F.role||'',rk:F.rk||0,team:F.team},fi:0,t:null,p:null,log:[],r:0,ag:{},hb:{},part:[],pend:null};dlRem(d);
+  save();toast('Nuova sfida: '+(F.name||'uno sgherro'));try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}ui.tab='lotta';ui.stack=[{k:'duel'}];render()}
+function dlRem(d){S.rdone=S.rdone||[];if(!S.rdone.includes(d))S.rdone.push(d);if(S.rdone.length>60)S.rdone=S.rdone.slice(-60)}
+function sRoomP(){const J=S.rj;
+  if(!J)return `<div class="card"><p>Il master apre una stanza sfide e ti manda uno sgherro da affrontare sul tuo telefono.</p><div class="field"><label for="rmc">Codice della stanza</label><input id="rmc" type="text" data-i="rmc" value="${esc(ui.rmc||'')}" placeholder="Il codice che ti ha dato il master" autocomplete="off" autocapitalize="off"></div><button class="btn pri" data-a="rmjoin">Entra</button></div>`;
+  return `<div class="card"><h3>Sei nella stanza ${esc(J.code.toUpperCase())}</h3><p class="small">Quando il master ti manda uno sgherro, la sfida si apre da sola. Tieni l’app aperta.</p>
+  ${S.duel?`<button class="btn pri" data-a="open" data-k="duel">${S.duel.ph==='done'?'Rivedi l’ultima sfida':'Vai alla sfida in corso'}</button>`:''}
+  ${(S.duelQ||[]).length?`<p class="small">Sfide in coda: ${S.duelQ.length}</p>`:''}
+  <div class="row"><button class="btn grow" data-a="rmhi">Avvisa il master che ci sono</button><button class="btn grow" data-a="rmleave">${ui.arm==='rmleave'?'Tocca ancora':'Esci dalla stanza'}</button></div></div>`}
+/* motore della sfida: gli stati e il registro usano le stesse funzioni della cattura rapida */
+function dlDo(fn){const o=QCX;QCX=S.duel;try{return fn()}finally{QCX=o}}
+function dlT(){const D=S.duel;return S.trainers.find(x=>x.id===D.t&&x.pg)||pgs()[0]||null}
+function dlMine(){const t=dlT(),D=S.duel;return t?t.team.find(x=>x.id===D.p)||null:null}
+const dlFoe=()=>S.duel.foe.team[S.duel.fi]||null;
+const dlNm=X=>esc(X.nick||MON[X.m].n);
+function dlFoeMove(W,T){const WQ=qcQ(W),dW=derive(WQ);let best=null,bs=-99;
+  (W.mv||[]).forEach(r=>{const m=mvOf(r);if(!m||m.c==='Support'||accPool(m,WQ,dW)==null)return;const dp=dmgPool(m,WQ,MON[W.m]);if(!dp)return;const e=m.t in CH?defMul(MON[T.m].ty)[m.t]:0;if(e==='i')return;const sc=dp.n+(e||0)*2+Math.random();if(sc>bs){bs=sc;best=r}});return best}
+function dlFoeTurn(){const D=S.duel,W=dlFoe(),P=dlMine();if(!W||!P||qcHp(W).now<=0||qcHp(P).now<=0)return;
+  if(!qcCanAct(W))return;const r=dlFoeMove(W,P);if(!r){qcLog(dlNm(W)+' non ha mosse d’attacco.');return}
+  qcLog('🗡️ '+qcHit(W,P,r));if(qcHp(P).now<=0)qcLog('<b>'+dlNm(P)+' è esausto.</b>'+(dlT().team.some(x=>qcHp(x).now>0)?' Scegli un altro Pokémon.':''))}
+function dlFoeKo(){const D=S.duel,W=dlFoe();qcLog('<b>'+dlNm(W)+' dello sgherro è esausto.</b>');
+  const n=D.foe.team.findIndex(x=>qcHp(x).now>0);if(n<0){qcLog('<b>Hai sconfitto '+esc(D.foe.n)+'!</b>');dlDone('win');return true}
+  D.fi=n;D.fa=true;qcLog(esc(D.foe.n)+' manda in campo <b>'+dlNm(dlFoe())+'</b>.');return false}
+function dlAct(a){const D=S.duel;if(!D||D.ph!=='fight'||D.pend)return;const P=dlMine(),W=dlFoe();if(!P||!W)return;
+  if(a.k==='give'){qcLog('Ti arrendi.',true);dlDone('lost');return}
+  if(qcHp(P).now<=0&&a.k!=='sw')return toast('Il tuo Pokémon è esausto: scegline un altro');
+  D.r=(D.r||0)+1;const ip=derive(qcQ(P)).init+d6n(1)[0],iw=derive(qcQ(W)).init+d6n(1)[0];D.fa=false;
+  qcLog(`<span class="muted">Round ${D.r} · iniziativa: tu ${ip}, sgherro ${iw}${iw>ip?' → attacca prima lo sgherro':''}</span>`,true);
+  if(iw>ip){dlFoeTurn();D.fa=true;if(qcHp(P).now<=0){dlEnd();return}}
+  if(a.k==='sw'){D.p=a.id;if(!D.part.includes(a.id))D.part.push(a.id);qcLog('Richiami '+dlNm(P)+' e mandi in campo <b>'+dlNm(dlMine())+'</b>.');dlAfter();return}
+  if(a.k==='mv'){const mv=mvOf(a.r);if(!qcCanAct(P)){dlAfter();return}
+    const AQ=qcQ(P),acc=mv?accPool(mv,AQ,derive(AQ)):null;
+    if(!mv||mv.c==='Support'||acc==null){qcLog(dlNm(P)+' usa <b>'+esc(mv?mv.n:String(a.r))+'</b>: '+(mv&&mv.c==='Support'?'mossa di supporto (effetti da applicare a voce).':'nessun danno automatico.'));dlAfter();return}
+    const lm=(mv.e||'').match(/Low Accuracy\s*(\d)/i);D.pend={s:'acc',r:a.r,n:0,acc,need:1+(lm?+lm[1]:0)+qcPain(P)};qcLog(dlNm(P)+' usa <b>'+esc(mv.n)+'</b>: tira la precisione.');save()}}
+function dlAccIn(n){const D=S.duel,P=dlMine(),W=dlFoe(),p=D.pend,mv=mvOf(p.r);D.pend=null;
+  let line=`🎯 Precisione: <b>${n}</b>/${p.need} successi`;if(n<p.need){qcLog(line+' → <i>mancato</i>.');dlAfter();return}
+  const crit=n>=p.need+3,eff=mv.t in CH?defMul(MON[W.m].ty)[mv.t]:0;if(eff==='i'){qcLog(line+` → ${dlNm(W)} è immune.`);dlAfter();return}
+  const AQ=qcQ(P),dp=dmgPool(mv,AQ,MON[P.m]);if(!dp){qcLog(line+' → a segno (danno da calcolare a voce).');dlAfter();return}
+  const dT=derive(qcQ(W)),iceOn=stOf(W).includes('frz'),phys=/Physical/.test(mv.c)&&!/^Special/.test(mv.c)?(/Special/.test(mv.c)?/Strength/.test(mv.d):true):false,cb=crit&&!(D.hb||{}).nocrit;
+  const dv=iceOn?2:phys?dT.def:dT.sdef,dice=Math.max(1,dp.n+(cb?2:0)-dv);
+  qcLog(line+' → a segno'+(crit?' · <b>critico</b>'+((D.hb||{}).nocrit?' (senza dadi extra)':''):'')+`. Tira ${dice} dadi di danno.`);D.pend={s:'dmg',r:p.r,n:0,dice,eff,ice:iceOn};save()}
+function dlDmgIn(n){const D=S.duel,P=dlMine(),W=dlFoe(),p=D.pend,hb=D.hb||{};D.pend=null;const pain=qcPain(P);
+  let dm=Math.max(1,Math.max(0,n-pain));if(p.eff>0&&n>=1)dm+=p.eff;if(p.eff<0)dm+=p.eff;dm=Math.max(0,dm);const full=dm;if(hb.half)dm=Math.floor(dm/2);
+  if(p.ice&&stOf(W).includes('frz')){const a=qcAg(W);a.ice=Math.max(0,(a.ice!=null?a.ice:5)-dm);if(a.ice<=0){stOf(W).splice(stOf(W).indexOf('frz'),1);delete a.ice;qcLog(`💥 Danno: ${n} successi → <b>il ghiaccio si rompe</b>, ${dlNm(W)} è libero.`)}else qcLog(`💥 Danno: ${n} successi → ${dm} danni al ghiaccio, ne restano ${a.ice}/5.`);dlAfter();return}
+  W.dmg=Math.min(derive(W).hp,(W.dmg||0)+dm);qcLog(`💥 Danno: <b>${n}</b> successi${pain?' (−'+pain+' dolore)':''} → <b>${dm} ${dm===1?'danno':'danni'}</b>${hb.half?' (metà di '+full+': si trattiene)':''}${p.eff>0?' (superefficace)':p.eff<0?' (poco efficace)':''} · ${dlNm(W)} ${qcHp(W).now}/${qcHp(W).hp} HP`);dlAfter()}
+function dlAfter(){const D=S.duel;if(qcHp(dlFoe()).now<=0){if(dlFoeKo())return}if(!D.fa){dlFoeTurn();D.fa=true}dlEnd()}
+function dlEnd(){const D=S.duel;if(D.ph!=='fight')return;qcTick(dlMine());qcTick(dlFoe());if(qcHp(dlFoe()).now<=0){if(dlFoeKo())return}
+  if(!dlT().team.some(x=>qcHp(x).now>0)){qcLog('Tutti i tuoi Pokémon sono esausti.');dlDone('lost');return}dlSend();save()}
+function dlSnap(){const D=S.duel,P=dlMine(),W=dlFoe(),h=X=>X?{n:X.nick||MON[X.m].n,h:qcHp(X).now,H:qcHp(X).hp}:null;return {r:D.r||0,me:h(P),fo:Object.assign(h(W)||{n:'',h:0,H:0},{k:D.foe.team.filter(x=>qcHp(x).now>0).length,tot:D.foe.team.length})}}
+function dlSend(now){clearTimeout(RM.stT);const go=()=>{const D=S.duel;if(D&&D.ph==='fight')RM.pub('m',{t:'st',g:S.rj&&S.rj.g,d:D.id,s:dlSnap()})};if(now)go();else RM.stT=setTimeout(go,1500)}
+/* TP: formula del manuale (p. 105), come nelle ricompense della lotta */
+function dlTp(res){const D=S.duel,mx=Math.max(...D.foe.team.map(Q=>Q.rk));return D.part.map(id=>{const r=findMonAny(id);if(!r)return null;const P=r.arr[r.i],ko=qcHp(P).now<=0;
+  const diff=P.rk>mx?0:P.rk===mx?1:P.rk===mx-1?2:3,rv=res==='win'?(ko?1:2):1;return {id,nm:P.nick||MON[P.m].n,n:diff+rv}}).filter(Boolean)}
+function dlDone(res){const D=S.duel;D.ph='done';D.res=res;D.pend=null;D.tp=dlTp(res);clearTimeout(RM.stT);
+  RM.pub('m',{t:'end',g:S.rj&&S.rj.g,d:D.id,res,tp:D.tp,s:dlSnap()});save()}
+function sDuel(){const D=S.duel,L=pgs();if(!D)return sRoomP();
+  if(!L.length)return '<div class="card"><p class="muted">Serve un personaggio giocante: crealo in <b>Allenatori → Giocatori</b>.</p></div>';
+  const t=dlT();if(!D.t)D.t=t.id;const balls=D.foe.team.map(x=>`<i class="pip" style="--pc:${qcHp(x).now>0?'var(--accent)':'var(--line)'}"></i>`).join('');
+  let h=`<div class="card"><h3>Sfida contro ${esc(D.foe.n)}</h3><p class="small muted">${esc(D.foe.role||'Sgherro')} · Pokémon: ${balls}</p></div>`;
+  if(D.ph==='pick'){const ok=t.team.filter(x=>qcHp(x).now>0);if(!ok.some(x=>x.id===D.p))D.p=ok.length?ok[0].id:null;
+    return h+`<div class="card"><p class="small">Gli sgherri tirano i dadi da soli. Tu tiri i tuoi al tavolo e inserisci i successi: l’app ti dice ogni volta quanti dadi tirare.</p>
+    ${L.length>1?`<div class="field"><label>Allenatore</label><div class="seg">${L.map(y=>`<button data-a="dlt" data-i="${y.id}" aria-pressed="${y===t}">${esc(y.name||'Senza nome')}</button>`).join('')}</div></div>`:''}
+    <div class="field"><label>Chi mandi in campo</label>${ok.length?`<div class="seg">${ok.map(y=>`<button data-a="dlp" data-i="${y.id}" aria-pressed="${y.id===D.p}"><i class="pip" style="--pc:${RKCOL[y.rk]}"></i>${esc(y.nick||MON[y.m].n)} · ${qcHp(y).now}/${qcHp(y).hp}</button>`).join('')}</div>`:'<p class="note">Nessun Pokémon in grado di lottare.</p>'}</div>
+    <button class="btn pri" data-a="dlgo"${D.p?'':' disabled'}>Inizia la sfida</button></div>`}
+  const W=dlFoe(),P=dlMine();
+  if(D.ph==='done'){const msg={win:'Hai vinto la sfida!',lost:'Hai perso la sfida.',stop:'Il master ha annullato la sfida.'}[D.res]||'Sfida finita.';
+    h+=`<div class="card"><h3>${msg}</h3>${D.res==='stop'?'':D.tpOk?`<p>TP confermati dal master: <b>${D.tpOk.map(esc).join(', ')}</b>.</p>`:`<p class="small">TP proposti: ${(D.tp||[]).map(x=>esc(x.nm)+' '+x.n).join(', ')||'nessuno'}. <b>In attesa della conferma del master.</b></p>`}
+    <div class="row">${(S.duelQ||[]).length?`<button class="btn pri grow" data-a="dlnext">Prossima sfida (${S.duelQ.length})</button>`:''}<button class="btn grow" data-a="dlclose">Chiudi</button></div></div>`}
+  else{if(W)h+=qcBar(W,'Sgherro');if(P)h+=qcBar(P,'Il tuo Pokémon');
+    const alive=t.team.filter(x=>qcHp(x).now>0&&x.id!==D.p);
+    if(!D.pend&&(!P||qcHp(P).now<=0))h+=`<div class="card"><h3>Scegli un altro Pokémon</h3><div class="seg">${alive.map(y=>`<button data-a="dlko" data-i="${y.id}">${esc(y.nick||MON[y.m].n)} · ${qcHp(y).now}/${qcHp(y).hp}</button>`).join('')}</div></div>`;
+    else if(D.pend){const ac=D.pend.s==='acc',mv=mvOf(D.pend.r);
+      h+=`<div class="card"><h3>${esc(mv?mv.n:'')}: ${ac?'precisione':'danno'}</h3><p>Tira <b class="big">${ac?D.pend.acc:D.pend.dice} dadi</b>${ac?` · ${D.pend.need===1?'serve <b>1</b> successo':'servono <b>'+D.pend.need+'</b> successi (con dolore o precisione bassa)'}`:' (difesa dello sgherro già tolta)'} e inserisci i successi (4, 5 o 6).</p>
+      <div class="srow"><span>Successi ottenuti</span>${stepper('dlin','',D.pend.n)}</div><button class="btn pri" data-a="dlok">Conferma</button></div>`}
+    else{const dP=derive(qcQ(P)),hb=D.hb||{},pain=qcPain(P);
+      h+=`<div class="card"><h3>La tua azione</h3>${pain?`<p class="small">Dolore: −${pain} successi.</p>`:''}
+      <div class="field"><label>Trattieniti (p. 73)</label><div class="seg"><button data-a="dlhb" data-i="half" aria-pressed="${!!hb.half}">Metà danni</button><button data-a="dlhb" data-i="nocrit" aria-pressed="${!!hb.nocrit}">Niente dadi extra del critico</button></div></div>
+      <div class="list">${P.mv.map(r=>{const m=mvOf(r);if(!m)return '';const a=accPool(m,qcQ(P),dP),dp=dmgPool(m,qcQ(P),MON[P.m]);const can=m.c!=='Support'&&a!=null&&dp;
+        return `<button class="item" data-a="dlmv" data-i="${esc(r)}"${can?'':' style="opacity:.6"'}><span class="grow"><span class="t">${esc(m.n)}</span><br><span class="small muted">${can?`Precisione ${a} dadi · Danno ${dp.n} dadi${dp.stab?' con STAB':''}`:'Senza danno automatico'}</span></span>${tchip(m.t)}</button>`}).join('')}</div></div>`;
+      if(alive.length)h+=`<div class="card"><h3>Cambia Pokémon</h3><p class="small muted">Il cambio usa la tua azione del round.</p><div class="seg">${alive.map(y=>`<button data-a="dlsw" data-i="${y.id}">${esc(y.nick||MON[y.m].n)} · ${qcHp(y).now}/${qcHp(y).hp}</button>`).join('')}</div></div>`}
+    h+=`<button class="btn" data-a="dlgive">${ui.arm==='dlgive'?'Tocca ancora: ti arrendi':'Arrenditi'}</button>`}
+  h+=`<div class="card"><h3>Registro</h3>${(D.log||[]).map(g=>`<div style="border-top:1px solid rgba(128,128,128,.25);padding:4px 0">${(Array.isArray(g)?g:[g]).map(l=>`<p class="small" style="margin:4px 0">${l}</p>`).join('')}</div>`).join('')||'<p class="small muted">Ancora nulla.</p>'}</div>`;
+  return h}
+
 function vBattle(){
   const lseg=isMaster()?'':`<div class="seg"><button data-a="lmode" data-i="my" aria-pressed="${ui.lmode!=='full'}">La mia lotta</button><button data-a="lmode" data-i="full" aria-pressed="${ui.lmode==='full'}">Assistente completo</button></div>`;
-  const qcb=`<button class="btn pri" data-a="qcopen" style="width:100%;margin-bottom:8px">⚡ Cattura rapida${S.qc&&S.qc.ph==='fight'?' (incontro in corso)':''}</button>`;
+  const qcb=`<div class="row" style="margin-bottom:8px"><button class="btn pri grow" data-a="qcopen">Cattura rapida${S.qc&&S.qc.ph==='fight'?' (in corso)':''}</button><button class="btn pri grow" data-a="${S.duel&&S.duel.ph!=='done'&&!isMaster()?'open" data-k="duel':'rmopen'}">${isMaster()?'Stanza sfide'+(S.room?' (aperta)':''):S.duel&&S.duel.ph!=='done'?'Sfida in corso':'Stanza sfide'+(S.rj?' (dentro)':'')}</button></div>`;
   if(lseg&&ui.lmode!=='full')return lseg+qcb+vMyBattle();
   return lseg+qcb+vBattle0()}
 function vBattle0(){
@@ -2615,7 +2763,7 @@ const VIEW={on:false,code:null,g:null,pc:null,sub:null,st:null,ok:false,fb:null,
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#tav .hpb i[data-p]').forEach(i=>{const v=+i.dataset.p;i.style.width=100*v+'%';i.style.background=i.dataset.c})))}};
 
 /* ---------- schede e render ---------- */
-const APPV='1.57',APPD='14 dicembre 2026';
+const APPV='1.58',APPD='14 dicembre 2026';
 function sBackup(){return sBackup0()+`<div class="card"><h3>Versione</h3><p>Master Pokérole <b>v${APPV}</b> · pubblicata il ${APPD}</p><p class="small muted">Quando esce una versione nuova l’app la scarica da sola e lo segnala con un avviso: basta riaprirla.</p></div>`}
 function sBackup0(){return `<div class="card"><h3>Danno minimo</h3><div class="seg"><button data-a="omin" data-i="1" aria-pressed="${S.opt.min1!==false}">Sempre almeno 1</button><button data-a="omin" data-i="0" aria-pressed="${S.opt.min1===false}">Le resistenze possono azzerarlo</button></div><p class="small muted">Vale per l’assistente di battaglia. Le immunità danno sempre 0.</p></div>
 <div class="card"><h3>Difese</h3><div class="seg"><button data-a="odef" data-i="2" aria-pressed="${S.opt.def===2}">Sp. Def = Insight</button><button data-a="odef" data-i="1" aria-pressed="${S.opt.def===1}">Sp. Def = Vitality</button></div><p class="small muted">Il manuale chiede di scegliere un metodo per tutta la campagna (p. 27).</p></div>
@@ -2631,7 +2779,7 @@ function sheetH(keep){
   const top=ui.stack[ui.stack.length-1];if(!top)return '';
   let title='',body='';
   if(top.k==='mon'){title=MON[+top.i].n;body=sMon(+top.i)}
-  else if(top.k==='qc'){title='Cattura rapida';body=sQc()}
+  else if(top.k==='qc'){title='Cattura rapida';body=sQc()}else if(top.k==='room'){title='Stanza sfide';body=sRoom()}else if(top.k==='duel'){title='Sfida';body=sDuel()}
   else if(top.k==='move'){const m=/^\d+$/.test(String(top.i))?MV[+top.i]:null;title=m?m.n:top.i;body=sMove(top.i)}
   else if(top.k==='abil'){title=top.i;body=sAbil(top.i)}
   else if(top.k==='item'){title=(IT[+top.i]||{}).n||'Oggetto';body=sItem(top.i)}
@@ -2783,6 +2931,31 @@ const ACT={
     ui.sw=null;ui.stack.pop();save();render()},
   rwhide(){if(S.lastRw){S.lastRw.hid=!S.lastRw.hid;save();render(true)}},
   lmode(d){ui.lmode=d.i;render()},
+  rmopen(){ui.arm=null;ui.stack.push({k:'room'});render()},
+  rmstart(){S.room={code:rmCode(),pl:{},du:{}};save();RM.host();render(true)},
+  rmstop(){if(ui.arm!=='rmstop'){ui.arm='rmstop';render(true);return}ui.arm=null;RM.pub('all',{t:'bye'});RM.close();S.room=null;save();render(true)},
+  rmping(){RM.pub('all',{t:'who'});toast('Chiesto ai giocatori di farsi vedere')},
+  rmshare(){const u=rmLink(),text='Stanza sfide di Master Pokérole';if(navigator.share){navigator.share({title:text,text,url:u}).catch(()=>{})}else copy(u,'Link copiato')},
+  rmsend(d){rmSend(d.g)},
+  rmtp(d){const [a,b]=String(d.i).split('|'),du=S.room&&S.room.du[a];if(!du)return;du.adj=du.adj||{};const x=(du.tp||[]).find(y=>y.id===b);if(!x)return;du.adj[b]=Math.max(-x.n,(du.adj[b]||0)+(+d.d));save();render(true)},
+  rmok(d){const du=S.room&&S.room.du[d.i];if(!du||du.ok)return;const map={};rmTpTot(du).forEach(x=>map[x.id]=x.n);RM.pub('g'+du.g,{t:'tp',d:d.i,tp:map});du.ok=true;save();toast('TP confermati');render(true)},
+  rmcancel(d){const du=S.room&&S.room.du[d.i];if(!du)return;RM.pub('g'+du.g,{t:'stop',d:d.i});du.res='stop';du.ok=true;save();render(true)},
+  rmdel(d){if(S.room){delete S.room.du[d.i];save();render(true)}},
+  rmjoin(){rmJoin(ui.rmc)},
+  rmhi(){rmHi();toast('Avviso mandato al master')},
+  rmleave(){if(ui.arm!=='rmleave'){ui.arm='rmleave';render(true);return}ui.arm=null;RM.close();S.rj=null;save();render(true)},
+  dlt(d){S.duel.t=d.i;S.duel.p=null;render(true)},
+  dlp(d){S.duel.p=d.i;render(true)},
+  dlgo(){const D=S.duel;if(!D||!D.p||D.ph!=='pick')return;D.ph='fight';D.part=[D.p];dlDo(()=>qcLog(esc(D.foe.n)+' manda in campo <b>'+dlNm(dlFoe())+'</b>. Tu mandi <b>'+dlNm(dlMine())+'</b>.',true));dlSend(true);save();render(true)},
+  dlmv(d){const r=/^\d+$/.test(d.i)?+d.i:d.i;dlDo(()=>dlAct({k:'mv',r}));save();render(true)},
+  dlsw(d){dlDo(()=>dlAct({k:'sw',id:d.i}));save();render(true)},
+  dlko(d){const D=S.duel;if(!D||D.ph!=='fight')return;D.p=d.i;if(!D.part.includes(d.i))D.part.push(d.i);dlDo(()=>qcLog('Mandi in campo <b>'+dlNm(dlMine())+'</b>.'));dlSend();save();render(true)},
+  dlin(d){const D=S.duel;if(D&&D.pend){D.pend.n=clamp(D.pend.n+(+d.d),0,30);render(true)}},
+  dlok(){const D=S.duel;if(!D||!D.pend)return;dlDo(()=>D.pend.s==='acc'?dlAccIn(D.pend.n):dlDmgIn(D.pend.n));save();render(true)},
+  dlhb(d){const D=S.duel;D.hb=D.hb||{};D.hb[d.i]=!D.hb[d.i];save();render(true)},
+  dlgive(){if(ui.arm!=='dlgive'){ui.arm='dlgive';render(true);return}ui.arm=null;dlDo(()=>dlAct({k:'give'}));save();render(true)},
+  dlclose(){S.duel=null;save();ui.stack=[{k:'room'}];render()},
+  dlnext(){const x=(S.duelQ||[]).shift();save();if(x)dlLoad(x.d,x.c)},
   qcopen(){ui.arm=null;ui.stack.push({k:'qc'});render()},
   qct(d){const q=qcS();q.t=d.i;q.p=null;render(true)},
   qcp(d){const q=qcS();q.p=d.i;if(q.ph==='fight'){const P=qcMine();qcLog('🔁 Mandi in campo '+esc(P.nick||MON[P.m].n)+'.')}save();render(true)},
@@ -3118,7 +3291,7 @@ document.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)retur
   if(k==='gq'){ui.gen.q=t.value;$('#sug').innerHTML=sugH()}
   else if(k==='bq'){ui.bt.q=t.value;$('#bsug').innerHTML=bSug()}
   else if(k==='qcq'){const q=qcS();q.q=t.value;q.mi=null;const el=$('#qcsug');if(el)el.innerHTML=qcSug()}
-  else if(k==='qcn'){qcS().nick=t.value}
+  else if(k==='qcn'){qcS().nick=t.value}else if(k==='rmc'){ui.rmc=t.value}
   else if(k==='bmq'){ui.bmq=t.value;const c=curInst(),el=$('#bmr');if(el&&c&&c.P)el.innerHTML=bossMvRes(c.P)}
   else if(k==='gimax'){ui.gi.max=t.value}
   else if(k==='dq'){ui.db.q=t.value;ui.db.lim=50;$('#dbl').innerHTML=dbList()}
@@ -3180,7 +3353,7 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.c;if(!k)retu
   else if(k.startsWith('tsel:')){const tr=curTrainer(),before=martTier();tr[k.slice(5)]=+v;save();render(true);if(k==='tsel:rk'&&tr.pg&&martTier()>before)toast('Il Pokémart ha nuovi articoli!')}
   else if(k==='de:c'){const e=curDent();if(e){e.c=v;e.u=Date.now();save()}}
   else if(k==='rw:to'||k==='rw:ito'){ui.rw[k.slice(3)]=v}
-  else if(k==='mucat'){ui.muc=v;render(true)}
+  else if(k==='mucat'){ui.muc=v;render(true)}else if(k==='rmf'){ui.rmf=v;render(true)}
   else if(k==='mtrack'){if(v){AUD.unlock();MUS.play(v)}}
   else if(k==='eftg'){ui.eft=v}
   else if(k==='musauto'){S.opt.musAuto=t.checked;save()}
@@ -3197,6 +3370,8 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.c;if(!k)retu
       e.u=Date.now();save();ui.imbusy=false;render(true);if(n)toast(n===1?'Immagine aggiunta':n+' immagini aggiunte')})()}
   else if(k.startsWith('isel:')){const c=curInst(),f=k.slice(5);c.P[f]=f==='rk'?+v:v;save();render(true)}
 });
+function rmHash(){const m=(location.hash||'').match(/^#sfide=([a-z0-9]+)$/i);if(!m)return false;try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(isMaster()&&S.room&&S.room.code===m[1].toLowerCase()){ui.tab='lotta';ui.stack=[{k:'room'}];render();return true}rmJoin(m[1]);ui.tab='lotta';ui.stack=[{k:'room'}];render();return true}
 function start(){
   const th=(location.hash||'').match(/^#tavolo(?:=([a-z0-9]+))?$/);
   if(th){if(!S||!Array.isArray(S.trainers))S={trainers:[],saved:[],opt:{def:2},diary:[]};VIEW.start(th[1]||null);return}
@@ -3214,12 +3389,15 @@ function start(){
   render();
   if(ghCfg().tok&&!ghCfg().ok)verifyKey(true);
   if(S.tav&&S.tav.code)TAV.host();
+  if(S.room&&S.room.code&&isMaster())RM.host();else if(S.rj)RM.join();
+  rmHash();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&RM.role==='p')rmHi()});
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   setTimeout(diaSched,1500);setTimeout(()=>syncCheck(true),2500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncCheck()});setInterval(diaSched,30000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')diaSched()});
   if(dcHash())render(true);
   if(/^#imp=/.test(location.hash)){ui.impt=location.hash;try{history.replaceState(null,'',location.pathname)}catch(e){}ui.tab='allenatori';ui.tv='pg';ui.stack=[{k:'imp'}];render();ACT.impread()}
 }
-window.addEventListener('hashchange',()=>{if(dcHash()){render(true);return}if(/^#imp=/.test(location.hash)){ui.impt=location.hash;try{history.replaceState(null,'',location.pathname)}catch(e){}ui.tab='allenatori';ui.tv='pg';ui.stack=[{k:'imp'}];render();ACT.impread();return}const h=(location.hash||'').slice(1);if(['genera','allenatori','lotta','diario','database','regole'].includes(h)&&h!==ui.tab){ui.tab=h;render()}});
+window.addEventListener('hashchange',()=>{if(dcHash()){render(true);return}if(rmHash())return;if(/^#imp=/.test(location.hash)){ui.impt=location.hash;try{history.replaceState(null,'',location.pathname)}catch(e){}ui.tab='allenatori';ui.tv='pg';ui.stack=[{k:'imp'}];render();ACT.impread();return}const h=(location.hash||'').slice(1);if(['genera','allenatori','lotta','diario','database','regole'].includes(h)&&h!==ui.tab){ui.tab=h;render()}});
 start();
 </script>
 <script>

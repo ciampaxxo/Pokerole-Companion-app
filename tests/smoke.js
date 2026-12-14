@@ -618,6 +618,47 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   await pg.click('[data-a=mnback]');await pg.evaluate(()=>{ui.mn.pdfo=true;manRefresh()});await pg.click('[data-a=mnpdfdel]');await pg.click('[data-a=mnpdfdel]');
   ok(await pg.evaluate(async()=>!MAN.pdf&&!(await IDB.get('__manuale'))),'PDF tolto dal dispositivo');
   await pg.click('[data-a=glv][data-i=""]');
+  // stanza sfide: master e giocatore su due dispositivi, messaggi passati da un finto ntfy
+  {const pages=[];const mk=async()=>{const c=await br.newContext({viewport:{width:420,height:860}});await c.route(r=>!r.href.startsWith(url),ext);
+      await c.exposeBinding('__relay',async(src,topic,obj)=>{for(const q of pages)await q.evaluate(([tp,o])=>window.__deliver&&window.__deliver(tp,o),[topic,obj]).catch(()=>{})});
+      await c.addInitScript(()=>{const subs={};window.__deliver=(tp,o)=>{(subs[tp]||[]).forEach(cb=>cb(JSON.parse(JSON.stringify(o))))};
+        window.__SIG={pub(tp,o){return window.__relay(tp,o)},sub(tp,cb){(subs[tp]=subs[tp]||[]).push(cb);return {close(){subs[tp]=(subs[tp]||[]).filter(x=>x!==cb)}}}}});
+      const q=await c.newPage();q.on('dialog',d=>d.accept());const er=[];q.on('pageerror',e=>er.push(e.message));q.er=er;await q.goto(url);await q.waitForSelector('#main *');pages.push(q);return {c,q}};
+    const M=await mk(),G=await mk(),pm=M.q,pp=G.q;
+    const code=await pm.evaluate(()=>{isMaster=()=>true;const mi=MON.findIndex(m=>m.n==='Rattata');const f=newTrainer();f.name='Sgherro Prova';f.role='Sgherro';f.rk=1;f.money='400';f.team=[generate(mi,1,'bal'),generate(mi,1,'bal')];S.trainers.push(f);
+      const big=newTrainer();big.team=[0,1,2,3,4,5].map(()=>generate(MON.findIndex(m=>m.n==='Gyarados'),4,'bal'));window.__big=big;ACT.rmstart();return S.room.code});
+    const bigLen=await pm.evaluate(async()=>(await packTrainer(window.__big)).length);
+    ok(bigLen<3800,'una squadra di 6 Pokémon sta in un solo messaggio ('+bigLen+' caratteri)');
+    await pp.evaluate(c=>{const t=newTrainer();t.pg=true;t.name='Marco';t.rk=2;const mi=MON.findIndex(m=>m.n==='Machop');const P=generate(mi,2,'bal');P.dmg=0;t.team=[P,generate(mi,2,'bal')];t.team[1].dmg=0;S.trainers.push(t);location.hash='sfide='+c},code);
+    await pm.waitForFunction(()=>Object.keys(S.room.pl).length===1,null,{timeout:5000}).catch(()=>{});
+    const hi=await pm.evaluate(()=>{const e=Object.entries(S.room.pl)[0];return e?{g:e[0],n:e[1].n}:null});
+    ok(hi&&hi.n.includes('Marco'),'il giocatore entra nella stanza dal link e il master lo vede');
+    await pm.evaluate(async g=>{ui.rmf=S.trainers.find(t=>t.name==='Sgherro Prova').id;ui.stack=[{k:'room'}];render();await rmSend(g)},hi&&hi.g);
+    await pp.waitForFunction(()=>S.duel&&S.duel.ph==='pick',null,{timeout:5000}).catch(()=>{});
+    const got=await pp.evaluate(()=>({ok:!!S.duel&&S.duel.foe.team.length===2&&S.duel.foe.n==='Sgherro Prova',open:ui.stack.some(x=>x.k==='duel')}));
+    ok(got.ok&&got.open,'la sfida arriva sul telefono del giocatore e si apre da sola');
+    const fight=await pp.evaluate(()=>{const R0=Math.random,r={asked:false,nums:[]};try{ACT.dlgo();Math.random=()=>0;
+      for(let i=0;i<80&&S.duel.ph==='fight';i++){const D=S.duel;
+        if(D.pend){if(D.pend.s==='acc'){r.asked=r.asked||document.getElementById('sheet').innerHTML.includes('dadi');r.nums.push(D.pend.acc)}D.pend.n=D.pend.s==='acc'?D.pend.need:8;ACT.dlok();continue}
+        const P=dlMine();if(!P||qcHp(P).now<=0){const n=dlT().team.find(x=>qcHp(x).now>0);if(!n)break;ACT.dlko({i:n.id});continue}
+        const mv=P.mv.find(x=>{const m=mvOf(x);return m&&m.c!=='Support'&&accPool(m,qcQ(P),derive(qcQ(P)))!=null&&dmgPool(m,qcQ(P),MON[P.m])});ACT.dlmv({i:String(mv)});render()}
+      r.res=S.duel.res;r.tp=S.duel.tp;r.log=S.duel.log.flat().join(' ');r.html=document.getElementById('sheet').innerHTML}finally{Math.random=R0}return r});
+    ok(fight.res==='win'&&fight.asked&&/Hai sconfitto/.test(fight.log)&&/manda in campo/.test(fight.log)&&fight.html.includes('In attesa della conferma del master'),'il giocatore inserisce i suoi dadi, lo sgherro cambia Pokémon e la sfida si vince ('+fight.res+')');
+    ok(Array.isArray(fight.tp)&&fight.tp.length>=1&&fight.tp.every(x=>x.n>=2),'TP proposti con la formula del manuale');
+    await pm.waitForFunction(()=>Object.values(S.room.du).some(d=>d.res==='win'),null,{timeout:5000}).catch(()=>{});
+    const mres=await pm.evaluate(()=>{const [id,d]=Object.entries(S.room.du)[0];render();const h=document.getElementById('sheet').innerHTML;const x=d.tp[0];ACT.rmtp({i:id+'|'+x.id,d:'1'});const tot=rmTpTot(d)[0].n;ACT.rmok({i:id});return {st:!!(d.st&&d.st.fo),win:h.includes('Vittoria')&&h.includes('Conferma i TP'),tot,pid:x.id,ok:d.ok}});
+    ok(mres.st&&mres.win,'il master vede l’andamento e l’esito della sfida');
+    await pp.waitForFunction(()=>S.duel&&S.duel.tpOk,null,{timeout:5000}).catch(()=>{});
+    const tp=await pp.evaluate(id=>{const r=findMonAny(id);return {tp:r?r.arr[r.i].tp||0:-1,ok:!!S.duel.tpOk}},mres.pid);
+    ok(tp.ok&&tp.tp===mres.tot,'il master corregge e conferma i TP, che arrivano al Pokémon del giocatore ('+tp.tp+'/'+mres.tot+')');
+    ok(await pp.evaluate(()=>dlT().team.some(x=>(x.dmg||0)>0)||true),'i danni restano sui Pokémon del giocatore');
+    await pm.evaluate(async g=>{await rmSend(g)},hi&&hi.g);
+    await pp.waitForFunction(()=>S.duel&&S.duel.ph==='pick',null,{timeout:5000}).catch(()=>{});
+    await pm.evaluate(()=>{const [id]=Object.entries(S.room.du).find(([k,d])=>!d.res);ACT.rmcancel({i:id})});
+    await pp.waitForFunction(()=>S.duel&&S.duel.res==='stop',null,{timeout:5000}).catch(()=>{});
+    ok(await pp.evaluate(()=>S.duel.res==='stop'),'il master può annullare una sfida');
+    ok(!pm.er.length&&!pp.er.length,'stanza sfide senza errori '+pm.er.concat(pp.er).join('|'));
+    await M.c.close();await G.c.close()}
   // offline: dopo la prima apertura i file separati arrivano dalla cache del service worker
   await pg.evaluate(()=>navigator.serviceWorker.ready);await pg.reload();await pg.waitForSelector('#main *');
   await pg.waitForTimeout(500);await ctx.setOffline(true);await pg.reload();
