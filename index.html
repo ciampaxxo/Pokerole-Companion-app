@@ -1668,7 +1668,7 @@ function bAdd(o,i,side){const b=B();if(b.f.some(x=>x.o===o&&x.i===i))return;cons
   b.f.push({id:uid(),side,o,i,d6:0,acts:0,used:[],st:((P&&P.st)||[]).slice(),mod:[0,0,0,0,0,0,0],bn:!wild&&b.f.some(x=>x.o===o&&x.side===side&&!x.bn)})}
 const bOn=()=>B().f.filter(f=>!f.bn);
 /* turno del round (1–5): la prima azione di tutti è il turno 1, la seconda il turno 2… */
-function bTurn(){const L=bOn().filter(f=>!f.late&&f.acts<5&&bDer(f).hpNow>0);return L.length?Math.min(5,Math.min(...L.map(f=>f.acts))+1):5}
+function bTurn(){const L=bOn().filter(f=>!f.late&&f.acts<5&&bDer(f).hpNow>0);return L.length?Math.min(5,Math.min(...L.map(f=>Math.max(0,f.acts-(f.rxc||0))))+1):5}
 const bIni=f=>f.ini!=null?f.ini:bDer(f).init+f.d6;
 /* Overclock (solo master): potenzia attributi, difese o danno di un Pokémon in lotta */
 const OCOPT=[['at0','Strength'],['at1','Dexterity'],['at2','Vitality'],['at3','Special'],['at4','Insight'],['def','Defense'],['sdef','Sp. Defense'],['dmg','Danno']];
@@ -2588,7 +2588,7 @@ function bEndRound(){
     if(L.length)rem.push(`${(METEO.find(x=>x[0]===b.weather)||[])[1]}: ${L.map(f=>esc(bName(f))).join(', ')} ${L.length===1?'fa':'fanno'} una prova di ${XW[2]} da 2 successi, o ${L.length===1?'subisce':'subiscono'} 2 danni ${XW[3]}.`)}
   AN.forEach(t=>rem.push('✦ '+esc(t)));AN.length=0;
   b.remind={r:b.round+1,items:rem};
-  b.f.forEach(f=>{f.acts=0;f.used=[]});b.round++;b.ptr=0;bLog('Inizia il round '+b.round);bFx({k:'round',r:b.round});
+  b.f.forEach(f=>{f.acts=0;f.rxc=0;f.used=[]});b.round++;b.ptr=0;bLog('Inizia il round '+b.round);bFx({k:'round',r:b.round});
 }
 /* ---------- audio: effetti, versi e musiche importati dal progetto Essentials (restano solo su questo dispositivo) ---------- */
 const AUD={p:null,ctx:null,cache:{},idx:null,mu:null,muName:'',muCat:'',vol:.8,mvol:.55,
@@ -3139,7 +3139,7 @@ const ACT={
   binit(){B().phase='init';save();render()},
   bback(){B().phase='setup';save();render()},
   bd6(d){bF(d.i).d6=+d.n;save();render(true)},
-  bstart(){const b=B();b.fxl=[];b.ef=b.ef||[];if(b.weather&&!b.wt)b.wt=4;b.f.forEach(f=>{if(!isPg(f.o))return;const t=S.trainers.find(x=>x.id===f.o);b.f.filter(x=>x.side!==f.side).forEach(x=>{const Q=bP(x);if(Q)dexAdd(t,MON[Q.m].num,'s')})});b.phase='on';b.round=1;b.ptr=0;b.sw={};b.f.forEach(f=>{f.acts=0;f.used=[];f.pl=!f.bn});b.log=[];bLog('Inizia la battaglia');AN.length=0;b.f.forEach(f=>{f.abo={};f.itm=[]});bOn().forEach(abEnter);abToast();
+  bstart(){const b=B();b.fxl=[];b.ef=b.ef||[];if(b.weather&&!b.wt)b.wt=4;b.f.forEach(f=>{if(!isPg(f.o))return;const t=S.trainers.find(x=>x.id===f.o);b.f.filter(x=>x.side!==f.side).forEach(x=>{const Q=bP(x);if(Q)dexAdd(t,MON[Q.m].num,'s')})});b.phase='on';b.round=1;b.ptr=0;b.sw={};b.f.forEach(f=>{f.acts=0;f.rxc=0;f.evR=0;f.used=[];f.pl=!f.bn});b.log=[];bLog('Inizia la battaglia');AN.length=0;b.f.forEach(f=>{f.abo={};f.itm=[]});bOn().forEach(abEnter);abToast();
     const it=f=>{const P=bP(f),t=S.trainers.find(x=>x.id===f.o);return {id:f.id,m:P.m,s:f.side,wild:wildO(f.o),tr:t&&!t.pg?t.name||'':''}};
     bFx({k:'intro',items:bOn().filter(f=>f.side==='B').map(it).concat(bOn().filter(f=>f.side==='A').map(it))});MUS.auto(battleCat());save();render()},
   bocp(d){if(!isMaster())return;ui.bt.oc=ui.bt.oc===d.i?null:d.i;render(true)},
@@ -3297,7 +3297,7 @@ const ACT={
   amv(d){const a=ui.act;if(a.rx||(a.k||1)>1)return;a.mv=/^\d+$/.test(d.i)?+d.i:d.i;a.acc=0;a.r={};a.fx={};a.sf=false;a.n=1;a.k=1;if(!a.tg.length){const f=bF(a.fid),foes=bOn().filter(x=>x.side!==f.side&&bDer(x).hpNow>0);if(foes.length===1)a.tg=[foes[0].id]}render(true)},
   atg(d){const a=ui.act;if((a.k||1)>1)return toast('Le azioni in successione vanno tutte sullo stesso bersaglio');const j=a.tg.indexOf(d.i);if(j>=0)a.tg.splice(j,1);else a.tg.push(d.i);render(true)},
   aacc(d){ui.act.acc=clamp(ui.act.acc+(+d.d),0,30);render(true)},
-  are(d){const r=ui.act.r[d.i];if(r.re==='rx'&&r.done)return;r.re=d.k;r.rs=0;r.cm=null;render(true)},
+  are(d){const r=ui.act.r[d.i];if(r.re==='rx'&&r.done)return;if(d.k==='eva'){const T=bF(d.i);if(T&&T.evR===B().round)return toast('Evasion già usata in questo round')}r.re=d.k;r.rs=0;r.cm=null;render(true)},
   arx(d){const r=ui.act.r[d.i];if(r.done)return;r.re='rx';r.cm=/^\d+$/.test(d.k)?+d.k:d.k;r.rs=0;render(true)},
   arxgo(d){const a=ui.act,r=a.r[d.i],T=bF(d.i);if(!r||r.re!=='rx'||!T||r.done)return;r.done=true;(ui.ahold=ui.ahold||[]).push(a);T.rx=a.tk;ui.act={fid:d.i,mv:r.cm,tg:[a.fid],acc:0,r:{},fx:{},tk:a.tk,rn:rxNum(mvOf(r.cm)),rx:true,hold:true,n:1,k:1};render()},
   asn(d){ui.act.n=+d.i;render(true)},
@@ -3313,7 +3313,7 @@ const ACT={
     if(!o.hit){bLog(bName(f)+' usa '+mv.n+' e manca')}
     else{if(!a.tg.length)bLog(bName(f)+' usa '+mv.n+(o.crit?' (critico)':''));
       a.tg.forEach(id=>{const T=bF(id),x=o.t[id],r=a.r[id];if(r.re){T.rx=a.tk;const rm=r.re==='rx'?mvOf(r.cm):null,sh=isShield(rm);
-          if(r.re!=='rx'||sh){if(T.acts<5)T.acts++;if(r.re==='eva')T.evR=B().round;if((r.re==='cla'||sh)&&r.cm!=null)T.used.push(r.cm)}
+          if(r.re!=='rx'||sh){if(T.acts<5){T.acts++;T.rxc=(T.rxc||0)+1}if(r.re==='eva')T.evR=B().round;if((r.re==='cla'||sh)&&r.cm!=null)T.used.push(r.cm)}
           if(sh){const rd=B().round;T.shC=T.shR===rd-1?(T.shC||1)+1:1;T.shR=rd;bLog(bName(T)+' usa '+rm.n+(x.sok?'':' ma non riesce'))}}
         if(x.rok&&r.re==='eva')bLog(bName(f)+' usa '+mv.n+': '+bName(T)+' schiva');
         else if(x.rok&&r.re==='cla'){bLog(bName(f)+' usa '+mv.n+': Clash con '+bName(T)+' ('+x.cmv.n+')');bHurt(T,x.cd[0],'Clash');bHurt(f,x.cd[1],'Clash')}

@@ -518,6 +518,10 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
       ui.act.acc=8;ui.act.r[fa.id]={re:'',rs:0,ds:1,adj:0,cm:null};ACT.aapply();res.lateDone=!ui.act&&fb.acts===1&&ui.stack.length===1;
       const P=bP(fb),d=bDer(fb);P.dmg=d.hp-1;res.p2=bCard(fb).includes('class="p2"');P.dmg=Math.ceil(d.hp/2);res.p1=bCard(fb).includes('class="p1"');P.dmg=0;res.p0=!bCard(fb).includes('class="p2"');
       bOn().forEach(f=>f.acts=0);res.tn=bTurn()===1;bOn().forEach(f=>f.acts=Math.max(f.acts,1));res.tn2=bTurn()===2;
+      // Evasion una sola volta per round anche nella lotta classica; la reazione non fa avanzare il turno
+      bOn().forEach(f=>{f.acts=0;f.rxc=0;f.used=[];f.evR=0});go(fa,fb,'Tackle',{r:{re:'eva',rs:9}});ACT.aapply();res.ev1=fb.evR===B().round&&fb.acts===1&&B().log.some(l=>l.includes('schiva'));
+      res.evTurn=bTurn()===1;
+      go(fa,fb,'Double Kick');const xe=bCalc().t[fb.id];const he=sAct();ACT.are({i:fb.id,k:'eva'});res.ev2=xe.evd&&he.includes('Evasion già usata in questo round')&&ui.act.r[fb.id].re!=='eva';ui.act=null;ui.stack=[];
     }finally{Math.random=R;ui.act=null;S.battle=null;ui.stack=[];S.saved=S.saved.filter(P=>!/^T(Machop|Snorlax)$/.test(P.nick||''))}
     const t=newTrainer();t.pg=1;t.name='Medaglie';t.badges=3;S.trainers.push(t);res.m0=medalsH(t).includes('3/8')&&t.bdg.b1&&t.bdg.b3&&!t.bdg.b4;
     ui.stack=[{k:'trainer',i:t.id}];ACT.tbdg({k:'b4'});res.m1=t.badges===4&&t.bdg.b4&&bdgDirt(t,'b4')<.01;ACT.tbdg({k:'b4'});ACT.tbdg({k:'b4'});res.m2=t.badges===4;
@@ -538,6 +542,8 @@ const puts=[],dcs=[],ghs={};let dcStatus=200,dcNoCors=false;
   ok(rx.rxOpt&&rx.block&&rx.nested&&rx.counter&&rx.back&&rx.once&&rx.pre,'reazione con una mossa (Quick Attack) prima dell’attacco, consuma un’azione, una sola per turno ('+JSON.stringify([rx.rxOpt,rx.block,rx.nested,rx.counter,rx.back,rx.once,rx.pre,rx.preD])+')');
   ok(rx.shield&&rx.shieldDone,'Shield Move (Protect): −3 al danno, consuma un’azione, segnata per il round '+JSON.stringify([rx.shDbg,rx.shieldDone,rx.shD]));
   ok(rx.late&&rx.lateDone,'reazione ritardata (Counter) si apre dopo l’attacco '+JSON.stringify([rx.late,rx.lateDone]));
+  ok(rx.ev1&&rx.ev2,'lotta classica: l’Evasion si usa una sola volta per round '+JSON.stringify([rx.ev1,rx.ev2]));
+  ok(rx.evTurn,'lotta classica: la reazione non fa avanzare il «Turno X di 5»');
   ok(rx.p2&&rx.p1&&rx.p0,'barra HP gialla nella zona dolore −1 e rossa nella zona −2');
   ok(rx.tn&&rx.tn2,'turno del round su 5 nel motore');
   ok(rx.m0&&rx.m1&&rx.m2&&rx.m3&&rx.mimg&&rx.mig&&rx.dirt&&rx.rub,'medagliere: senza nomi, si sporca col tempo e si pulisce strofinando, si toglie solo in modifica ('+JSON.stringify([rx.m0,rx.m1,rx.m2,rx.m3,rx.mimg,rx.mig,rx.dirt,rx.rub])+')');
