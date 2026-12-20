@@ -24,8 +24,9 @@ Qui compaiono le voci del diario che il master pubblica dall'app. Si installa al
 
 **Gioca:** https://ciampaxxo.github.io/Pokerole-Companion-app/roguelite/
 
-Roguelite a piani: scegli il primo Pokémon, sali 30 piani tra allenatori, Pokémon selvatici, eventi e Centri Pokémon, cattura i Pokémon che sconfiggi e batti i Custodi ai piani 10, 20 e 30. Se la squadra va KO la scalata finisce, ma i punti torre restano e comprano potenziamenti permanenti.
+Roguelite a mappe con la struttura di [Pokelike](https://pokelike.xyz/): 8 mappe a rami (strati di 3-4-3-4-3-2 nodi) chiuse ciascuna da un Custode che dà una medaglia, poi la Vetta con il Consiglio e la Campionessa. Sulla mappa scegli la strada tra Pokémon selvatici, allenatori, allenatori esperti, zone di cattura, strumenti, insegnanti di mosse, scambi, eventi, Pokémon leggendari e Centri Pokémon. I livelli dei nemici dipendono dalla posizione sulla mappa (+8 a mappa); vincendo i tuoi Pokémon salgono di livello, e chi è rimasto indietro recupera più in fretta. Se la squadra va KO la scalata finisce, ma i punti restano e comprano potenziamenti permanenti.
 
 - Le lotte usano il motore di [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) (licenza MIT, vedi `roguelite/engine/LICENSE`), compilato per il browser in `roguelite/engine/showdown.js`. Anche i set dei Pokémon vengono dal generatore delle Random Battle di Showdown.
 - Per aggiornare il motore: clona `smogon/pokemon-showdown`, esegui `npm ci` nella cartella del clone, poi `node roguelite/tools/build-engine.mjs /percorso/del/clone`.
-- Il codice del gioco è in `roguelite/gioco.js`; gli sprite sono quelli dell'app (`sprite.json`).
+- `roguelite/engine/mosse.json` contiene le mosse imparabili in Gen 9 per ogni specie (dai learnset di Showdown), usate dall'Insegnante di mosse. Lo genera lo stesso script.
+- Il codice del gioco è in `roguelite/gioco.js`; con `?veloce` nell'indirizzo le animazioni della lotta vengono saltate (utile per i test); gli sprite sono quelli dell'app (`sprite.json`).

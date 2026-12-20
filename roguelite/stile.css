@@ -49,3 +49,18 @@ button.pri{background:var(--ac);color:#231a05;border-color:var(--ac);font-weight
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ac);color:#231a05;padding:8px 14px;border-radius:9px;opacity:0;transition:opacity .3s;pointer-events:none;font-weight:600}
 #toast.on{opacity:1}
 .allen{height:72px;image-rendering:pixelated}
+/* mappa a rami */
+.medaglie{display:flex;gap:4px;margin:6px 0 4px}.medaglie img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
+.medaglie img.spenta{filter:grayscale(1) brightness(.5);opacity:.5}
+.mappa{position:relative;background:var(--pan);border:1px solid #3a4566;border-radius:var(--r);margin:8px 0;overflow:hidden}
+.mappa svg{position:absolute;inset:0;width:100%;height:100%}
+.mappa line{stroke:#4a5578;stroke-width:2;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.mappa line.fatto{stroke:var(--ac);stroke-dasharray:none}
+.mnodo{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;display:grid;place-items:center;background:var(--pan2);opacity:.55;cursor:default}
+.mnodo.mboss{width:54px;height:54px;font-size:26px;border-color:var(--ko)}
+.mnodo.vis{opacity:1;border:2px solid var(--ac);background:#4a3d1d}
+.mnodo.qui{opacity:1;cursor:pointer;border:2px solid #9fb4ff;animation:pulsa 1.4s infinite}
+.mnodo.sel{border-color:var(--ac);background:#5a4b20;animation:none}
+@keyframes pulsa{50%{box-shadow:0 0 0 6px #9fb4ff33}}
+.mstart{position:absolute;left:50%;transform:translate(-50%,-50%);color:var(--ac)}
+.dett{min-height:64px}

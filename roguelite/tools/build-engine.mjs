@@ -15,7 +15,7 @@ const { build } = createRequire(path.join(PS, 'package.json'))('esbuild');
 // File caricati dal Dex con require dinamici: li importiamo staticamente e li
 // esponiamo con lo stesso percorso che il Dex calcola (radice finta "/ps").
 const dataFiles = ['abilities','rulesets','formats-data','items','moves','natures','pokedex','conditions','typechart','scripts','aliases'];
-const textFiles = ['abilities','items','moves','pokedex','default'];
+const textFiles = ['abilities','items','moves','pokedex','default','names','tags','it/abilities','it/items','it/moves','it/pokedex','it/default','it/names','it/tags'];
 let shim = '';
 const map = [];
 dataFiles.forEach((f, i) => { shim += `import * as d${i} from ${JSON.stringify(path.join(PS, 'data', f))};\n`; map.push(`'/data/${f}': d${i}`); });
@@ -85,3 +85,28 @@ await build({
 fs.copyFileSync(path.join(PS, 'LICENSE'), path.join(out, 'LICENSE'));
 fs.rmSync(path.join(here, '.shim.ts'));
 console.log('ok', (fs.statSync(path.join(out, 'showdown.js')).size / 1e6).toFixed(2), 'MB');
+
+// Mosse imparabili in Gen 9 per ogni specie delle Random Battle (compresi i pre-evoluti):
+// servono al nodo Insegnante di mosse. Vanno in engine/mosse.json, caricato solo quando serve.
+{
+  const tmp = path.join(here, '.learnsets.cjs');
+  await build({ entryPoints: [path.join(PS, 'data/learnsets.ts')], bundle: false, format: 'cjs', platform: 'node', outfile: tmp, logLevel: 'warning' });
+  const { Learnsets } = createRequire(import.meta.url)(tmp);
+  fs.rmSync(tmp);
+  const { Dex, Teams } = await import(path.join(out, 'showdown.js'));
+  const sets = Teams.getGenerator('gen9randombattle').randomSets;
+  const res = {};
+  for (const id of Object.keys(sets)) {
+    let sp = Dex.species.get(id); const mosse = new Set();
+    for (let s = sp; s && s.exists; s = s.prevo ? Dex.species.get(s.prevo) : null) {
+      for (const sid of [s.id, Dex.species.get(s.baseSpecies).id, s.changesFrom && Dex.species.get(s.changesFrom).id].filter(Boolean)) {
+        const l = Learnsets[sid]?.learnset; if (!l) continue;
+        for (const [m, src] of Object.entries(l)) if (src.some(x => x.startsWith('9')) && !Dex.moves.get(m).isNonstandard) mosse.add(m);
+      }
+    }
+    for (const set of sets[id].sets) for (const m of set.movepool) mosse.add(Dex.moves.get(m).id);
+    res[id] = [...mosse].sort();
+  }
+  fs.writeFileSync(path.join(out, 'mosse.json'), JSON.stringify(res));
+  console.log('mosse.json', (fs.statSync(path.join(out, 'mosse.json')).size / 1e3).toFixed(0), 'kB');
+}
